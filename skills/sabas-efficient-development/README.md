@@ -10,6 +10,13 @@ Ejemplo:
 
 El objetivo no es hacer que el modelo "piense menos", sino evitar consumo inútil: exploraciones completas, relecturas, scans duplicados, suites globales prematuras, subagentes innecesarios, procesos en segundo plano y refactors fuera de alcance.
 
+## Presupuestos y reanudación (0.3.0)
+
+[Guía de GitHub Actions y cuotas de asistentes](references/budgets-and-continuity.md):
+estima por trabajo y matriz, separa obligatorios de opcionales y guarda un
+punto de reanudación antes del límite de sesión o semanal. La calculadora local
+no consulta credenciales, no modifica facturación y no ejecuta CI.
+
 ## Flujo
 
 `evidencia conocida -> acotar prompt -> búsqueda dirigida -> working set pequeño -> cambio mínimo -> prueba dirigida -> ampliar solo si hace falta -> parar`
@@ -74,6 +81,9 @@ Para una instalación no interactiva:
 # Todos
 .\Setup-SabasSecureDev.ps1 -Target All -UpdateGlobalAgents -InstallCompletionHook
 ```
+
+Para disponer de la guía y la calculadora, instala el bundle completo. La
+descarga manual de un único `SKILL.md` no instala sus archivos auxiliares.
 
 ## Google Antigravity IDE
 

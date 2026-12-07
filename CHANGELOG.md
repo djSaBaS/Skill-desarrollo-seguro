@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Presupuesto de CI y continuidad
+
+- Efficient Development 0.3.0: previsión de minutos por job/matriz, diagnóstico de cuota antes de reintentar, y puntos de reanudación por sesión/semana.
+- Calculadora local sin credenciales ni efectos externos; conserva obligatorios y distingue el saldo desconocido.
+
 ## Unreleased — Five production security control families
 
 - Reforzados los cinco controles SEC-ENV, SEC-PROD, SEC-RATE, SEC-ROW y SEC-SESS
