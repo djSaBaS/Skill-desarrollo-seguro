@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Documentación y diagnóstico de CI
+
+- Efficient Development 0.4.0: revisión de README, docs, changelog, versión, manifiestos y comentarios antes de commits y PRs.
+- Diagnóstico local de bloqueos de Actions y timeouts de Cloudflare; comparación de minutos previstos y observados para el mismo job.
+
 ## Unreleased — Presupuesto de CI y continuidad
 
 - Efficient Development 0.3.0: previsión de minutos por job/matriz, diagnóstico de cuota antes de reintentar, y puntos de reanudación por sesión/semana.

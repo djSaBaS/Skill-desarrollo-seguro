@@ -12,7 +12,7 @@ compatibility: >-
   IDE/CLI, Hermes Agent and ChatGPT Skills.
 metadata:
   author: Sabas + OpenAI
-  version: "0.3.0"
+  version: "0.4.0"
   category: efficient-development
 ---
 
@@ -154,6 +154,14 @@ priority. Within those gates, reuse current scanner evidence, avoid duplicate
 scans, prefer change-focused review for normal remediation, and reserve
 repository/deep security scanning for release/high-risk cases or evidence that
 requires broader investigation.
+
+## Before committing or opening a PR
+
+Always review the final diff with the
+[documentation and maintenance checklist](references/documentation-before-delivery.md).
+Keep relevant README, project docs, changelog and versions aligned; state when
+no change applies. Document non-obvious intent, assumptions and invariants,
+not line-by-line syntax. Check the full candidate again before a PR.
 
 ## Output and stop
 

@@ -95,6 +95,40 @@ def test_execution_budgets(root: Path) -> None:
             assert "Traceback" not in outcome.stderr
 
 
+def test_observation_and_docs(root: Path) -> None:
+    skill = root / "skills/sabas-efficient-development"
+    budget = load_module("sabas_observation_test", skill / "scripts/plan_budget.py")
+    billing = ("The job was not started because recent account payments have failed "
+               "or your spending limit needs to be increased.")
+    common = {"provider": "github_actions", "conclusion": "failure"}
+    blocked = budget.plan({"ci_observation": {
+        **common, "step_count": 0, "annotation": billing + " SENSITIVE_FIXTURE",
+        "runner_seconds": 3, "planned_minutes": 10}})["ci_observation"]
+    assert blocked["classification"] == "billing_or_budget_block"
+    assert blocked["observed_runner_minutes"] is None
+    assert "SENSITIVE_FIXTURE" not in json.dumps(blocked)
+    interrupted = budget.diagnose_observation({
+        "provider": "cloudflare_workers_builds", "conclusion": "failure",
+        "stage": "initializing", "annotation": "Build took too long and was timed out",
+        "runner_seconds": 300, "planned_minutes": 7})
+    assert interrupted["classification"] == "build_initialization_timeout"
+    assert interrupted["delta_vs_planned_minutes"] is None
+    ran = budget.diagnose_observation({**common, "step_count": 4, "annotation": billing,
+                                       "runner_seconds": 61, "planned_minutes": 3})
+    assert ran["classification"] == "job_started"
+    assert ran["observed_runner_minutes"] == 2 and ran["delta_vs_planned_minutes"] == -1
+    assert budget.diagnose_observation({**common, "step_count": 0})["classification"] == "unverified_failure"
+    assert budget.diagnose_observation({**common, "annotation": billing})["classification"] == "unverified_failure"
+    skipped = budget.diagnose_observation({**common, "conclusion": "skipped",
+                                          "step_count": 2, "runner_seconds": 61})
+    assert skipped["observed_runner_minutes"] is None
+
+    # Release docs and the skill entrypoint should point to the same checklist.
+    for path in (skill / "SKILL.md", skill / "README.md", root / "README.md"):
+        assert "references/documentation-before-delivery.md" in path.read_text(encoding="utf-8")
+    assert (skill / "references/documentation-before-delivery.md").is_file()
+
+
 # Ejecuta la batería ligera del bundle.
 def main() -> int:
     # Crea el parser de argumentos.
@@ -112,6 +146,7 @@ def main() -> int:
     # Ejecuta la validación de estructura e integridad.
     run([sys.executable, str(validator)])
     test_execution_budgets(root)
+    test_observation_and_docs(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
     # Exige los metadatos imprescindibles.
