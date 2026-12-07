@@ -10,7 +10,15 @@ Ejemplo:
 
 El objetivo no es hacer que el modelo "piense menos", sino evitar consumo inútil: exploraciones completas, relecturas, scans duplicados, suites globales prematuras, subagentes innecesarios, procesos en segundo plano y refactors fuera de alcance.
 
-## Presupuestos y reanudación (0.3.0)
+## Novedades en 0.4.0
+
+- [Antes de cada commit o PR](references/documentation-before-delivery.md):
+  revisa README, docs, changelog, versión y comentarios ligados al cambio.
+- Diagnóstico local de anotaciones: distingue un bloqueo antes del arranque
+  de un fallo después de arrancar y un timeout de Cloudflare. Compara minutos
+  previstos y observados cuando hay datos comparables.
+
+## Presupuestos y reanudación
 
 [Guía de GitHub Actions y cuotas de asistentes](references/budgets-and-continuity.md):
 estima por trabajo y matriz, separa obligatorios de opcionales y guarda un

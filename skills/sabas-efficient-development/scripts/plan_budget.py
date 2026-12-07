@@ -33,12 +33,14 @@ def estimate_ci(jobs, remaining, reserve):
         if fallback is not None:
             integer(fallback, 1)
         if samples:
+            # Nearest-rank p90; a small sample must not erase a larger known estimate.
             seconds = samples[(9 * len(samples) + 9) // 10 - 1]
             source = "p90" if len(samples) >= 5 else "small_sample"
             if len(samples) < 5 and fallback is not None:
                 seconds = max(seconds, fallback)
         else:
             seconds, source = fallback, "declared_estimate" if fallback is not None else "unknown"
+        # GitHub rounds each execution, so round before multiplying the matrix.
         minutes = ((seconds + 59) // 60) * copies if seconds is not None else None
         if minutes is None:
             unknown[kind] += copies
@@ -63,6 +65,7 @@ def estimate_ci(jobs, remaining, reserve):
 def estimate_agent(windows):
     known = {name: integer(value, 0, 100) for name, value in windows.items() if value is not None}
     missing = sorted(set(windows) - set(known))
+    # Any known exhausted window can interrupt work, even if another is unknown.
     tightest = min(known.values(), default=None)
     if tightest is not None and tightest <= 10:
         recommendation = "checkpoint_now"
@@ -76,11 +79,63 @@ def estimate_agent(windows):
             "recommendation": recommendation}
 
 
+def diagnose_observation(observation):
+    """Classify a completed job from provider metadata, never execute a retry."""
+    provider = observation["provider"]
+    if provider not in ("github_actions", "cloudflare_workers_builds"):
+        raise ValueError("unsupported provider")
+    outcome = observation["conclusion"]
+    if outcome not in ("success", "failure", "cancelled", "skipped"):
+        raise ValueError("unsupported conclusion")
+    steps = observation.get("step_count")
+    if steps is not None:
+        integer(steps)
+    annotation = observation.get("annotation", "")
+    if not isinstance(annotation, str):
+        raise ValueError("annotation must be text")
+    # Match evidence supplied as a provider annotation, not arbitrary job logs.
+    # Do not echo it: screenshots/log excerpts can contain sensitive material.
+    normalized = " ".join(annotation.lower().split())
+    actual = observation.get("runner_seconds")
+    forecast = observation.get("planned_minutes")
+    if actual is not None:
+        integer(actual, 1)
+    if forecast is not None:
+        integer(forecast, 1)
+    stage = observation.get("stage")
+    code, next_step = "unverified_failure", "inspect_first_provider_annotation"
+    if outcome != "failure":
+        code, next_step = "no_failed_job", "no_retry_recommended"
+    elif provider == "github_actions" and steps == 0 and (
+        "the job was not started" in normalized
+        and ("account payments have failed" in normalized or "spending limit needs to be increased" in normalized)
+    ):
+        code, next_step = "billing_or_budget_block", "verify_billing_and_quota_before_retry"
+    elif provider == "cloudflare_workers_builds" and stage == "initializing" and (
+        "build took too long and was timed out" in normalized
+    ):
+        code, next_step = "build_initialization_timeout", "verify_cloudflare_without_rerunning_actions"
+    elif provider == "github_actions" and steps is not None and steps > 0:
+        code, next_step = "job_started", "identify_first_failed_step_then_verify_locally"
+
+    # Queue/initialization and Cloudflare times are not GitHub runner minutes.
+    # Unknown or unstarted jobs have no comparable measured duration.
+    minutes = ((actual + 59) // 60
+               if provider == "github_actions" and steps and actual is not None
+               and outcome != "skipped" else None)
+    comparison = minutes - forecast if minutes is not None and forecast is not None else None
+    return {"classification": code, "next_step": next_step,
+            "observed_runner_minutes": minutes, "delta_vs_planned_minutes": comparison}
+
+
 def plan(data):
     ci = data.get("ci")
-    return {"ci": None if ci is None else estimate_ci(
+    result = {"ci": None if ci is None else estimate_ci(
         ci["jobs"], ci.get("remaining_minutes"), ci.get("reserve_minutes", 0)),
         "agent": estimate_agent(data.get("agent_windows_percent_remaining", {}))}
+    if "ci_observation" in data:
+        result["ci_observation"] = diagnose_observation(data["ci_observation"])
+    return result
 
 
 def main():

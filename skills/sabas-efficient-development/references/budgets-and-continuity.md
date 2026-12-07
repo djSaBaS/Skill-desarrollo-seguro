@@ -36,6 +36,33 @@
 
 Estima por job con percentil 90 de rango más cercano; con menos de cinco medidas usa el máximo de la muestra y la estimación declarada si resulta mayor. Redondea cada ejecución hacia arriba. Sin historia ni estimación se marca como desconocida, nunca gratis. `runs` incluye copias comparables de matriz y eventos; separa jobs con diferentes duraciones o requisitos. Usa `null` para valores no acreditados. Reconfirma los datos antes de lanzar CI; la salida es orientativa y no ejecuta ni autoriza nada.
 
+### Diagnóstico y medición después de una ejecución
+
+El mismo script admite una observación opcional. Copia solo la anotación del
+proveedor pertinente, no el log completo ni credenciales:
+
+```json
+{
+  "ci_observation": {
+    "provider": "github_actions",
+    "conclusion": "failure",
+    "step_count": 0,
+    "annotation": "The job was not started because recent account payments have failed or your spending limit needs to be increased."
+  }
+}
+```
+
+En este caso identifica un posible bloqueo de facturación/presupuesto previo
+al arranque. Comprueba el saldo para saber cuál, sin editar código ni relanzar.
+Para el timeout observado de Cloudflare, usa `provider: cloudflare_workers_builds`,
+`stage: initializing` y la anotación del build; nunca lo suma a Actions.
+Texto desconocido con cero pasos no demuestra falta de cuota.
+
+Si conoces la ejecución efectiva de un job de Actions, indica `runner_seconds`
+(sin cola) y, para comparar, su `planned_minutes` para ese mismo job y runner.
+La diferencia describe ese job, no el ahorro mensual. La herramienta no
+consulta APIs, no recupera logs y no modifica workflows.
+
 ## Antes de un lote de Codex o Claude
 
 - Separa ventana de contexto, tokens observados, sesión (por ejemplo, cinco horas) y límite semanal. Consulta el panel oficial o el comando de estado/uso **si está disponible** en ese producto, versión, plan y superficie. No infieras porcentajes a partir de tokens, créditos, mensajes o tiempo conversado. Usa el menor saldo **conocido** de las ventanas relevantes y respeta cualquier ventana agotada. Si faltan datos, marca `unknown` y guarda un punto de reanudación temprano.
