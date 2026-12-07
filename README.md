@@ -1,6 +1,9 @@
 # Skill-desarrollo-seguro
 
-**Sabas Secure Development V0.5.4** + **Sabas Efficient Development V0.2.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+La [guía de cuotas y continuidad](skills/sabas-efficient-development/references/budgets-and-continuity.md)
+ayuda a planificar minutos de CI y reanudar lotes de Codex o Claude sin omitir controles.
+
+**Sabas Secure Development V0.5.4** + **Sabas Efficient Development V0.3.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 

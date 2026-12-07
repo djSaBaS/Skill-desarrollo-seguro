@@ -46,6 +46,55 @@ def run(command: list[str], cwd: Path | None = None) -> subprocess.CompletedProc
     # Devuelve el proceso completado.
     return result
 
+def test_execution_budgets(root: Path) -> None:
+    script = root / "skills/sabas-efficient-development/scripts/plan_budget.py"
+    budget = load_module("sabas_execution_budget_test", script)
+
+    def job(name, required, **metrics):
+        return {"name": name, "required": required, **metrics}
+
+    jobs = [
+        job("linux PR + main", True, runs=2, samples_seconds=[59, 60, 61, 62, 63]),
+        job("browser benchmark", False, fallback_seconds=61),
+    ]
+    ci = budget.estimate_ci(jobs, 7, 2)
+    assert ci["known_minutes"] == {"required": 4, "optional": 2}
+    assert ci["recommendation"] == "prioritize_required"
+    assert budget.estimate_ci(jobs, 8, 2)["recommendation"] == "within_estimate"
+    assert budget.estimate_ci(jobs, 3, 0)["recommendation"] == "required_exceeds_balance"
+    assert budget.estimate_ci(jobs, None, 2)["recommendation"] == "verify_before_remote"
+    ci = budget.estimate_ci([job("migration", True)], 20, 2)
+    assert ci["recommendation"] == "verify_before_remote"
+    assert ci["unknown_runs"]["required"] == 1
+    ci = budget.estimate_ci([job("optional", False)], 20, 2)
+    assert ci["recommendation"] == "prioritize_required"
+    ci = budget.estimate_ci([job("rare check", True, samples_seconds=[4], fallback_seconds=180)], 20, 2)
+    assert ci["known_minutes"]["required"] == 3
+    assert ci["jobs"][0]["evidence"] == "small_sample"
+    ci = budget.estimate_ci([job("distribution", True, samples_seconds=[55] * 9 + [900])], 20, 2)
+    assert ci["known_minutes"]["required"] == 1
+    assert budget.estimate_agent({"session": 91, "weekly": 10})["recommendation"] == "checkpoint_now"
+    assert budget.estimate_agent({"session": 21, "weekly": None})["recommendation"] == "short_batch_and_checkpoint"
+    assert budget.estimate_agent({"session": 89, "weekly": None})["recommendation"] == "unknown_quota_checkpoint_early"
+    assert budget.estimate_agent({})["recommendation"] == "unknown_quota_checkpoint_early"
+    assert budget.estimate_agent({"weekly": 90})["recommendation"] == "bounded_batch"
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "snapshot.json"
+        path.write_text(json.dumps({"ci": {"remaining_minutes": 8, "reserve_minutes": 2, "jobs": jobs},
+                                    "agent_windows_percent_remaining": {"weekly": 0}}), encoding="utf-8")
+        report = json.loads(run([sys.executable, str(script), str(path)]).stdout)
+        assert report["ci"]["recommendation"] == "within_estimate"
+        assert report["agent"]["recommendation"] == "checkpoint_now"
+        for invalid in ("not json", '{"agent_windows_percent_remaining":{"session":true}}',
+                        '{"ci":{"jobs":[],"remaining_minutes":-1}}', " " * 1_000_001):
+            path.write_text(invalid, encoding="utf-8")
+            outcome = subprocess.run([sys.executable, str(script), str(path)],
+                                     capture_output=True, text=True, check=False)
+            assert outcome.returncode == 2 and not outcome.stdout
+            assert "Traceback" not in outcome.stderr
+
+
 # Ejecuta la batería ligera del bundle.
 def main() -> int:
     # Crea el parser de argumentos.
@@ -62,6 +111,7 @@ def main() -> int:
     validator = root / "skills" / "sabas-secure-qa" / "scripts" / "validate_bundle.py"
     # Ejecuta la validación de estructura e integridad.
     run([sys.executable, str(validator)])
+    test_execution_budgets(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
     # Exige los metadatos imprescindibles.

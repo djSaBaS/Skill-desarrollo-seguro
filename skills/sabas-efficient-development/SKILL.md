@@ -4,15 +4,15 @@ description: >-
   Minimize unnecessary token, context and tool usage while developing,
   debugging, reviewing or maintaining an existing codebase. Narrow broad
   requests into small verifiable batches, reuse existing diagnostics, avoid
-  duplicate scans and background work, verify narrowly first, and expand only
-  when evidence requires it. Never bypass required security or correctness checks.
+  duplicate scans and background work, budget CI and assistant usage, save
+  resumable checkpoints, and expand only when evidence requires it. Never bypass required security or correctness checks.
 license: MIT
 compatibility: >-
   Agent Skills open standard; designed for OpenAI Codex, Google Antigravity
   IDE/CLI, Hermes Agent and ChatGPT Skills.
 metadata:
   author: Sabas + OpenAI
-  version: "0.2.0"
+  version: "0.3.0"
   category: efficient-development
 ---
 
@@ -120,6 +120,19 @@ requested or approved.
 If automatic context compaction occurs, finish the smallest already-started
 verified batch and avoid optional new exploration. Never rescan the repository
 merely to reconstruct lost context.
+
+## CI budget and assistant continuity
+
+Before a remote CI run or a task likely to span assistant usage windows, read
+[budgets and continuity](references/budgets-and-continuity.md). Compare planned
+required and optional jobs against verified quota, use local checks first, and
+record actual consumption after the batch. Never turn a blocked or skipped
+required check into a pass.
+
+Check available session and weekly allowance separately from context length.
+When usage is unknown or low, save a minimal local checkpoint before expanding
+the task. The optional local estimator uses supplied evidence; it does not
+read account quotas, switch models, spend money, or trigger CI.
 
 ## Prompt narrowing
 
