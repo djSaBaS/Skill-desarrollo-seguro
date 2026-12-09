@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Evidencia de la versión 0.6.1
+
+- Línea base de validación, casos observados y método prospectivo de eficacia.
+- Verificación independiente de las dos atestaciones del ZIP del candidato y del inventario asociado.
+
 ## V0.6.1 — Recuperación y controles para agentes
 
 - Preparación de cada skill en una carpeta temporal; recuperación de la versión previa si falla la sustitución.
