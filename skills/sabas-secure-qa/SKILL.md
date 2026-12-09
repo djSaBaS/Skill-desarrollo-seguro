@@ -1,11 +1,11 @@
 ---
 name: sabas-secure-qa
-description: Secure-by-default gate for code changes and releases. Use whenever Codex or Hermes creates, modifies, refactors or reviews executable code in web/PHP/MySQL/WordPress/JavaScript/TypeScript/Python/API projects, especially auth, permissions, admin, uploads, SQL, secrets, CI/CD or sensitive data. Classify change risk, use the project threat model, coordinate installed defensive security skills and usuario-torpe-qa, validate findings, fix blocking issues, retest and return PASS/PASS WITH WARNINGS/BLOCKED. Do not use for documentation-only changes or unauthorized offensive testing.
+description: Secure-by-default gate for code changes and releases. Use whenever Codex, Hermes or Antigravity creates, modifies, refactors or reviews executable code in web/PHP/MySQL/WordPress/JavaScript/TypeScript/Python/API projects, especially auth, permissions, admin, uploads, SQL, secrets, CI/CD or sensitive data. Classify change risk, use the project threat model, coordinate installed defensive security skills and usuario-torpe-qa, validate findings, fix blocking issues, retest and return PASS/PASS WITH WARNINGS/BLOCKED. Do not use for documentation-only changes or unauthorized offensive testing.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE and Hermes Agent. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
+compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.6"
+  version: "0.6.7"
   category: secure-development
 ---
 
@@ -23,11 +23,12 @@ Do not claim that code is secure merely because scanners are clean. Do not claim
 
 ## Required references
 
-Read only the references needed for the current task, but always read:
-
-- `references/risk-engine.md`
-- `references/security-gates.md`
-- `references/security-baseline.md`
+Start with the change context. Consult `references/risk-engine.md` when
+classifying scope or checking a raised risk floor. In FAST read only the
+relevant sections of `references/security-gates.md` and do not load the
+whole baseline unless a control calls for it. In STANDARD, DEEP and
+RELEASE, read `references/security-baseline.md` plus the applicable gates.
+A narrower reading plan does not waive mandatory gates.
 
 Read additionally when applicable:
 
@@ -97,7 +98,13 @@ Read [SEC-AGENT](references/untrusted-agent-context.md) for changes involving ag
 
 Prefer running `scripts/security_context.py --repo <repository>` from this skill directory when Python is available.
 
-Use its output as evidence, not as a substitute for reasoning. Confirm important conclusions against the repository.
+Use its output as change context, not as proof that controls passed.
+The default scope covers pending changes; for a committed review, pass
+`--base <approved-revision>`. `NO_CHANGES` affects only that scope.
+`NOT_VERIFIED` means Git did not establish the scope and no usable
+fingerprint exists; report the missing coverage instead of claiming PASS.
+A fingerprint identifies a particular scope/state, not executed tests.
+See the [scope contract](references/context-scope.md).
 
 Identify:
 

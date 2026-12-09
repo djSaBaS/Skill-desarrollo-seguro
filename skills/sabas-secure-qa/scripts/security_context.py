@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 # Define extensiones que normalmente representan código ejecutable o configuración relevante.
-CODE_SUFFIXES = {".php", ".py", ".js", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
+CODE_SUFFIXES = {".php", ".phtml", ".inc", ".ino", ".cpp", ".h", ".py", ".js", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
 # Define extensiones que normalmente representan documentación sin impacto ejecutable directo.
 DOC_SUFFIXES = {".md", ".txt", ".rst", ".adoc"}
 # Estos nombres son superficie real aunque su extensión parezca inocua.
@@ -35,7 +35,7 @@ EDGE_FILES = {
     "caddyfile", "wrangler.toml", "wrangler.json", "wrangler.jsonc",
 }
 # Los archivos de instrucciones activos también pueden cambiar decisiones de seguridad.
-AGENT_FILES = {"agents.md", "agents.override.md", "skill.md", ".hermes.md", ".mcp.json"}
+AGENT_FILES = {"claude.md", "gemini.md", "agents.md", "agents.override.md", "skill.md", ".hermes.md", ".mcp.json"}
 AGENT_CONFIGS = (".codex/config.toml", ".claude/settings.json", ".claude/settings.local.json")
 # Evita activar fsmonitor, diffs externos o conversores durante el inventario.
 GIT_READ = ["git", "-c", "core.fsmonitor=false", "--no-optional-locks"]
@@ -60,7 +60,7 @@ HIGH_RISK_PATTERNS = {
 }
 # Define señales críticas que exigen una revisión profunda aunque el cambio sea pequeño.
 CRITICAL_RISK_PATTERNS = {
-    "code_execution": re.compile(r"\beval\s*\(|\bexec\s*\(|shell_exec|system\s*\(|passthru\s*\(|proc_open|subprocess", re.IGNORECASE),
+    "code_execution": re.compile(r"(?<![\w:.>])(?:eval|exec|shell_exec|system|passthru|proc_open)\s*\(|\bsubprocess\b", re.IGNORECASE),
     "unsafe_deserialization": re.compile(r"\bunserialize\s*\(|pickle\.loads|yaml\.load\s*\(", re.IGNORECASE),
     # Detecta .env y sus variantes reales, pero no el ejemplo sin credenciales.
     "secret_files": re.compile(r"(^|/)(\.env(?!\.example(?:/|$))(?:\.[^/]*)?|\.dev\.vars(?!\.example(?:/|$))(?:\.[^/]*)?|wp-config\.php|.*private.*key.*|.*secret.*)(/|$)", re.IGNORECASE),
@@ -74,80 +74,83 @@ DIFF_CRITICAL_RISK_PATTERNS = {
 }
 # Define señales de alto riesgo que solo deben elevar el análisis cuando aparecen en código añadido.
 DIFF_HIGH_RISK_PATTERNS = {
+    # Entrada PHP no confiable: señala revisión, no demuestra flujo a un sink.
+    "php_request_input": re.compile(r"\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b", re.IGNORECASE),
     # Detecta acceso SQL explícito para exigir revisión profunda de parametrización y autorización de datos.
-    "data_access": re.compile(r"\$wpdb\b|\bmysqli\b|\bPDO\b|\bSELECT\b|\bINSERT\b|\bUPDATE\b|\bDELETE\b|\bprepare\s*\(", re.IGNORECASE),
+    "data_access": re.compile(r"\$wpdb\b|\bmysqli\b|\bPDO\b|\bSELECT\b|\bINSERT\b|\bUPDATE\b|\bDELETE\b|\bprepare\s*\(|->\s*(?:exec|query)\s*\(", re.IGNORECASE),
     # Detecta sinks DOM habituales que requieren revisión contextual de XSS.
     "dom_sink": re.compile(r"innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML", re.IGNORECASE),
 }
 # Define herramientas habituales cuya presencia mejora la cobertura del gate.
 TOOLS = ["git", "php", "composer", "node", "npm", "python", "python3", "semgrep", "gitleaks", "trivy", "osv-scanner", "pip-audit", "docker"]
 
-# Captura datos Git de solo lectura sin shell y sin imprimir fallos o diffs.
-def read_git(cwd: Path, *args: str) -> bytes:
+class GitEvidenceError(Exception):
+    """Missing or failed Git evidence must not look like a clean diff."""
+
+
+def read_git(cwd: Path, *args: str, allow_missing: bool = False) -> bytes:
     try:
-        # El inventario debe terminar incluso en un árbol grande o si Git no está disponible.
         process = subprocess.run(
             [*GIT_READ, *args], cwd=cwd, capture_output=True, check=False, timeout=20
         )
-    except (subprocess.TimeoutExpired, OSError):
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise GitEvidenceError("Git unavailable or timed out") from exc
+    if process.returncode == 0:
+        return process.stdout
+    if allow_missing and process.returncode == 1:
         return b""
-    return process.stdout if process.returncode == 0 else b""
+    raise GitEvidenceError("Git could not establish the requested scope")
 
 
-# Decodifica las rutas NUL sin recortar espacios, saltos ni caracteres Unicode.
 def read_git_paths(cwd: Path, *args: str) -> list[str]:
     return [os.fsdecode(raw) for raw in read_git(cwd, *args).split(b"\0") if raw]
 
 
-# Busca la raíz Git o usa la ruta indicada cuando no exista repositorio Git.
 def resolve_repo_root(repo: Path) -> Path:
-    # Resuelve la ruta para impedir ambigüedad por segmentos relativos.
     resolved = repo.resolve()
-    # Consulta a Git sin modificar el repositorio.
     git_root = os.fsdecode(read_git(resolved, "rev-parse", "--show-toplevel")).rstrip("\r\n")
-    # Devuelve la raíz detectada cuando Git responde correctamente.
-    if git_root:
-        # Convierte la salida de Git en una ruta absoluta.
-        return Path(git_root).resolve()
-    # Usa la carpeta solicitada como fallback para repositorios sin Git.
-    return resolved
+    if not git_root:
+        raise GitEvidenceError("empty Git root")
+    return Path(git_root).resolve()
 
-# Obtiene la lista de archivos cambiados sin imprimir el contenido del diff.
-def collect_changed_files(repo_root: Path) -> list[str]:
-    # Incluye el índice aunque coincida el árbol de trabajo con HEAD o no exista HEAD aún.
-    worktree = read_git_paths(repo_root, "diff", *DIFF_SAFETY, "--name-only", "-z", "HEAD")
-    staged = read_git_paths(repo_root, "diff", *DIFF_SAFETY, "--cached", "--name-only", "-z")
+
+def resolve_commit(repo_root: Path, revision: str, *, unborn_ok: bool = False) -> bytes:
+    raw = read_git(repo_root, "rev-parse", "--verify", "--quiet", "--end-of-options",
+                   revision + "^{commit}", allow_missing=unborn_ok).strip()
+    if not raw and unborn_ok:
+        # HEAD may legitimately have no commit in a newly initialized repository.
+        branch = read_git(repo_root, "symbolic-ref", "--quiet", "HEAD").strip()
+        if branch.startswith(b"refs/heads/"):
+            return b""
+    if not re.fullmatch(rb"[0-9a-f]{40}|[0-9a-f]{64}", raw):
+        raise GitEvidenceError("invalid or missing commit")
+    return raw
+
+
+def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], str]:
+    # Two independent diffs retain staged content even when the worktree undoes it.
+    layers = [("--cached", base_commit.decode("ascii")) if base_commit else ("--cached",), ()]
     untracked = read_git_paths(repo_root, "ls-files", "-z", "--others", "--exclude-standard")
-    return sorted(set(worktree + staged + untracked))
-
-
-# Obtiene exclusivamente contenido añadido para clasificar riesgo sin publicarlo.
-def collect_added_diff(repo_root: Path) -> str:
-    # No se ejecutan drivers de diff ni conversores de texto del proyecto.
-    diff = read_git(repo_root, "diff", *DIFF_SAFETY, "--unified=0", "HEAD").decode("utf-8", errors="replace")
-    # Conserva solo las líneas añadidas al parche.
-    added_lines = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
-    untracked = read_git_paths(repo_root, "ls-files", "-z", "--others", "--exclude-standard")
-    # Recorre archivos nuevos con un límite estricto para incorporar señales de riesgo sin emitir su contenido.
+    changed = set(untracked)
+    added_lines = []
+    for layer in layers:
+        changed.update(read_git_paths(repo_root, "diff", *DIFF_SAFETY, "--name-only", "-z", *layer, "--"))
+        patch = read_git(repo_root, "diff", *DIFF_SAFETY, "--unified=0", *layer, "--").decode("utf-8", errors="replace")
+        added_lines.extend(line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++ "))
     for clean_path in untracked:
-        # Omite rutas vacías o dependencias/build ignorados.
-        if not clean_path or is_ignored(clean_path):
-            # Continúa sin leer contenido irrelevante.
+        if is_ignored(clean_path) or Path(clean_path).suffix.lower() not in CODE_SUFFIXES:
             continue
-        # Construye la ruta local de forma segura a partir de la raíz ya resuelta.
-        candidate = (repo_root / clean_path).resolve()
-        # Impide leer rutas que escapen de la raíz por una resolución inesperada.
-        if repo_root not in candidate.parents and candidate != repo_root:
-            # Omite cualquier ruta fuera del repositorio.
+        relative = Path(clean_path)
+        # Match the fingerprint's no-symlink policy for untracked content reads.
+        candidate = repo_root / relative
+        if relative.is_absolute() or ".." in relative.parts or candidate.is_symlink() or any(
+            (repo_root / parent).is_symlink() for parent in relative.parents if parent != Path(".")
+        ):
             continue
-        # Limita la lectura a archivos regulares de código/configuración de tamaño razonable.
-        if not candidate.is_file() or candidate.suffix.lower() not in CODE_SUFFIXES or candidate.stat().st_size > 200_000:
-            # Omite binarios, archivos enormes y formatos no necesarios para clasificación.
-            continue
-        # Lee texto sustituyendo bytes inválidos para evitar abortar el inventario por codificación.
-        added_lines.append(candidate.read_text(encoding="utf-8", errors="replace")[:50_000])
-    # Limita el texto analizado globalmente para evitar un consumo desproporcionado en cambios enormes.
-    return "\n".join(added_lines)[:200_000]
+        if candidate.is_file() and candidate.stat().st_size <= 200_000:
+            with candidate.open("rb") as stream:
+                added_lines.append(stream.read(50_000).decode("utf-8", errors="replace"))
+    return sorted(changed), "\n".join(added_lines)[:200_000]
 
 # Detecta tecnologías mediante archivos de configuración y rutas características.
 def detect_stack(repo_root: Path) -> list[str]:
@@ -179,16 +182,16 @@ def detect_stack(repo_root: Path) -> list[str]:
     if any(marker.exists() for marker in wordpress_markers):
         # Añade WordPress.
         stack.add("wordpress")
-    # Si no hay marcadores, inspecciona composer.json de forma textual y limitada.
+    # Limit optional stack discovery to a local regular file and bounded content.
     composer_path = repo_root / "composer.json"
-    # Comprueba primero que el fichero exista.
-    if composer_path.exists():
-        # Lee el manifiesto con errores de codificación sustituidos para no fallar el inventario.
-        composer_text = composer_path.read_text(encoding="utf-8", errors="replace")[:200_000]
-        # Detecta referencias típicas al ecosistema WordPress.
-        if "wordpress" in composer_text.lower() or "wpackagist" in composer_text.lower():
-            # Añade WordPress cuando el manifiesto lo confirma.
-            stack.add("wordpress")
+    try:
+        if not composer_path.is_symlink() and composer_path.is_file():
+            with composer_path.open("rb") as stream:
+                composer_text = stream.read(200_000).decode("utf-8", errors="replace").lower()
+            if "wordpress" in composer_text or "wpackagist" in composer_text:
+                stack.add("wordpress")
+    except OSError:
+        pass  # Stack inference is advisory; it does not prove a security gate.
     # Devuelve una lista ordenada para resultados reproducibles.
     return sorted(stack)
 
@@ -198,6 +201,11 @@ def is_ignored(path_text: str) -> bool:
     parts = Path(path_text).parts
     # Devuelve verdadero si alguna parte pertenece al conjunto ignorado.
     return any(part in IGNORED_PARTS for part in parts)
+
+def is_dependency_file(path: str) -> bool:
+    name = Path(path).name.lower()
+    return name in DEPENDENCY_FILES or bool(re.fullmatch(r"requirements(?:[-_.][a-z0-9_.-]+)?\.txt", name))
+
 
 # Distingue instrucciones activas de documentación sin comportamiento operativo.
 def is_agent_control(path: str) -> bool:
@@ -218,7 +226,8 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
     # Determina si todos los cambios parecen documentales.
     docs_only = bool(relevant_files) and all(
         Path(path).suffix.lower() in DOC_SUFFIXES
-        and Path(path).name.lower() not in DEPENDENCY_FILES | EDGE_FILES
+        and not is_dependency_file(path)
+        and Path(path).name.lower() not in EDGE_FILES
         and not is_agent_control(path)
         for path in relevant_files
     )
@@ -245,7 +254,7 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
                 # Registra la superficie.
                 reasons.append(f"high-risk surface in path: {label} ({path})")
         # Eleva cambios en lockfiles/manifiestos a R2 por supply chain.
-        if Path(path).name.lower() in DEPENDENCY_FILES:
+        if is_dependency_file(path):
             # Marca riesgo moderado como mínimo.
             score = max(score, 2)
             # Registra supply chain.
@@ -314,12 +323,13 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
     return {"score": score, "risk": risk, "mode": mode, "reasons": unique_reasons}
 
 # Calcula una huella estable del estado actual del cambio sin incluir contenido sensible en la salida.
-def calculate_gate_fingerprint(repo_root: Path, changed_files: list[str]) -> str:
+def calculate_gate_fingerprint(repo_root: Path, changed_files: list[str], head_commit: bytes, requested_base: bytes | None) -> str:
     # Inicializa SHA-256 con una etiqueta de versión para permitir evolucionar el esquema de forma explícita.
-    digest = hashlib.sha256(b"sabas-security-gate-fingerprint-v2\0")
+    digest = hashlib.sha256(b"sabas-security-gate-fingerprint-v3\0")
     # Obtiene el commit base para que el mismo contenido sobre otra base produzca una huella distinta.
-    head_commit = read_git(repo_root, "rev-parse", "HEAD").strip()
     digest.update(head_commit)
+    digest.update(b"\0BASE\0")
+    digest.update(requested_base or b"working-tree")
     # Incluye modo/estado y los identificadores de objetos del índice por separado:
     # los bytes preparados pueden cambiar sin cambiar el contenido visible del fichero.
     digest.update(b"\0STATUS\0")
@@ -388,21 +398,30 @@ def detect_tools() -> dict[str, bool]:
     return {tool: shutil.which(tool) is not None for tool in TOOLS}
 
 # Construye el inventario completo del repositorio.
-def build_context(repo: Path) -> dict[str, Any]:
-    # Resuelve la raíz real.
-    repo_root = resolve_repo_root(repo)
-    # Obtiene las rutas cambiadas.
-    changed_files = collect_changed_files(repo_root)
-    # Obtiene líneas añadidas únicamente para clasificación interna.
-    added_diff = collect_added_diff(repo_root)
-    # Clasifica el cambio.
-    risk = classify_risk(changed_files, added_diff)
-    # Detecta stack.
+def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
+    repo_root = repo.resolve()
+    scope = "BASE_TO_WORKTREE" if base is not None else "WORKTREE"
+    changed_files: list[str] = []
+    gate_fingerprint = None
+    reviewed_base = None
+    try:
+        repo_root = resolve_repo_root(repo)
+        head = resolve_commit(repo_root, "HEAD", unborn_ok=True)
+        requested_base = resolve_commit(repo_root, base) if base is not None else None
+        reviewed_base = (requested_base or head).decode("ascii") or None
+        changed_files, added_diff = collect_changes(repo_root, requested_base or head)
+        risk = classify_risk(changed_files, added_diff)
+        status = "CHANGES" if changed_files else "NO_CHANGES"
+        if not changed_files:
+            risk["reasons"] = ["no changes in the requested scope; committed code was not audited"]
+        gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
+    except (GitEvidenceError, OSError):
+        # R3 is a routing floor, not a finding; no usable receipt is emitted.
+        risk = {"score": 3, "risk": "R3", "mode": "DEEP",
+                "reasons": ["change scope not verified; do not treat as a clean review"]}
+        status = "NOT_VERIFIED"
     stack = detect_stack(repo_root)
-    # Detecta herramientas instaladas.
     tools = detect_tools()
-    # Calcula una huella del estado actual para invalidar veredictos obsoletos después de cambios posteriores.
-    gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files)
     # Comprueba archivos de gobierno de seguridad.
     security_files = {
         ".sabas-security.yml": (repo_root / ".sabas-security.yml").exists(),
@@ -415,6 +434,7 @@ def build_context(repo: Path) -> dict[str, Any]:
         "repo_root": str(repo_root),
         "stack": stack,
         "changed_files": changed_files,
+        "change_scope": {"kind": scope, "status": status, "base_commit": reviewed_base},
         "gate_fingerprint": gate_fingerprint,
         "risk": risk,
         "tools": tools,
@@ -427,6 +447,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build a non-destructive security context for Sabas Secure QA.")
     # Añade la ruta del repositorio como argumento opcional.
     parser.add_argument("--repo", default=".", help="Repository or project directory to inspect.")
+    parser.add_argument("--base", help="Compare the approved Git revision with the index and worktree; includes committed changes.")
     # Procesa argumentos.
     args = parser.parse_args()
     # Convierte la ruta recibida a Path.
@@ -438,7 +459,7 @@ def main() -> int:
         # Devuelve código de error de uso.
         return 2
     # Construye el contexto.
-    context = build_context(repo)
+    context = build_context(repo, base=args.base)
     # Imprime JSON legible y estable para Codex.
     print(json.dumps(context, ensure_ascii=True, indent=2, sort_keys=True))
     # Indica ejecución correcta.
