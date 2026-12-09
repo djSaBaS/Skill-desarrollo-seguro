@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Sabas Release Compliance 0.2.0
+
+- Recibos de publicación ligados a los bytes y commit del candidato, con perfiles Community y firmado.
+- Guía de selección de SAST, secretos, dependencias, licencias, SBOM y procedencia sin ejecutar ni publicar nada por defecto.
+
 ## Sin publicar — Recuperación de la configuración de hooks
 
 - Instalador, reparación y desinstalador comparten bloqueo y edición atómica de hooks.json; si el archivo cambió durante la operación, se preserva el existente.

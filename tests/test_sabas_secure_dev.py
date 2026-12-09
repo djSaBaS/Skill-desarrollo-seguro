@@ -217,6 +217,8 @@ def main() -> int:
     validator = root / "skills" / "sabas-secure-qa" / "scripts" / "validate_bundle.py"
     # Ejecuta la validación de estructura e integridad.
     run([sys.executable, str(validator)])
+    # Valida los recibos de publicación contra bytes y revisiones sintéticas.
+    run([sys.executable, "-B", str(root / "tests/test_release_evidence.py"), str(root)])
     test_execution_budgets(root)
     # Ejecuta el CLI empaquetado con el mismo Python del runner, sin generar caché.
     run([sys.executable, "-B", str(root / "optional-skills/sabas-model-advisor/tests/test_advisor.py")])

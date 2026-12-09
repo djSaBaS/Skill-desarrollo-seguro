@@ -13,7 +13,7 @@ compatibility: >-
   Google Antigravity IDE. Legal conclusions require jurisdiction-specific review.
 metadata:
   author: Sabas + OpenAI
-  version: "0.1.0"
+  version: "0.2.0"
   category: release-compliance
 ---
 
@@ -36,6 +36,7 @@ the reel's exact 35 points**.
   web/mobile/API distribution, B2B/B2C, audience and minors, personal-data
   categories, tracking/ads, payments, artificial intelligence, regulated domain,
   and deployment environment.
+- For a distributed artifact, require the [release evidence](references/release-evidence.md) for the applicable profile. Keep unsigned Community and verified signed distribution distinct.
 - A missing fact produces `NOT_VERIFIED`, not an invented `PASS`.
 - For security code and test evidence, route narrowly to `sabas-secure-qa`
   if installed; do not duplicate its scans or bypass its blocking verdict.
