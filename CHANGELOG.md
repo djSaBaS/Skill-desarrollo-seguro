@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.2 — Respaldo verificado al desinstalar
+
+- Comprueba rutas, directorios y SHA-256 antes de retirar skills administradas, el plugin Hermes y el archivo del hook Codex.
+- Las pruebas simulan copias incompletas, errores de contenido y cambios en el original; la retirada se detiene sin borrar el componente afectado.
+
 ## Sin publicar — Sabas Release Compliance 0.2.1
 
 - Informe con recuento por estado de los 35 controles y bloqueos separados, sin puntuación global.

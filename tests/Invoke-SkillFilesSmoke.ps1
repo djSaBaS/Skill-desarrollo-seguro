@@ -43,6 +43,49 @@ try {
     if (@(Get-ChildItem -LiteralPath $Root -Filter 'target.sabas-*' | Where-Object PSIsContainer).Count) {
         throw 'Staging residue found after rollback.'
     }
+    # Simulate copies that return normally but are incomplete or corrupted.
+    function Copy-SabasBackupData {
+        param([string]$Source, [string]$Destination)
+        Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force -ErrorAction Stop
+        if ($script:BackupFault -eq 'missing') { Remove-Item -LiteralPath (Join-Path $Destination '.hidden') -Force }
+        if ($script:BackupFault -eq 'corrupt') { [IO.File]::WriteAllText((Join-Path $Destination 'SKILL.md'), 'damaged') }
+        if ($script:BackupFault -eq 'changed') { [IO.File]::WriteAllText((Join-Path $Source 'SKILL.md'), 'local edit') }
+    }
+    [IO.File]::WriteAllText((Join-Path $Target '.hidden'), 'hidden bytes')
+    New-Item -ItemType Directory -Path (Join-Path $Target 'empty') | Out-Null
+    foreach ($Fault in @('missing', 'corrupt', 'changed')) {
+        $script:BackupFault = $Fault
+        $RemovalBackup = Join-Path $Root "uninstall-$Fault"
+        $Caught = $false
+        try { Remove-SabasItemWithVerifiedBackup -Source $Target -BackupPath $RemovalBackup }
+        catch {
+            if ($_.Exception.Message -notlike '*Verified backup mismatch*') { throw }
+            $Caught = $true
+        }
+        $ExpectedContents = if ($Fault -eq 'changed') { 'local edit' } else { 'candidate' }
+        if (-not $Caught -or [IO.File]::ReadAllText($Installed) -cne $ExpectedContents) {
+            throw "Uninstall did not preserve the source on $Fault."
+        }
+        if ($Fault -ne 'changed' -and (Test-Path -LiteralPath $RemovalBackup)) {
+            throw 'An incomplete backup was published.'
+        }
+    }
+    $script:BackupFault = 'none'
+    $RemovalBackup = Join-Path $Root 'uninstall-verified'
+    Remove-SabasItemWithVerifiedBackup -Source $Target -BackupPath $RemovalBackup
+    if ((Test-Path -LiteralPath $Target) -or
+        [IO.File]::ReadAllText((Join-Path $RemovalBackup 'SKILL.md')) -cne 'local edit' -or
+        [IO.File]::ReadAllText((Join-Path $RemovalBackup '.hidden')) -cne 'hidden bytes' -or
+        -not (Test-Path -LiteralPath (Join-Path $RemovalBackup 'empty') -PathType Container)) {
+        throw 'Verified uninstall did not preserve the complete tree.'
+    }
+    $SingleFile = Join-Path $Root 'runtime.py'
+    $SingleBackup = Join-Path $Root 'runtime.py.bak'
+    [IO.File]::WriteAllText($SingleFile, 'runtime')
+    Remove-SabasItemWithVerifiedBackup -Source $SingleFile -BackupPath $SingleBackup
+    if ((Test-Path -LiteralPath $SingleFile) -or [IO.File]::ReadAllText($SingleBackup) -cne 'runtime') {
+        throw 'Verified uninstall did not preserve the standalone file.'
+    }
     Write-Host 'SKILL_FILES_SMOKE: PASS'
 } finally {
     if ($null -eq $OldFlag) { Remove-Item Env:SABAS_TEST_SKILL_MOVE -ErrorAction SilentlyContinue }

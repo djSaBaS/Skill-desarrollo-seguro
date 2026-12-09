@@ -5,7 +5,7 @@ ayuda a planificar minutos de CI, interpretar sus fallos y reanudar lotes de
 Codex o Claude sin omitir controles. La [lista de revisión previa](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 mantiene documentación, versiones y comentarios al día antes de cada commit o PR.
 
-**Sabas Secure Development V0.6.1** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+**Sabas Secure Development V0.6.2** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 
@@ -124,6 +124,14 @@ ese flujo, **no** el ZIP de código fuente de GitHub. No intercambies sus hashes
 Consulta también la [línea base de eficacia](docs/security-effectiveness.md).
 
 ## Desinstalación
+
+Antes de borrar cada skill administrada, plugin Hermes o archivo del hook
+Codex, se cotejan las rutas relativas y el SHA-256 de los archivos con su
+respaldo. Ante una discrepancia se conserva el original. Una copia que no
+llegó a verificarse puede quedar marcada como `.partial-…` y no debe usarse
+para restaurar. No se siguen enlaces dentro del elemento respaldado.
+Cierra otras sesiones que puedan modificar estos archivos: la comprobación
+no bloquea editores externos ni hace transaccional toda la desinstalación.
 
 El desinstalador cubre los mismos destinos portables y retira las cuatro skills propias del bundle, incluida `sabas-efficient-development`:
 

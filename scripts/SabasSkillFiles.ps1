@@ -62,3 +62,69 @@ function Install-SabasSkillFiles {
         } finally { $Lock.Dispose() }
     }
 }
+
+# Capture literal relative paths, including hidden files and empty directories.
+# Refuse links before descending: a backup must not follow data outside its tree.
+function Get-SabasBackupSnapshot {
+    param([string]$Path)
+    $Root = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    $Pending = New-Object 'System.Collections.Generic.Stack[System.IO.FileSystemInfo]'
+    $Rows = New-Object 'System.Collections.Generic.List[string]'
+    $Pending.Push($Root)
+    while ($Pending.Count -gt 0) {
+        $Item = $Pending.Pop()
+        if ($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Verified backup does not support links or reparse points: $($Item.FullName)"
+        }
+        $Relative = if ($Item.FullName -ceq $Root.FullName) { '' } else {
+            $Item.FullName.Substring($Root.FullName.Length + 1)
+        }
+        if ($Item -is [System.IO.DirectoryInfo]) {
+            $Rows.Add("D:$Relative")
+            foreach ($Child in (Get-ChildItem -LiteralPath $Item.FullName -Force -ErrorAction Stop)) {
+                $Pending.Push($Child)
+            }
+        }
+        else {
+            $Hash = (Get-FileHash -LiteralPath $Item.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+            $Rows.Add("F:${Hash}:$Relative")
+        }
+    }
+    $Rows.Sort([System.StringComparer]::Ordinal)
+    $Rows.ToArray()
+}
+
+function Assert-SabasBackupMatch {
+    param([string[]]$Expected, [string[]]$Actual, [string]$Path)
+    if ($Expected.Count -ne $Actual.Count) { throw "Verified backup mismatch: $Path" }
+    for ($Index = 0; $Index -lt $Expected.Count; $Index++) {
+        if (-not [string]::Equals($Expected[$Index], $Actual[$Index], [System.StringComparison]::Ordinal)) {
+            throw "Verified backup mismatch: $Path"
+        }
+    }
+}
+
+# Keep the copy separate from the published backup until the complete tree matches.
+function Copy-SabasBackupData {
+    param([string]$Source, [string]$Destination)
+    Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force -ErrorAction Stop
+}
+
+function Remove-SabasItemWithVerifiedBackup {
+    param([string]$Source, [string]$BackupPath)
+    $Before = @(Get-SabasBackupSnapshot -Path $Source)
+    $Staged = "$BackupPath.partial-$([Guid]::NewGuid().ToString('N'))"
+    Copy-SabasBackupData -Source $Source -Destination $Staged
+    Assert-SabasBackupMatch -Expected $Before -Actual @(Get-SabasBackupSnapshot -Path $Staged) -Path $Staged
+
+    # Rename without replacing an existing backup; a failure leaves the source intact.
+    if ((Get-Item -LiteralPath $Staged -Force -ErrorAction Stop).PSIsContainer) {
+        [System.IO.Directory]::Move($Staged, $BackupPath)
+    }
+    else {
+        [System.IO.File]::Move($Staged, $BackupPath)
+    }
+    # Recheck the live source to detect edits during the copy. This does not lock external editors.
+    Assert-SabasBackupMatch -Expected $Before -Actual @(Get-SabasBackupSnapshot -Path $Source) -Path $Source
+    Remove-Item -LiteralPath $Source -Recurse -Force -ErrorAction Stop
+}
