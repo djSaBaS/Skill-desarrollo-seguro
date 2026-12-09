@@ -17,6 +17,16 @@ function Invoke-WebRequest {
     Copy-Item -LiteralPath (Join-Path $TestRoot 'fixture.zip') -Destination $OutFile
 }
 
+# Intercept the one native lookup in this fixture; the updater still builds the real
+# command line and refuses both predicate failures before touching the payload.
+function Get-Command {
+    param([string]$Name, $CommandType, $ErrorAction)
+    if ($Name -ceq 'gh' -and $CommandType -ceq 'Application') {
+        return [pscustomobject]@{ Source = (Join-Path (Split-Path -Parent $env:SABAS_VERIFIED_TEST_MARKER) 'gh-fixture.ps1') }
+    }
+    Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
+}
+
 function Expect-Error {
     param([scriptblock]$Run, [string]$Message)
     try { & $Run } catch {
@@ -49,6 +59,57 @@ param($Action, $ExternalProfile, $Target, $Components)
     & $Updater -Commit $Commit -ExpectedSha256 $SHA.ToLowerInvariant() -Target Codex -Components ModelAdvisor
     if ([IO.File]::ReadAllText($RequestLog) -ne "https://github.com/djSaBaS/Skill-desarrollo-seguro/archive/$Commit.zip") { throw 'Unexpected pinned download URL.' }
     if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -ne 'Update|Codex|ModelAdvisor') { throw 'Setup or arguments not verified.' }
+    # No extraction or fallback should occur on either signature failure.
+    @'
+$Root = Split-Path -Parent $env:SABAS_VERIFIED_TEST_MARKER
+$Mode = [IO.File]::ReadAllText((Join-Path $Root 'gh-mode'))
+$Archive = $args[2]
+$Predicate = $args[-1]
+$Expected = @(
+    'attestation', 'verify', $Archive,
+    '--repo', 'djSaBaS/Skill-desarrollo-seguro',
+    '--signer-workflow', 'djSaBaS/Skill-desarrollo-seguro/.github/workflows/attest-candidate.yml',
+    '--source-ref', 'refs/heads/main',
+    '--source-digest', ('a' * 40),
+    '--deny-self-hosted-runners',
+    '--hostname', 'github.com',
+    '--predicate-type', $Predicate
+)
+if (($args -join '|') -cne ($Expected -join '|')) { throw 'Unexpected signer constraints.' }
+if ($Archive -ceq (Join-Path $Root 'fixture.zip')) { throw 'Expected a separate staged copy.' }
+if (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $Archive) 'extracted')) { throw 'Early extraction.' }
+[IO.File]::AppendAllText((Join-Path $Root 'gh-log'), "$Predicate`n")
+if ($Mode -ceq 'mutate' -and $Predicate -like '*cyclonedx*') { [IO.File]::AppendAllText($Archive, 'changed') }
+if (($Mode -ceq 'provenance' -and $Predicate -like '*slsa*') -or
+    ($Mode -ceq 'sbom' -and $Predicate -like '*cyclonedx*')) { exit 1 }
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $TempRoot 'gh-fixture.ps1') -Encoding ascii
+    Remove-Item -LiteralPath $RequestLog, $env:SABAS_VERIFIED_TEST_MARKER
+    Expect-Error { & $Updater -SignedCandidatePath $FixtureZip } 'requires -Commit'
+    Expect-Error { & $Updater -SignedCandidatePath $FixtureZip -Commit $Commit -Ref main } 'cannot be combined'
+    Expect-Error { & $Updater -SignedCandidatePath $FixtureZip -Commit $Commit -ExpectedSha256 $SHA } 'cannot be combined'
+    $ModePath = Join-Path $TempRoot 'gh-mode'
+    $LogPath = Join-Path $TempRoot 'gh-log'
+    foreach ($Case in @('provenance', 'sbom', 'mutate', 'success')) {
+        [IO.File]::WriteAllText($ModePath, $Case)
+        [IO.File]::WriteAllText($LogPath, '')
+        if ($Case -ceq 'success') {
+            & $Updater -SignedCandidatePath $FixtureZip -Commit $Commit -Target Codex -Components ModelAdvisor
+            if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -cne 'Update|Codex|ModelAdvisor') {
+                throw 'Signed setup or arguments not verified.'
+            }
+        }
+        else {
+            Expect-Error { & $Updater -SignedCandidatePath $FixtureZip -Commit $Commit } 'was not extracted or executed'
+            if (Test-Path -LiteralPath $env:SABAS_VERIFIED_TEST_MARKER) { throw 'Unverified signed setup ran.' }
+        }
+        $Predicates = @('https://slsa.dev/provenance/v1')
+        if ($Case -cne 'provenance') { $Predicates += 'https://cyclonedx.org/bom' }
+        if (([IO.File]::ReadAllLines($LogPath) -join '|') -cne ($Predicates -join '|')) {
+            throw "Unexpected predicates for $Case."
+        }
+        if (Test-Path -LiteralPath $RequestLog) { throw 'Signed update fell back to download.' }
+    }
     Write-Host 'VERIFIED_UPDATE_SMOKE: PASS'
 }
 finally {

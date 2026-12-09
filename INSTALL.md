@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.2** con **Sabas Efficient Development V0.4.0** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.3** con **Sabas Efficient Development V0.4.0** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -160,7 +160,7 @@ Para Antigravity:
 
 1. ejecuta `Test-SabasSecureDev.ps1` antes de copiar;
 2. instala las Agent Skills propias en la ruta global oficial;
-3. preserva una copia existente de `usuario-torpe-qa`;
+3. conserva las copias de `usuario-torpe-qa` que no pueda verificar como administradas y sin cambios;
 4. no instala hooks ni plugins fuera del mecanismo de Agent Skills.
 
 ## 4. Actualización segura desde GitHub
@@ -185,9 +185,11 @@ Para seguir la rama móvil en modo Community:
 .\Update-SabasSecureDev.ps1 -Target Codex -Ref main
 ```
 
-Este modo no verifica procedencia. Si necesitas verificar un candidato
-firmado, usa la [guía de atestaciones](docs/attested-candidate.md):
-ese ZIP es distinto del que descarga el actualizador.
+Este modo no verifica procedencia. Para una distribución controlada puedes
+usar el [candidato firmado](docs/attested-candidate.md) con
+`-SignedCandidatePath <ZIP interno> -Commit <SHA completo aprobado>`.
+Requiere GitHub CLI autenticado y no se combina con `-Ref` ni con
+`-ExpectedSha256`. El actualizador no cambia a Community ante un fallo.
 
 ## 5. Desinstalación segura
 
@@ -372,12 +374,16 @@ Consulta [ANTIGRAVITY.md](ANTIGRAVITY.md) para detalles y la diferencia con Anti
 
 ## 9. usuario-torpe-qa
 
-La política es conservadora:
+La actualización es conservadora y se aplica en Codex, Hermes y Antigravity:
 
-- si ya existe `usuario-torpe-qa/SKILL.md`, se preserva;
-- el motor Codex/Hermes V0.5.4 puede completar referencias auxiliares faltantes;
-- Antigravity no sobrescribe una copia existente de procedencia distinta;
-- ninguna instalación autoriza por sí misma pruebas destructivas.
+- Una instalación nueva de Sabas registra la identidad de la copia y una huella
+  de los archivos que instaló.
+- En una actualización, solo se reemplaza una copia administrada que coincide
+  con su huella registrada; se conserva un respaldo de la versión anterior.
+- Si no hay un registro verificable, es una copia antigua o hay cambios
+  locales, se conserva todo el directorio y se indica el motivo. No se
+  completan archivos auxiliares de una instalación externa a escondidas.
+- Ninguna instalación autoriza por sí misma pruebas destructivas.
 
 ## 10. Skills defensivas externas
 

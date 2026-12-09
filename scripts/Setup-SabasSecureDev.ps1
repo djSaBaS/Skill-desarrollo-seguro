@@ -175,31 +175,15 @@ function Install-SabasPortableSkill {
     Write-Host "$Action [$PlatformName]: $SkillName"
 }
 
-# Instala usuario-torpe-qa sin sobrescribir una versión ajena ya existente.
+# Share the support ownership and preservation policy across agent entry points.
 function Install-SabasPortableTorpe {
-    # Declara los parámetros de instalación.
-    param(
-        # Recibe la carpeta raíz de skills.
-        [Parameter(Mandatory = $true)][string]$SkillsTarget,
-        # Recibe la etiqueta de plataforma.
-        [Parameter(Mandatory = $true)][string]$PlatformName
-    )
-    # Construye el destino de la skill.
+    param([string]$SkillsTarget, [string]$PlatformName)
     $Destination = Join-Path $SkillsTarget 'usuario-torpe-qa'
-    # Preserva una instalación existente del usuario.
-    if (Test-Path (Join-Path $Destination 'SKILL.md')) {
-        # Informa de que no se sobrescribe una procedencia no demostrada.
-        Write-Host "Existing usuario-torpe-qa preserved [$PlatformName]."
-        # Sale sin modificarla.
-        return
-    }
-    # Crea la carpeta raíz de skills.
-    New-Item -ItemType Directory -Force -Path $SkillsTarget | Out-Null
-    # Copia el soporte completo cuando no existía.
-    Copy-Item -Recurse -Force -Path $TorpeSource -Destination $Destination
-    # Informa de la instalación.
-    Write-Host "$Action [$PlatformName]: usuario-torpe-qa"
+    $SupportBackup = Join-Path (Join-Path $BackupRoot $PlatformName) 'usuario-torpe-qa'
+    $Result = Install-SabasManagedSupport -Source $TorpeSource -Destination $Destination -BackupPath $SupportBackup
+    Write-Host "usuario-torpe-qa [$PlatformName]: $Result"
 }
+
 
 # Localiza el árbol de skills de Hermes realmente utilizado por la instalación y confirmado por discovery cuando sea posible.
 function Resolve-SabasHermesSkillsTarget {

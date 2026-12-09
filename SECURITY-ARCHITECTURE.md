@@ -18,7 +18,7 @@
   El digest debe proceder de un registro aprobado y separado del archivo
   descargado. Un tag puede cambiar de destino; un SHA completo fija el commit,
   pero no autentica los bytes ni al publicador por sí solo.
-- **Candidato con procedencia atestada:** usa el [flujo manual de verificación](docs/attested-candidate.md). No publica un release y distingue la identidad del publicador de la integridad del ZIP.
+- **Candidato con procedencia atestada:** usa `-SignedCandidatePath` con un commit aprobado y verifica ambas atestaciones antes de extraer el candidato. El [flujo de verificación](docs/attested-candidate.md) también permite cotejo manual. No publica una release y sigue requiriendo confiar en el actualizador local y GitHub CLI.
 
 ## Decisión 002: preservar hooks de otras herramientas
 

@@ -5,7 +5,11 @@ function Move-SabasSkillDirectory {
 }
 
 function Install-SabasSkillFiles {
-    param([string]$Source, [string]$Destination, [string]$BackupPath)
+    param(
+        [string]$Source, [string]$Destination, [string]$BackupPath,
+        [string[]]$ExpectedStage, [string[]]$ExpectedDestination,
+        [switch]$RequireAbsentDestination
+    )
 
     if (-not (Test-Path -LiteralPath (Join-Path $Source 'SKILL.md') -PathType Leaf)) {
         throw 'Missing SKILL.md; the installed skill was not changed.'
@@ -28,6 +32,15 @@ function Install-SabasSkillFiles {
         if (-not (Test-Path -LiteralPath (Join-Path $Stage 'SKILL.md') -PathType Leaf)) {
             throw 'The staged skill is incomplete; the installed skill was not changed.'
         }
+        if ($null -ne $ExpectedStage) {
+            Assert-SabasBackupMatch -Expected $ExpectedStage -Actual @(Get-SabasBackupSnapshot -Path $Stage) -Path $Stage
+        }
+        if ($RequireAbsentDestination -and (Test-SabasSupportDestinationExists -Path $Destination)) {
+            throw 'The support skill destination appeared during preparation; it was not changed.'
+        }
+        if ($null -ne $ExpectedDestination) {
+            Assert-SabasBackupMatch -Expected $ExpectedDestination -Actual @(Get-SabasBackupSnapshot -Path $Destination) -Path $Destination
+        }
         if (Test-Path -LiteralPath $Destination) {
             $Current = Get-Item -LiteralPath $Destination -Force
             if (-not $Current.PSIsContainer -or ($Current.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -38,6 +51,10 @@ function Install-SabasSkillFiles {
             }
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $BackupPath) | Out-Null
             Copy-Item -LiteralPath $Destination -Destination $BackupPath -Recurse -Force
+            if ($null -ne $ExpectedDestination) {
+                Assert-SabasBackupMatch -Expected $ExpectedDestination -Actual @(Get-SabasBackupSnapshot -Path $BackupPath) -Path $BackupPath
+                Assert-SabasBackupMatch -Expected $ExpectedDestination -Actual @(Get-SabasBackupSnapshot -Path $Destination) -Path $Destination
+            }
             Move-SabasSkillDirectory -Source $Destination -Destination $Previous
             $OldMoved = $true
         }
@@ -127,4 +144,78 @@ function Remove-SabasItemWithVerifiedBackup {
     # Recheck the live source to detect edits during the copy. This does not lock external editors.
     Assert-SabasBackupMatch -Expected $Before -Actual @(Get-SabasBackupSnapshot -Path $Source) -Path $Source
     Remove-Item -LiteralPath $Source -Recurse -Force -ErrorAction Stop
+}
+
+# Treat incomplete directories, files and dangling links as occupied, not as first installs.
+function Test-SabasSupportDestinationExists {
+    param([string]$Path)
+    if (Test-Path -LiteralPath $Path) { return $true }
+    $Parent = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $Parent -PathType Container)) { return $false }
+    $Name = Split-Path -Leaf $Path
+    return @((Get-ChildItem -LiteralPath $Parent -Force -ErrorAction Stop) | Where-Object Name -eq $Name).Count -gt 0
+}
+
+# The receipt records the bundle payload rather than hashing itself. Length framing
+# keeps the tree digest unambiguous even if paths contain a delimiter or newline.
+function Get-SabasSupportFingerprint {
+    param([string[]]$Snapshot)
+    $Buffer = New-Object System.Text.StringBuilder
+    foreach ($Row in $Snapshot) {
+        if ($Row -cmatch '^F:[A-Fa-f0-9]{64}:\.sabas-bundled-support\.json$') { continue }
+        $Normalized = if ([IO.Path]::DirectorySeparatorChar -eq '\') { $Row.Replace('\', '/') } else { $Row }
+        [void]$Buffer.Append($Normalized.Length.ToString([Globalization.CultureInfo]::InvariantCulture))
+        [void]$Buffer.Append(':').Append($Normalized)
+    }
+    $Sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($Sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Buffer.ToString()))).Replace('-', '').ToLowerInvariant() }
+    finally { $Sha.Dispose() }
+}
+
+function Install-SabasManagedSupport {
+    param([string]$Source, [string]$Destination, [string]$BackupPath)
+    $MarkerName = '.sabas-bundled-support.json'
+    $CurrentSnapshot = $null
+    $CurrentFingerprint = $null
+    $Occupied = Test-SabasSupportDestinationExists -Path $Destination
+    if ($Occupied) {
+        # The old ownership marker alone cannot prove that an installed tree is pristine.
+        try {
+            $CurrentSnapshot = @(Get-SabasBackupSnapshot -Path $Destination)
+            $Receipt = [IO.File]::ReadAllText((Join-Path $Destination $MarkerName)) | ConvertFrom-Json -ErrorAction Stop
+            $CurrentFingerprint = Get-SabasSupportFingerprint -Snapshot $CurrentSnapshot
+            if ($Receipt.bundle -cne 'sabas-secure-development' -or
+                $Receipt.support_skill -cne 'usuario-torpe-qa' -or
+                $Receipt.schema -ne 1 -or $Receipt.sha256 -cne $CurrentFingerprint) {
+                return 'preserved (missing or changed managed receipt)'
+            }
+        }
+        catch { return 'preserved (ownership or intact content could not be verified)' }
+    }
+
+    $SourceSnapshot = @(Get-SabasBackupSnapshot -Path $Source)
+    $NewFingerprint = Get-SabasSupportFingerprint -Snapshot $SourceSnapshot
+    if ($CurrentFingerprint -ceq $NewFingerprint) { return 'already current (verified managed copy)' }
+
+    # Prepare the new receipt in a private staging tree, never in the distributed source.
+    $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ('sabas-support-' + [Guid]::NewGuid().ToString('N'))
+    try {
+        Copy-Item -LiteralPath $Source -Destination $TempRoot -Recurse -Force -ErrorAction Stop
+        Assert-SabasBackupMatch -Expected $SourceSnapshot -Actual @(Get-SabasBackupSnapshot -Path $TempRoot) -Path $TempRoot
+        $Marker = [ordered]@{
+            bundle = 'sabas-secure-development'
+            support_skill = 'usuario-torpe-qa'
+            schema = 1
+            sha256 = $NewFingerprint
+        } | ConvertTo-Json -Compress
+        [IO.File]::WriteAllText((Join-Path $TempRoot $MarkerName), $Marker, (New-Object Text.UTF8Encoding($false)))
+        Install-SabasSkillFiles -Source $TempRoot -Destination $Destination -BackupPath $BackupPath `
+            -ExpectedStage @(Get-SabasBackupSnapshot -Path $TempRoot) `
+            -ExpectedDestination $CurrentSnapshot -RequireAbsentDestination:(-not $Occupied)
+        if ($Occupied) { return 'updated (verified managed copy; previous version backed up)' }
+        return 'installed (managed copy)'
+    }
+    finally {
+        if (Test-Path -LiteralPath $TempRoot) { Remove-Item -LiteralPath $TempRoot -Recurse -Force }
+    }
 }

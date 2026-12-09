@@ -328,7 +328,7 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Muestra el encabezado del selector interactivo.
     Write-Host ''
     # Explica las opciones disponibles.
-    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.2:'
+    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.3:'
     # Muestra la opción Codex.
     Write-Host '  1) Codex'
     # Muestra la opción Hermes.
@@ -362,7 +362,7 @@ $ValidationPython = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } e
 # Detiene si Python 3 no está disponible.
 if ([string]::IsNullOrWhiteSpace($ValidationPython)) {
     # Explica el requisito exacto.
-    throw 'Python 3 is required to install Sabas Secure Development V0.6.2 safely.'
+    throw 'Python 3 is required to install Sabas Secure Development V0.6.3 safely.'
 }
 # Define el validador determinista incluido en la skill principal.
 $BundleValidator = Join-Path $SkillsSource 'sabas-secure-qa\scripts\validate_bundle.py'
@@ -413,62 +413,15 @@ function Install-SabasOwnedSkill {
     Write-Host "Installed [$PlatformName]: $SkillName"
 }
 
-# Instala o completa usuario-torpe-qa sin sobrescribir una versión existente del usuario.
+# Share the support ownership and preservation policy across agent entry points.
 function Install-SabasTorpeSupport {
-    # Declara los argumentos de la función.
-    param(
-        # Recibe la carpeta de skills del agente.
-        [Parameter(Mandatory = $true)][string]$SkillsTarget,
-        # Recibe la etiqueta de plataforma.
-        [Parameter(Mandatory = $true)][string]$PlatformName
-    )
-    # Define el destino de usuario-torpe-qa.
-    $TorpeTarget = Join-Path $SkillsTarget 'usuario-torpe-qa'
-    # Define los auxiliares que pueden completarse sin tocar SKILL.md existente.
-    $SupplementalFiles = @(
-        # Incluye perfiles de usuario.
-        'references\perfiles.md',
-        # Incluye catálogo de pruebas.
-        'references\catalogo-pruebas.md',
-        # Incluye reglas específicas de WordPress.
-        'references\wordpress.md',
-        # Incluye plantilla de informe.
-        'templates\informe.md',
-        # Incluye tabla de incidencias.
-        'templates\tabla-incidencias.md',
-        # Incluye metadata adicional usada por Codex cuando corresponde.
-        'agents\openai.yaml'
-    )
-    # Instala la copia completa únicamente si no existe la skill.
-    if (-not (Test-Path (Join-Path $TorpeTarget 'SKILL.md'))) {
-        # Crea la carpeta de skills si todavía no existe.
-        New-Item -ItemType Directory -Force -Path $SkillsTarget | Out-Null
-        # Copia la skill completa de soporte.
-        Copy-Item -Recurse -Force -Path $TorpeSupportSource -Destination $TorpeTarget
-        # Informa de la instalación.
-        Write-Host "Installed bundled support [$PlatformName]: usuario-torpe-qa"
-        # Finaliza esta función.
-        return
-    }
-    # Informa de que el SKILL.md existente será preservado.
-    Write-Host "Existing usuario-torpe-qa detected and preserved [$PlatformName]."
-    # Recorre auxiliares para completar únicamente archivos faltantes.
-    foreach ($SupplementalFile in $SupplementalFiles) {
-        # Construye la ruta fuente.
-        $SupplementalSource = Join-Path $TorpeSupportSource $SupplementalFile
-        # Construye la ruta destino.
-        $SupplementalTarget = Join-Path $TorpeTarget $SupplementalFile
-        # Copia únicamente cuando el usuario no tiene ese archivo.
-        if ((Test-Path $SupplementalSource) -and (-not (Test-Path $SupplementalTarget))) {
-            # Crea el directorio padre requerido.
-            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $SupplementalTarget) | Out-Null
-            # Copia el auxiliar faltante.
-            Copy-Item -Force -Path $SupplementalSource -Destination $SupplementalTarget
-            # Informa del complemento añadido.
-            Write-Host "Completed missing usuario-torpe-qa file [$PlatformName]: $SupplementalFile"
-        }
-    }
+    param([string]$SkillsTarget, [string]$PlatformName)
+    $Destination = Join-Path $SkillsTarget 'usuario-torpe-qa'
+    $SupportBackup = Join-Path (Join-Path $BackupRoot $PlatformName) 'usuario-torpe-qa'
+    $Result = Install-SabasManagedSupport -Source $TorpeSupportSource -Destination $Destination -BackupPath $SupportBackup
+    Write-Host "usuario-torpe-qa [$PlatformName]: $Result"
 }
+
 
 # Inserta o refresca el bloque administrado Sabas dentro de un AGENTS global de Codex.
 function Add-SabasAgentsBlock {
@@ -668,7 +621,7 @@ function Install-SabasHermesPlugin {
         Copy-Item -Recurse -Force -Path $HermesPluginSource -Destination $FallbackPluginTarget
         # Registra un diagnóstico mínimo.
         @(
-            'Sabas Secure Development V0.6.2 - Hermes plugin diagnostic',
+            'Sabas Secure Development V0.6.3 - Hermes plugin diagnostic',
             'Hermes integration status: DEGRADED',
             'Reason: Hermes CLI not found in PATH.',
             "Resolved HERMES_HOME: $HermesHome",
@@ -728,7 +681,7 @@ function Install-SabasHermesPlugin {
     # Inicializa el informe detallado de intentos.
     $DiagnosticLines = New-Object System.Collections.Generic.List[string]
     # Registra cabecera y versión sin leer secretos.
-    $DiagnosticLines.Add('Sabas Secure Development V0.6.2 - Hermes plugin diagnostic')
+    $DiagnosticLines.Add('Sabas Secure Development V0.6.3 - Hermes plugin diagnostic')
     # Registra versión detectada.
     $DiagnosticLines.Add("Hermes version: $HermesVersionText")
     # Registra home inicial.
@@ -1095,6 +1048,6 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'Both')) {
 # Informa del estado de skills externas cuando fueron solicitadas.
 if ($InstallExternalSkills) { Write-Host "External defensive skills: $script:ExternalSkillsStatus" }
 # Confirma la finalización del instalador principal aunque una integración opcional haya quedado degradada.
-Write-Host "Sabas Secure Development V0.6.2 installation complete for target: $Target"
+Write-Host "Sabas Secure Development V0.6.3 installation complete for target: $Target"
 # Recomienda recargar los agentes para refrescar discovery.
 Write-Host 'Restart/reload Codex and/or Hermes so every skill and plugin is rediscovered.'

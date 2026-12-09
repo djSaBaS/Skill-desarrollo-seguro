@@ -8,12 +8,14 @@ param(
     [string[]]$Components,
     # Selecciona la rama o referencia pública que se descargará.
     [string]$Ref = 'main',
-    # Modo auditable: solo acepta un SHA completo y requiere un digest de confianza.
+    # Identifica el commit aprobado tanto en modo digest como firmado.
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
     [string]$Commit,
     # Verifica los bytes exactos del ZIP antes de extraerlo o ejecutar código.
     [ValidatePattern('^[0-9a-fA-F]{64}$')]
     [string]$ExpectedSha256,
+    # Usa el ZIP interior publicado por el flujo de atestacion; no descarga otro archivo.
+    [ValidateNotNullOrEmpty()][string]$SignedCandidatePath,
     # Solicita actualizar también las skills defensivas externas de Codex/Hermes.
     [switch]$InstallExternalSkills,
     # Selecciona el perfil defensivo externo.
@@ -35,16 +37,20 @@ $ErrorActionPreference = 'Stop'
 $Repository = 'djSaBaS/Skill-desarrollo-seguro'
 $HasCommit = $PSBoundParameters.ContainsKey('Commit')
 $HasDigest = $PSBoundParameters.ContainsKey('ExpectedSha256')
+$HasSignedCandidate = $PSBoundParameters.ContainsKey('SignedCandidatePath')
+if ($HasSignedCandidate -and ((-not $HasCommit) -or $HasDigest -or $PSBoundParameters.ContainsKey('Ref'))) {
+    throw '-SignedCandidatePath requires -Commit and cannot be combined with -Ref or -ExpectedSha256.'
+}
 if ($HasCommit -and $PSBoundParameters.ContainsKey('Ref')) {
     throw 'Choose either -Commit or -Ref, not both.'
 }
-if ($HasCommit -and (-not $HasDigest)) {
+if ($HasCommit -and (-not $HasDigest) -and (-not $HasSignedCandidate)) {
     throw '-Commit requires -ExpectedSha256 from an independent trusted record.'
 }
 # No se confunde una rama, tag o commit con la autenticidad del ZIP descargado.
 $RequestedRef = if ($HasCommit) { $Commit.ToLowerInvariant() } else { $Ref }
 if ([string]::IsNullOrWhiteSpace($RequestedRef)) { throw 'The update reference cannot be empty.' }
-if (-not $HasDigest) {
+if ((-not $HasDigest) -and (-not $HasSignedCandidate)) {
     Write-Warning 'Community mode: HTTPS from GitHub without independent archive verification. Use -Commit with -ExpectedSha256 for a verified update.'
 }
 # Crea una carpeta temporal aislada para la actualización.
@@ -56,14 +62,56 @@ New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
 
 # Garantiza limpieza temporal incluso cuando falle la actualización.
 try {
-    # Codifica la referencia para incorporarla de forma segura a la URL.
-    $EscapedRef = [Uri]::EscapeDataString($RequestedRef)
-    # Construye la URL de archivo soportada por GitHub para ramas, tags y commits.
-    $ArchiveUrl = "https://github.com/$Repository/archive/$EscapedRef.zip"
-    # Informa del origen sin mostrar credenciales porque la actualización usa únicamente HTTPS público.
-    Write-Host "Downloading Sabas bundle: $Repository@$RequestedRef"
-    # Descarga el bundle público.
-    Invoke-WebRequest -Uri $ArchiveUrl -OutFile $ArchivePath -UseBasicParsing
+    if ($HasSignedCandidate) {
+        # Verify the same staged bytes that we will extract, not the caller's mutable path.
+        $CandidateFile = Get-Item -LiteralPath $SignedCandidatePath -Force -ErrorAction Stop
+        if (($CandidateFile -isnot [System.IO.FileInfo]) -or
+            ($CandidateFile.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            throw 'The signed candidate must be a regular local ZIP file.'
+        }
+        Copy-Item -LiteralPath $CandidateFile.FullName -Destination $ArchivePath -ErrorAction Stop
+        $GitHubCli = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $GitHubCli) { throw 'GitHub CLI (gh) with attestation support is required for signed updates.' }
+        $StagedDigest = (Get-FileHash -LiteralPath $ArchivePath -Algorithm SHA256).Hash
+        $Identity = @(
+            'attestation', 'verify', $ArchivePath,
+            '--repo', $Repository,
+            '--signer-workflow', "$Repository/.github/workflows/attest-candidate.yml",
+            '--source-ref', 'refs/heads/main',
+            '--source-digest', $RequestedRef,
+            '--deny-self-hosted-runners',
+            '--hostname', 'github.com'
+        )
+        foreach ($Predicate in @('https://slsa.dev/provenance/v1', 'https://cyclonedx.org/bom')) {
+            # Windows PowerShell may turn native stderr into an error; decide using the exit code.
+            $PreviousErrorActionPreference = $ErrorActionPreference
+            try {
+                $ErrorActionPreference = 'Continue'
+                $global:LASTEXITCODE = $null
+                & $GitHubCli.Source @Identity '--predicate-type' $Predicate
+                $VerificationExitCode = $LASTEXITCODE
+            }
+            finally {
+                $ErrorActionPreference = $PreviousErrorActionPreference
+            }
+            if ($null -eq $VerificationExitCode -or $VerificationExitCode -ne 0) {
+                throw "Signed candidate verification failed for ${Predicate}; the archive was not extracted or executed."
+            }
+        }
+        if ((Get-FileHash -LiteralPath $ArchivePath -Algorithm SHA256).Hash -cne $StagedDigest) {
+            throw 'Signed candidate bytes changed during verification; the archive was not extracted or executed.'
+        }
+    }
+    else {
+        # Codifica la referencia para incorporarla de forma segura a la URL.
+        $EscapedRef = [Uri]::EscapeDataString($RequestedRef)
+        # Construye la URL de archivo soportada por GitHub para ramas, tags y commits.
+        $ArchiveUrl = "https://github.com/$Repository/archive/$EscapedRef.zip"
+        # Informa del origen sin mostrar credenciales porque la actualización usa únicamente HTTPS público.
+        Write-Host "Downloading Sabas bundle: $Repository@$RequestedRef"
+        # Descarga el bundle público.
+        Invoke-WebRequest -Uri $ArchiveUrl -OutFile $ArchivePath -UseBasicParsing
+    }
     # Exige que la descarga haya creado un archivo no vacío.
     if ((-not (Test-Path $ArchivePath)) -or ((Get-Item $ArchivePath).Length -eq 0)) { throw 'Downloaded update archive is empty.' }
     # La digestión ocurre en el actualizador local, no en código procedente del ZIP.
