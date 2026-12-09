@@ -20,11 +20,13 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores no terminantes en excepciones para evitar instalaciones parciales silenciosas.
 $ErrorActionPreference = 'Stop'
+# Comparte la validacion y escritura de hooks entre todas las operaciones.
+. (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
 
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Genera una marca temporal común para todos los backups de esta ejecución.
-$Timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$Timestamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 # Permite redirigir backups únicamente para pruebas/automatización controlada sin cambiar destinos de agentes.
 $BackupBase = if ([string]::IsNullOrWhiteSpace($env:SABAS_SECURE_BACKUP_ROOT)) { Join-Path $HOME '.sabas-secure-development\backups' } else { $env:SABAS_SECURE_BACKUP_ROOT }
 # Define una ubicación neutral de backups que sirve tanto para Codex como para Hermes.
@@ -571,74 +573,65 @@ function Install-SabasCodexCompletionHook {
     $HookSource = Join-Path $PackageRoot 'scripts\SabasSecureStopHook.py'
     # Define la ruta runtime del hook.
     $HookTarget = Join-Path $HooksDirectory 'sabas_secure_stop.py'
-    # Conserva el hook previo cuando existe.
-    if (Test-Path $HookTarget) { Copy-Item -Force -Path $HookTarget -Destination (Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak') }
-    # Copia la versión V0.5.4.
-    Copy-Item -Force -Path $HookSource -Destination $HookTarget
-    # Define el archivo de configuración de hooks.
+    # Valida primero la configuracion; no sustituye el runtime si el JSON ya estaba roto.
     $HooksFile = Join-Path $CodexHome 'hooks.json'
-    # Carga o inicializa la configuración.
-    if (Test-Path $HooksFile) {
-        # Conserva una copia exacta.
-        Copy-Item -Force -Path $HooksFile -Destination (Join-Path $BackupRoot 'codex-hooks.json.bak')
-        # Lee el JSON existente.
-        $RawHooksConfig = Get-Content -Raw -Path $HooksFile
-        # Parsea un objeto vacío cuando el archivo está vacío.
-        $ParsedHooksConfig = if ([string]::IsNullOrWhiteSpace($RawHooksConfig)) { @{} } else { $RawHooksConfig | ConvertFrom-Json }
-        # Convierte el objeto en mapa editable.
+    Invoke-SabasHookConfigLocked -Path $HooksFile -Operation {
+        $Snapshot = Get-SabasHookSnapshot -Path $HooksFile
+        $ParsedHooksConfig = $Snapshot.Text | ConvertFrom-Json
         $HooksConfig = ConvertTo-SabasHashtable -InputObject $ParsedHooksConfig
+        # Rechaza formatos raíz inesperados.
+        if (-not ($HooksConfig -is [System.Collections.IDictionary])) { throw 'Codex hooks.json root must be a JSON object.' }
+        # Añade descripción cuando falta.
+        if (-not $HooksConfig.ContainsKey('description')) { $HooksConfig['description'] = 'Codex lifecycle hooks including Sabas Secure Development.' }
+        # Crea la sección hooks cuando falta.
+        if (-not $HooksConfig.ContainsKey('hooks')) { $HooksConfig['hooks'] = @{} }
+        # Rechaza una sección hooks incompatible.
+        if (-not ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) { throw 'Codex hooks.json hooks property must be a JSON object.' }
+        # Obtiene el mapa de eventos.
+        $Events = $HooksConfig['hooks']
+        # Conserva entradas Stop existentes.
+        $StopEntries = if ($Events.ContainsKey('Stop')) { @($Events['Stop']) } else { @() }
+        # Elimina únicamente una versión Sabas anterior para mantener idempotencia.
+        $FilteredEntries = @($StopEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
+        # Construye el comando Windows con ruta entre comillas.
+        $WindowsHookCommand = $WindowsPython + ' "' + $HookTarget + '"'
+        # Define la entrada Sabas de Stop.
+        $SabasEntry = @{
+            # Define sus handlers.
+            hooks = @(
+                # Define un handler síncrono de comando.
+                @{
+                    # Usa el tipo de handler soportado.
+                    type = 'command'
+                    # Define el comando POSIX.
+                    command = 'python3 "${CODEX_HOME:-$HOME/.codex}/hooks/sabas_secure_stop.py"'
+                    # Define el comando Windows.
+                    commandWindows = $WindowsHookCommand
+                    # Limita la duración.
+                    timeout = 25
+                    # Muestra un estado comprensible.
+                    statusMessage = 'Checking Sabas Secure completion gate'
+                }
+            )
+        }
+        # Sustituye únicamente la entrada Sabas conservando las demás.
+        $Events['Stop'] = @($FilteredEntries + $SabasEntry)
+        # Serializa el JSON completo.
+        $HooksJson = $HooksConfig | ConvertTo-Json -Depth 20
+        # Conserva una copia propia y vuelve a ella si falla publicar el JSON.
+        $RuntimeBackup = Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak'
+        $HadRuntime = Test-Path -LiteralPath $HookTarget -PathType Leaf
+        if ($HadRuntime) { Copy-Item -Force -LiteralPath $HookTarget -Destination $RuntimeBackup }
+        try {
+            Copy-Item -Force -LiteralPath $HookSource -Destination $HookTarget
+            $ConfigBackup = Join-Path $BackupRoot 'codex-hooks.json.bak'
+            Publish-SabasHookJson -Path $HooksFile -Text $HooksJson -Snapshot $Snapshot -BackupPath $ConfigBackup
+        } catch {
+            if ($HadRuntime) { Copy-Item -Force -LiteralPath $RuntimeBackup -Destination $HookTarget }
+            elseif ([IO.File]::Exists($HookTarget)) { [IO.File]::Delete($HookTarget) }
+            throw
+        }
     }
-    else {
-        # Inicializa una configuración vacía.
-        $HooksConfig = @{}
-    }
-    # Rechaza formatos raíz inesperados.
-    if (-not ($HooksConfig -is [System.Collections.IDictionary])) { throw 'Codex hooks.json root must be a JSON object.' }
-    # Añade descripción cuando falta.
-    if (-not $HooksConfig.ContainsKey('description')) { $HooksConfig['description'] = 'Codex lifecycle hooks including Sabas Secure Development.' }
-    # Crea la sección hooks cuando falta.
-    if (-not $HooksConfig.ContainsKey('hooks')) { $HooksConfig['hooks'] = @{} }
-    # Rechaza una sección hooks incompatible.
-    if (-not ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) { throw 'Codex hooks.json hooks property must be a JSON object.' }
-    # Obtiene el mapa de eventos.
-    $Events = $HooksConfig['hooks']
-    # Conserva entradas Stop existentes.
-    $StopEntries = if ($Events.ContainsKey('Stop')) { @($Events['Stop']) } else { @() }
-    # Elimina únicamente una versión Sabas anterior para mantener idempotencia.
-    $FilteredEntries = @($StopEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
-    # Construye el comando Windows con ruta entre comillas.
-    $WindowsHookCommand = $WindowsPython + ' "' + $HookTarget + '"'
-    # Define la entrada Sabas de Stop.
-    $SabasEntry = @{
-        # Define sus handlers.
-        hooks = @(
-            # Define un handler síncrono de comando.
-            @{
-                # Usa el tipo de handler soportado.
-                type = 'command'
-                # Define el comando POSIX.
-                command = 'python3 "${CODEX_HOME:-$HOME/.codex}/hooks/sabas_secure_stop.py"'
-                # Define el comando Windows.
-                commandWindows = $WindowsHookCommand
-                # Limita la duración.
-                timeout = 25
-                # Muestra un estado comprensible.
-                statusMessage = 'Checking Sabas Secure completion gate'
-            }
-        )
-    }
-    # Sustituye únicamente la entrada Sabas conservando las demás.
-    $Events['Stop'] = @($FilteredEntries + $SabasEntry)
-    # Serializa el JSON completo.
-    $HooksJson = $HooksConfig | ConvertTo-Json -Depth 20
-    # Define un archivo temporal de escritura segura.
-    $HooksTempFile = Join-Path $CodexHome "hooks.json.sabas-tmp-$Timestamp"
-    # Escribe primero el archivo temporal.
-    Set-Content -Path $HooksTempFile -Value $HooksJson -Encoding utf8
-    # Copia el temporal sobre el destino.
-    Copy-Item -Force -Path $HooksTempFile -Destination $HooksFile
-    # Elimina el temporal tras éxito.
-    Remove-Item -Force -Path $HooksTempFile
     # Informa de la instalación.
     Write-Host "Installed Codex completion hook: $HooksFile"
     # Recuerda la revisión de confianza requerida por Codex.

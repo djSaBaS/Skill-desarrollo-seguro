@@ -14,16 +14,12 @@ assert ".gemini\\config\\skills" in setup
 assert ".gemini\\antigravity\\skills" not in setup
 # Exige que la skill de eficiencia se complete también en Codex y Hermes.
 assert "sabas-efficient-development" in setup
-# Exige que hooks.json se reescriba explícitamente como UTF-8 sin BOM.
-assert "System.Text.UTF8Encoding($false)" in setup
-# Exige un decodificador UTF-8 estricto para no depender de la code page de Windows PowerShell 5.1.
-assert "System.Text.UTF8Encoding($false, $true)" in setup
-# Exige lectura binaria antes de decodificar hooks.json.
-assert "System.IO.File]::ReadAllBytes($HooksFile)" in setup
-# Impide volver a leer hooks.json con Get-Content, que interpreta UTF-8 sin BOM como ANSI en Windows PowerShell 5.1.
+# El helper central concentra UTF-8 estricto, compare-and-swap y escrituras sin BOM.
+hook_io = (root / "scripts" / "SabasHookConfig.ps1").read_text(encoding="utf-8-sig")
+assert "System.Text.UTF8Encoding($false, $true)" in hook_io
+assert "[IO.File]::ReadAllBytes($Path)" in hook_io
+assert "[IO.File]::Replace" in hook_io and "[IO.FileShare]::None" in hook_io
 assert "Get-Content -Raw -Path $HooksFile" not in setup
-# Exige escritura .NET que evita el BOM de Windows PowerShell 5.1.
-assert "System.IO.File]::WriteAllText" in setup
 # Exige verificación SHA-256 del hook instalado.
 assert "Get-FileHash -Algorithm SHA256" in setup
 # Exige soporte explícito de los cuatro destinos del setup.
@@ -54,19 +50,17 @@ for target in ("Codex", "Hermes", "Antigravity", "All", "Both"):
 assert "sabas-efficient-development" in uninstaller
 # Exige usar la misma ruta global oficial de Antigravity que el instalador.
 assert ".gemini\\config\\skills" in uninstaller
-# Exige helpers explícitos de UTF-8 estricto y escritura sin BOM.
-assert "System.Text.UTF8Encoding($false, $true)" in uninstaller
-# Exige escritura .NET sin depender de Set-Content -Encoding utf8.
-assert "System.IO.File]::WriteAllText" in uninstaller
+# El desinstalador comparte el mismo protocolo de escritura que el instalador.
+assert "SabasHookConfig.ps1" in uninstaller and "SabasHookConfig.ps1" in setup
 
 # Aísla la retirada del Stop Hook para validar que preserve hooks ajenos sin corromper Unicode.
 hook_remover = uninstaller[
     uninstaller.index("function Remove-SabasCodexHook") : uninstaller.index("function Remove-SabasHermesPlugin")
 ]
 # Exige lectura UTF-8 explícita del JSON compartido.
-assert "Read-SabasUtf8Text -Path $HooksFile" in hook_remover
+assert "Get-SabasHookSnapshot -Path $HooksFile" in hook_remover
 # Exige escritura UTF-8 sin BOM del JSON preservado.
-assert "Write-SabasUtf8NoBom -Path $HooksFile" in hook_remover
+assert "Publish-SabasHookJson -Path $HooksFile" in hook_remover
 # Impide reintroducir lectura ANSI implícita en el flujo de desinstalación.
 assert "Get-Content -Raw -Path $HooksFile" not in hook_remover
 # Impide reintroducir Set-Content -Encoding utf8 en hooks.json.

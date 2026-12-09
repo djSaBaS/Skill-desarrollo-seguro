@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Recuperación de la configuración de hooks
+
+- Instalador, reparación y desinstalador comparten bloqueo y edición atómica de hooks.json; si el archivo cambió durante la operación, se preserva el existente.
+- Se conserva una copia exacta y se rechazan configuraciones truncadas, vacías o UTF-16. Se prueba el guardado de Unicode y la edición concurrente en el CI existente.
+
 ## Sin publicar — Actualización verificada
 
 - El actualizador admite commit completo y SHA-256 del ZIP proporcionado de forma independiente, validado antes de extraer o ejecutar código.

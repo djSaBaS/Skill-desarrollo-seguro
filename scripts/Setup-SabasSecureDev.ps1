@@ -26,10 +26,12 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores no terminantes en excepciones para evitar estados parciales.
 $ErrorActionPreference = 'Stop'
+# Comparte la validacion y escritura de hooks entre todas las operaciones.
+. (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Genera una marca temporal para backups propios de este wrapper.
-$Timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$Timestamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 # Define la carpeta de backup compartida por las integraciones portables.
 $BackupRoot = Join-Path $HOME ".sabas-secure-development\backups\portable-$Timestamp"
 # Define la fuente de las skills propias.
@@ -335,42 +337,14 @@ function Repair-SabasCodexHooksEncoding {
     $HooksFile = Join-Path $CodexHome 'hooks.json'
     # Sale cuando no existe ningún archivo que reparar.
     if (-not (Test-Path $HooksFile)) { return }
-    # Lee los bytes originales para no depender de la code page activa de Windows PowerShell 5.1.
-    $SourceBytes = [System.IO.File]::ReadAllBytes($HooksFile)
-    # Detecta si el archivo empieza por la firma UTF-8 BOM que Codex no acepta.
-    $HadUtf8Bom = ($SourceBytes.Length -ge 3) -and ($SourceBytes[0] -eq 0xEF) -and ($SourceBytes[1] -eq 0xBB) -and ($SourceBytes[2] -eq 0xBF)
-    # Calcula el offset de decodificación para retirar únicamente la firma BOM cuando exista.
-    $Utf8Offset = if ($HadUtf8Bom) { 3 } else { 0 }
-    # Calcula el número de bytes de contenido real.
-    $Utf8Count = $SourceBytes.Length - $Utf8Offset
-    # Crea un decodificador UTF-8 estricto, sin BOM y con excepción ante bytes inválidos.
-    $Utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
-    # Decodifica explícitamente como UTF-8 para preservar correctamente cualquier carácter no ASCII.
-    try { $RawHooks = $Utf8Strict.GetString($SourceBytes, $Utf8Offset, $Utf8Count) }
-    catch { throw 'Codex hooks.json is not valid UTF-8; refusing to rewrite user hook configuration.' }
-    # Valida que el archivo siga siendo JSON antes de cualquier posible reescritura.
-    if (-not [string]::IsNullOrWhiteSpace($RawHooks)) { $null = $RawHooks | ConvertFrom-Json }
-    # Si ya era UTF-8 sin BOM no modifica una configuración de usuario que ya está correcta.
-    if (-not $HadUtf8Bom) {
-        # Confirma que el archivo ya cumple el formato esperado.
+    Invoke-SabasHookConfigLocked -Path $HooksFile -Operation {
+        $Snapshot = Get-SabasHookSnapshot -Path $HooksFile
+        if ($Snapshot.Bom) {
+            $Backup = Join-Path $BackupRoot 'codex-hooks-before-utf8-repair.json'
+            Publish-SabasHookJson -Path $HooksFile -Text $Snapshot.Text -Snapshot $Snapshot -BackupPath $Backup
+        }
         Write-Host 'Codex hooks.json encoding: UTF-8 without BOM (PASS)'
-        # Finaliza sin crear una reescritura innecesaria.
-        return
     }
-    # Conserva una copia previa específica del wrapper antes de retirar el BOM.
-    Copy-Item -Force -Path $HooksFile -Destination (Join-Path $BackupRoot 'codex-hooks-before-utf8-repair.json')
-    # Crea una codificación UTF-8 explícitamente sin BOM para la escritura final.
-    $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    # Reescribe exactamente el mismo JSON evitando el BOM que Codex rechaza.
-    [System.IO.File]::WriteAllText($HooksFile, $RawHooks, $Utf8NoBom)
-    # Lee los bytes resultantes para comprobar que no quede la firma UTF-8 BOM.
-    $Bytes = [System.IO.File]::ReadAllBytes($HooksFile)
-    # Detecta exactamente EF BB BF sin exigir que un JSON válido empiece por llave y sin romper archivos con espacios iniciales.
-    $HasUtf8Bom = ($Bytes.Length -ge 3) -and ($Bytes[0] -eq 0xEF) -and ($Bytes[1] -eq 0xBB) -and ($Bytes[2] -eq 0xBF)
-    # Detiene si la escritura .NET no eliminó la firma BOM.
-    if ($HasUtf8Bom) { throw 'Codex hooks.json still contains an UTF-8 BOM after repair.' }
-    # Informa de la reparación verificada.
-    Write-Host 'Codex hooks.json encoding: UTF-8 without BOM (PASS)'
 }
 
 # Verifica que el hook runtime de Codex coincide byte a byte con el hook auditado del bundle.
