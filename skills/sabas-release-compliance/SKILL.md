@@ -13,7 +13,7 @@ compatibility: >-
   Google Antigravity IDE. Legal conclusions require jurisdiction-specific review.
 metadata:
   author: Sabas + OpenAI
-  version: "0.2.1"
+  version: "0.3.0"
   category: release-compliance
 ---
 
@@ -72,6 +72,10 @@ Include the quantitative summary defined in
 blockers separate from totals; never use a numeric score to decide go/no-go.
 Separate **verified facts**, **open questions** and **legal review needed**.
 Do not create a fake legal opinion, consent record, DPIA or store approval.
+
+For tracking across releases use the
+[debt register and evidence history](references/security-history.md).
+Never let a historical trend or an advisory exception waive a blocker.
 
 ## Legal research policy
 
