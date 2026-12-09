@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Inicio rápido y desinstalación
+
+- README reordenado e inventario de componentes actualizado.
+- La guía y la regresión de retirada identifican Release Compliance en los tres destinos; no cambia el comportamiento del desinstalador.
+
 ## V0.6.6 — Modelo de agentes, deuda e historial
 
 - Módulo optativo Sabas AI Threat Model 0.1.0, activado por separado y ligado al modelo existente y SEC-AGENT.
