@@ -1,0 +1,12 @@
+[
+  {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "date": "2026-01-01",
+    "scope": "example-app",
+    "catalog": "example-controls-v1",
+    "controls": [
+      {"id": "SEC-01", "state": "PASS", "blocking": true, "evidence": "test-run-001"},
+      {"id": "SEC-02", "state": "NOT_VERIFIED", "blocking": true}
+    ]
+  }
+]

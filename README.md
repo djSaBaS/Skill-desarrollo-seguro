@@ -5,15 +5,16 @@ ayuda a planificar minutos de CI, interpretar sus fallos y reanudar lotes de
 Codex o Claude sin omitir controles. La [lista de revisión previa](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 mantiene documentación, versiones y comentarios al día antes de cada commit o PR.
 
-**Sabas Secure Development V0.6.5** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+**Sabas Secure Development V0.6.6** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 
 ## Qué incluye
 
+- [`sabas-ai-threat-model` 0.1.0](optional-skills/sabas-ai-threat-model/SKILL.md): módulo optativo para límites de confianza, memoria, RAG, herramientas y agentes delegados. Se instala con `-Components AiThreatModel`, no por defecto.
 - [`sabas-model-advisor` 0.1.0 experimental](optional-skills/sabas-model-advisor/README.md): compara modelos de forma local y solo bajo solicitud con `-Components ModelAdvisor`; no se instala con el paquete habitual ni cambia el modelo.
 - `sabas-efficient-development`: reduce consumo innecesario, acota prompts amplios y trabaja por lotes verificables.
-- `sabas-release-compliance` 0.2.1: [evidencia de publicación ligada al artefacto](skills/sabas-release-compliance/references/release-evidence.md) y checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
+- `sabas-release-compliance` 0.3.0: [evidencia de publicación ligada al artefacto](skills/sabas-release-compliance/references/release-evidence.md) y checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
 - `sabas-secure-qa`: orquestador de seguridad R0-R4 con modos FAST/STANDARD/DEEP/RELEASE.
   Refuerza cinco controles con pruebas negativas: secretos en `.env` privado, gestión en producción, límites IP/cuenta, aislamiento de datos por usuario y expiración real de sesiones. Añade [controles para subidas, login y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md): validación y regeneración de archivos, identidad y permisos verificados por el servidor, y pruebas que comprueban tanto lo permitido como lo denegado. [Perímetro y cadena de publicación](skills/sabas-secure-qa/references/edge-and-release-boundaries.md) añade controles específicos para CDN, vistas previas y CI. Consulta las [fuentes de la revisión](skills/sabas-secure-qa/references/research-notes.md).
 - `sabas-threat-model` 0.5.5: mantiene `SECURITY-THREAT-MODEL.md` con evidencia por amenaza. [SEC-AGENT](skills/sabas-secure-qa/references/untrusted-agent-context.md) añade controles específicos para agentes y conectores.
@@ -315,6 +316,16 @@ incluye [casos reproducibles](skills/sabas-secure-qa/references/untrusted-agent-
 con acciones ficticias para verificar permisos, alcance y el flujo permitido.
 Los jobs existentes ejecutan las autopruebas, no una batería de escáneres
 en cada PR.
+
+### Perfiles y seguimiento de evidencias
+
+Carga solo los perfiles aplicables:
+[WordPress](skills/sabas-secure-qa/references/profiles/wordpress.md),
+[Laravel](skills/sabas-secure-qa/references/profiles/laravel.md) y
+[SaaS multi-tenant](skills/sabas-secure-qa/references/profiles/saas-multi-tenant.md).
+El [registro de deuda e historial](skills/sabas-release-compliance/references/security-history.md)
+muestra cobertura comparable, bloqueos y excepciones con vencimiento.
+No calcula una nota global ni autoriza una release.
 
 ## Autopruebas
 

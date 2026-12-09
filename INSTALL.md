@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.5** con **Sabas Efficient Development V0.4.0** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.6** con **Sabas Efficient Development V0.4.0** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -162,6 +162,19 @@ Para Antigravity:
 2. instala las Agent Skills propias en la ruta global oficial;
 3. conserva las copias de `usuario-torpe-qa` que no pueda verificar como administradas y sin cambios;
 4. no instala hooks ni plugins fuera del mecanismo de Agent Skills.
+
+### Modelo opcional de amenazas de agentes
+
+```powershell
+.\Setup-SabasSecureDev.ps1 -Target Codex -Components AiThreatModel
+.\Uninstall-SabasSecureDev.ps1 -Target Codex -Components AiThreatModel
+```
+
+Puedes usar también Hermes o Antigravity. `All` sin extras no lo instala:
+selecciona `All,AiThreatModel` si quieres combinarlo con el bundle estable.
+Actualiza el módulo con la misma opción `-Components AiThreatModel`.
+La skill añade una sección al modelo existente si se solicita; no activa
+hooks, permisos de herramientas ni escáneres.
 
 ## 4. Actualización segura desde GitHub
 

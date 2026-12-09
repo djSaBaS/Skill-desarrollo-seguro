@@ -190,3 +190,12 @@ assert "'ModelAdvisor'" in setup and "'ModelAdvisor'" in updater and "'ModelAdvi
 assert updater.index("Get-FileHash -LiteralPath $ArchivePath") < updater.index("Expand-Archive") < updater.index("& $SetupScript")
 assert "-Commit requires -ExpectedSha256" in updater
 assert "Invoke-VerifiedUpdateSmoke.ps1" in self_test
+
+# AI threat modeling is explicit and the shipped package has its references.
+ai = root / "optional-skills/sabas-ai-threat-model"
+assert (ai / "SKILL.md").is_file()
+assert (ai / "references/agent-risks.md").is_file()
+assert (ai / "assets/AGENT-THREATS.md").is_file()
+assert "allow_implicit_invocation: false" in (ai / "agents/openai.yaml").read_text(encoding="utf-8")
+assert not (root / "skills/sabas-ai-threat-model").exists()
+assert all("'AiThreatModel'" in script for script in (setup, updater, uninstaller))

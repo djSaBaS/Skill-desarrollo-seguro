@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.6.6 — Modelo de agentes, deuda e historial
+
+- Módulo optativo Sabas AI Threat Model 0.1.0, activado por separado y ligado al modelo existente y SEC-AGENT.
+- Release Compliance 0.3.0 añade registro de deuda, historial reproducible y vencimiento de excepciones sin nota ni permiso automático.
+- Perfiles acotados de WordPress, Laravel y SaaS multi-tenant.
+
 ## V0.6.5 — Compatibilidad con informes reales
 
 - Trivy: los controles aprobados ya no se cuentan como hallazgos; las excepciones se registran aparte y no se confunden con verificaciones superadas.
