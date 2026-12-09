@@ -28,6 +28,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # Comparte la validacion y escritura de hooks entre todas las operaciones.
 . (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
+. (Join-Path $PSScriptRoot 'SabasSkillFiles.ps1')
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Genera una marca temporal para backups propios de este wrapper.
@@ -166,28 +167,11 @@ function Install-SabasPortableSkill {
     # Construye la ruta fuente de la skill.
     $SourceRoot = if ($SkillName -eq 'sabas-model-advisor') { Join-Path $PackageRoot 'optional-skills' } else { $SkillsSource }
     $Source = Join-Path $SourceRoot $SkillName
-    # Exige el SKILL.md obligatorio antes de tocar el destino.
-    if (-not (Test-Path (Join-Path $Source 'SKILL.md'))) { throw "Missing SKILL.md for $SkillName." }
-    # Crea la carpeta raíz de skills cuando no existe.
-    New-Item -ItemType Directory -Force -Path $SkillsTarget | Out-Null
-    # Construye el destino final de la skill.
+    # Stage and roll back the bundled skill without deleting the previous copy first.
     $Destination = Join-Path $SkillsTarget $SkillName
-    # Conserva la versión anterior cuando existe.
-    if (Test-Path $Destination) {
-        # Define el backup específico de la plataforma.
-        $PlatformBackup = Join-Path $BackupRoot $PlatformName
-        # Crea el directorio de backup.
-        New-Item -ItemType Directory -Force -Path $PlatformBackup | Out-Null
-        # Elimina un backup homónimo imposible de mezclar con la nueva copia.
-        if (Test-Path (Join-Path $PlatformBackup $SkillName)) { Remove-Item -Recurse -Force -Path (Join-Path $PlatformBackup $SkillName) }
-        # Copia la versión instalada antes de reemplazarla.
-        Copy-Item -Recurse -Force -Path $Destination -Destination (Join-Path $PlatformBackup $SkillName)
-        # Elimina la versión antigua para evitar archivos obsoletos.
-        Remove-Item -Recurse -Force -Path $Destination
-    }
-    # Copia la versión incluida en el bundle.
-    Copy-Item -Recurse -Force -Path $Source -Destination $Destination
-    # Informa de la operación realizada.
+    $PlatformBackup = Join-Path $BackupRoot $PlatformName
+    $PreviousBackup = Join-Path $PlatformBackup $SkillName
+    Install-SabasSkillFiles -Source $Source -Destination $Destination -BackupPath $PreviousBackup
     Write-Host "$Action [$PlatformName]: $SkillName"
 }
 

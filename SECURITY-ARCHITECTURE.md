@@ -43,6 +43,15 @@ toda la instalación ni recuperación tras pérdida de energía.
    comandos conservados y vuelve a comprobar la confianza del hook en Codex.
    Si el backup está en otro formato, no lo ejecutes ni conviertas a ciegas.
 
+## Recuperación de una skill propia
+
+La copia se prepara antes de apartar la instalación existente y se respalda
+por plataforma. Si falla la sustitución, se recupera el directorio anterior
+sin borrar un destino que otro proceso haya creado. Si el proceso termina
+bruscamente, revisa la carpeta de respaldo y el directorio hermano
+`.sabas-previous-*` antes de reintentar. Esto no es una transacción global de
+los plugins nativos, hooks de terceros ni ajustes del sistema.
+
 ## Siguientes lotes
 
 1. **Hooks e instalación.** Mapear rutas administradas y backups; probar con

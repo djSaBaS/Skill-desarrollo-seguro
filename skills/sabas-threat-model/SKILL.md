@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE or Hermes Agent with repository access.
 metadata:
   author: Sabas + OpenAI
-  version: "0.5.4"
+  version: "0.5.5"
   category: threat-modeling
 ---
 
@@ -25,7 +25,7 @@ Create security context that is specific enough to drive code review and tests, 
 6. Enumerate high-value entry points: auth, reset/invite, admin, REST/AJAX, upload/import/export, webhook, jobs/CLI.
 7. Record expected authorization rules and resource ownership.
 8. Create abuse cases that represent realistic failure modes.
-9. For each important abuse case, define at least one verification idea/test.
+9. For each important threat, record asset, data flow, trust boundary, control, evidence reference and current verification state. If evidence does not exist, mark it NOT_VERIFIED; a test idea never counts as a passed control.
 10. Write/update `SECURITY-THREAT-MODEL.md` using `assets/SECURITY-THREAT-MODEL.md` as structure.
 11. Preserve user-maintained decisions and accepted risks. Update only sections affected by evidence.
 12. Never put credentials, tokens, cookies, private keys or real sensitive data in the model.

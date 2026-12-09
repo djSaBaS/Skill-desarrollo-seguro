@@ -99,3 +99,14 @@ Enumera acciones como eliminar, publicar, enviar correo/SMS, cobrar, exportar da
 | Fecha | Cambio del modelo | Motivo |
 |---|---|---|
 | | | |
+
+
+## Registro de evidencia
+
+Usa un ID estable. Vincula cada caso prioritario a una observación reproducible
+del control y actualiza la fila si cambia el flujo, la frontera o el código.
+No copies datos reales, secretos ni rutas personales.
+
+| Amenaza | Activo | Flujo | Frontera | Control | Evidencia (archivo/prueba/resultado) | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-001 (ejemplo) | Datos de una cuenta | Solicitud de lectura → consulta | Cliente → servidor | Verificación de propietario en servidor | Añadir prueba de acceso permitido y denegado | NOT_VERIFIED |

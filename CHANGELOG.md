@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.1 — Recuperación y controles para agentes
+
+- Preparación de cada skill en una carpeta temporal; recuperación de la versión previa si falla la sustitución.
+- SEC-AGENT añade controles de autoridad y procedencia para entradas, herramientas, memoria y skills. Threat Model 0.5.5 exige referencias de evidencia por amenaza.
+
 ## Sin publicar — Sabas Release Compliance 0.2.0
 
 - Recibos de publicación ligados a los bytes y commit del candidato, con perfiles Community y firmado.
