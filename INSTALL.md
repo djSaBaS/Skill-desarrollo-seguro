@@ -165,6 +165,23 @@ Para Antigravity:
 
 ## 4. Actualización desde GitHub
 
+### Fijar y verificar el ZIP antes de ejecutar
+
+Con los valores proporcionados por un registro de confianza e independiente:
+
+```powershell
+./Update-SabasSecureDev.ps1 -Target Codex -Commit '<SHA Git completo de 40 caracteres>' -ExpectedSha256 '<SHA-256 verificado del ZIP, 64 caracteres>'
+```
+
+No calcules el valor esperado desde la misma descarga sin verificar. Si el digest
+difiere, la actualización se detiene antes de extraer el ZIP o ejecutar su setup.
+`-Ref` también acepta tags y puede combinarse con el digest, pero no sustituye al
+commit fijo. Las llamadas sin digest siguen en modo Community y avisan de que no
+han autenticado los bytes. La verificación de firma está pendiente.
+
+### Actualización Community
+
+
 Puedes actualizar sin descargar manualmente otro ZIP:
 
 ```powershell

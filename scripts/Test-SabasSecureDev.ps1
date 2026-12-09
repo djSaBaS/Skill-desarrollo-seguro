@@ -56,6 +56,10 @@ try {
     else { & python $PortableTestScript $ValidationRoot }
     # Propaga fallo del test portable.
     if ($LASTEXITCODE -ne 0) { throw 'Sabas Secure Development portable self-test failed.' }
+    # Comprueba la actualizacion con un ZIP local y transporte simulado.
+    $VerifiedUpdateTest = Join-Path $ValidationRoot 'tests/Invoke-VerifiedUpdateSmoke.ps1'
+    & $VerifiedUpdateTest -BundleRoot $ValidationRoot
+    if (-not $?) { throw 'Verified update self-test failed.' }
     # Confirma exito.
     Write-Host 'Sabas Secure Development self-test: PASS'
 }

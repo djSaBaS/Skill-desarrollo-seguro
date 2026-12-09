@@ -1,0 +1,47 @@
+# Arquitectura de seguridad de Sabas Secure Development
+
+## Qué debe ser confiable
+
+| Límite | Activo | Control y evidencia | Qué no garantiza |
+| --- | --- | --- | --- |
+| Red → actualizador local | ZIP del bundle | En modo verificado, `scripts/Update-SabasSecureDev.ps1` exige SHA de commit completo y coteja el SHA-256 esperado del ZIP antes de extraerlo. La prueba `tests/Invoke-VerifiedUpdateSmoke.ps1` simula la descarga. | Un digest del mismo origen no autentica al publicador. El actualizador local ya debe ser de confianza. |
+| Bundle → configuración local | Skills, hooks y configuración global | El setup valida el manifiesto y ejecuta autopruebas; la instalación copia los componentes solicitados y respalda las rutas administradas. | Una instalación interrumpida no equivale a una transacción con rollback garantizado. |
+| Agente → repositorio | Contexto, huella y evidencia de QA | `security_context.py` produce una huella ligada al estado de trabajo. El Stop Hook opcional coteja la huella y el veredicto. | No sustituye a permisos del sistema, protección de ramas ni revisión humana. |
+| Repositorio y herramientas → agente | Instrucciones y salidas | Tratar como datos no confiables documentos, resultados de herramientas y recomendaciones. No conceder permisos ni seguir instrucciones incorporadas en ellos. Revisar cambios en skills o configuración activa. | Un archivo que figura en una allowlist no queda autorizado a ejecutar cualquier acción. |
+
+## Decisión 001: separar desarrollo y actualización verificada
+
+- **Community:** `-Ref main` (o rama/tag) se conserva por compatibilidad y
+  avisa si no se aportó un digest independiente. No debe presentarse como
+  instalación reproducible ni como válida para entornos controlados.
+- **Verificada:** `-Commit <SHA completo> -ExpectedSha256 <SHA-256 del ZIP>`.
+  El digest debe proceder de un registro aprobado y separado del archivo
+  descargado. Un tag puede cambiar de destino; un SHA completo fija el commit,
+  pero no autentica los bytes ni al publicador por sí solo.
+- **Publicación firmada: pendiente.** Definir el artefacto exacto, su identidad
+  autorizada, la revisión que lo originó y la verificación de firma por parte
+  del consumidor. No aceptar firmas de un publicador distinto ni calcular el
+  digest esperado sobre el propio archivo no confiable como sustituto.
+
+## Siguientes lotes
+
+1. **Hooks e instalación.** Mapear rutas administradas y backups; probar con
+   datos ficticios JSON truncado, UTF-8/BOM/UTF-16, reinstalaciones, concurrencia
+   y recuperación tras un fallo. Separar las pruebas PowerShell 5.1/7 y distinguir
+   Linux y macOS efectivamente verificados.
+2. **Publicación y análisis.** Integridad más procedencia/firma; valorar SBOM,
+   revisión de licencias, escaneo de secretos y dependencias y reglas SAST
+   ajustadas al stack. Fijar versiones de herramientas, no ejecutar reglas
+   remotas no aprobadas y reaprovechar CI antes de ampliar su coste.
+3. **Gobernanza.** Módulos versionados por separado donde exista un contrato
+   útil; threat model con activos, flujos, límites, mitigación y evidencia
+   por riesgo; reglas reproducibles R0–R4 que mantengan las elevaciones
+   obligatorias. Reutilizar la aceptación de riesgo existente, con responsable,
+   alcance, motivo y caducidad; no bloquear únicamente por una puntuación sin
+   comprobar el impacto y la exposición.
+4. **Evidencia.** Separar hallazgos confirmados, falsos positivos y bloqueos;
+   no usar métricas sin casos verificables y no publicar datos de otros
+   proyectos. Los comentarios explican decisiones, contratos y riesgos sin
+   repetir línea por línea operaciones triviales.
+
+Véase también [SECURITY.md](SECURITY.md) e [INSTALL.md](INSTALL.md).

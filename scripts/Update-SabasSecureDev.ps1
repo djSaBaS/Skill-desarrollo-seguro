@@ -8,6 +8,12 @@ param(
     [string[]]$Components,
     # Selecciona la rama o referencia pública que se descargará.
     [string]$Ref = 'main',
+    # Modo auditable: solo acepta un SHA completo y requiere un digest de confianza.
+    [ValidatePattern('^[0-9a-fA-F]{40}$')]
+    [string]$Commit,
+    # Verifica los bytes exactos del ZIP antes de extraerlo o ejecutar código.
+    [ValidatePattern('^[0-9a-fA-F]{64}$')]
+    [string]$ExpectedSha256,
     # Solicita actualizar también las skills defensivas externas de Codex/Hermes.
     [switch]$InstallExternalSkills,
     # Selecciona el perfil defensivo externo.
@@ -27,6 +33,20 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # Define el repositorio oficial que se usará como origen.
 $Repository = 'djSaBaS/Skill-desarrollo-seguro'
+$HasCommit = $PSBoundParameters.ContainsKey('Commit')
+$HasDigest = $PSBoundParameters.ContainsKey('ExpectedSha256')
+if ($HasCommit -and $PSBoundParameters.ContainsKey('Ref')) {
+    throw 'Choose either -Commit or -Ref, not both.'
+}
+if ($HasCommit -and (-not $HasDigest)) {
+    throw '-Commit requires -ExpectedSha256 from an independent trusted record.'
+}
+# No se confunde una rama, tag o commit con la autenticidad del ZIP descargado.
+$RequestedRef = if ($HasCommit) { $Commit.ToLowerInvariant() } else { $Ref }
+if ([string]::IsNullOrWhiteSpace($RequestedRef)) { throw 'The update reference cannot be empty.' }
+if (-not $HasDigest) {
+    Write-Warning 'Community mode: HTTPS from GitHub without independent archive verification. Use -Commit with -ExpectedSha256 for a verified update.'
+}
 # Crea una carpeta temporal aislada para la actualización.
 $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("sabas-update-" + [Guid]::NewGuid().ToString('N'))
 # Define el ZIP temporal descargado.
@@ -37,23 +57,33 @@ New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
 # Garantiza limpieza temporal incluso cuando falle la actualización.
 try {
     # Codifica la referencia para incorporarla de forma segura a la URL.
-    $EscapedRef = [Uri]::EscapeDataString($Ref)
+    $EscapedRef = [Uri]::EscapeDataString($RequestedRef)
     # Construye la URL de archivo soportada por GitHub para ramas, tags y commits.
     $ArchiveUrl = "https://github.com/$Repository/archive/$EscapedRef.zip"
     # Informa del origen sin mostrar credenciales porque la actualización usa únicamente HTTPS público.
-    Write-Host "Downloading Sabas bundle: $Repository@$Ref"
+    Write-Host "Downloading Sabas bundle: $Repository@$RequestedRef"
     # Descarga el bundle público.
     Invoke-WebRequest -Uri $ArchiveUrl -OutFile $ArchivePath -UseBasicParsing
     # Exige que la descarga haya creado un archivo no vacío.
     if ((-not (Test-Path $ArchivePath)) -or ((Get-Item $ArchivePath).Length -eq 0)) { throw 'Downloaded update archive is empty.' }
-    # Expande el ZIP en la carpeta temporal.
-    Expand-Archive -Path $ArchivePath -DestinationPath $TempRoot -Force
-    # Localiza de forma determinista el setup dentro del único árbol extraído.
-    $SetupCandidates = @(Get-ChildItem -Path $TempRoot -Filter 'Setup-SabasSecureDev.ps1' -File -Recurse)
-    # Exige exactamente un entrypoint para evitar ejecutar un archivo ambiguo.
-    if ($SetupCandidates.Count -ne 1) { throw "Expected exactly one Setup-SabasSecureDev.ps1, found $($SetupCandidates.Count)." }
-    # Selecciona el setup validado por estructura.
-    $SetupScript = $SetupCandidates[0].FullName
+    # La digestión ocurre en el actualizador local, no en código procedente del ZIP.
+    if ($HasDigest) {
+        $ActualSha256 = (Get-FileHash -LiteralPath $ArchivePath -Algorithm SHA256).Hash
+        if (-not [string]::Equals($ExpectedSha256, $ActualSha256, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Download SHA-256 mismatch; the archive was not extracted or executed.'
+        }
+    }
+    # Exige la estructura normal de un archivo fuente de GitHub, no nombres coincidentes en subdirectorios.
+    $ExtractRoot = Join-Path $TempRoot 'extracted'
+    Expand-Archive -LiteralPath $ArchivePath -DestinationPath $ExtractRoot
+    $TopEntries = @(Get-ChildItem -LiteralPath $ExtractRoot -Force)
+    if ($TopEntries.Count -ne 1 -or -not $TopEntries[0].PSIsContainer) {
+        throw 'Expected a single top-level bundle directory.'
+    }
+    $SetupScript = Join-Path $TopEntries[0].FullName 'scripts/Setup-SabasSecureDev.ps1'
+    if (-not (Test-Path -LiteralPath $SetupScript -PathType Leaf)) {
+        throw 'Missing scripts/Setup-SabasSecureDev.ps1 in the bundle root.'
+    }
     # Prepara argumentos de actualización.
     $SetupArguments = @{
         # Fuerza el modo idempotente de actualización.
@@ -80,5 +110,5 @@ try {
 }
 finally {
     # Elimina siempre la carpeta temporal para no dejar copias del bundle.
-    if (Test-Path $TempRoot) { Remove-Item -Recurse -Force -Path $TempRoot }
+    if (Test-Path $TempRoot) { Remove-Item -Recurse -Force -LiteralPath $TempRoot }
 }
