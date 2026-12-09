@@ -352,6 +352,10 @@ def before_verify(
             }
         # Permite que el límite nativo de Hermes gestione intentos posteriores.
         return None
+    # An empty diff is outside the completion gate; it is not an R0 verdict.
+    scope = context.get("change_scope")
+    if isinstance(scope, dict) and scope.get("status") == "NO_CHANGES":
+        return None
     # Extrae el nivel de riesgo actual.
     risk = extract_risk(context)
     # Permite cerrar R0/R1 porque no requieren recibo final obligatorio.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.8"
+  version: "0.6.9"
   category: secure-development
 ---
 
@@ -100,7 +100,8 @@ Prefer running `scripts/security_context.py --repo <repository>` from this skill
 
 Use its output as change context, not as proof that controls passed.
 The default scope covers pending changes; for a committed review, pass
-`--base <approved-revision>`. `NO_CHANGES` affects only that scope.
+`--base <approved-revision>`. `NO_CHANGES` affects only that scope and
+does not produce a risk rating or a usable fingerprint.
 `NOT_VERIFIED` means Git did not establish the scope and no usable
 fingerprint exists; report the missing coverage instead of claiming PASS.
 A fingerprint identifies a particular scope/state, not executed tests.

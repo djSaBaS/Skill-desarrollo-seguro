@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.9 — Árbol limpio sin riesgo asignado
+
+- Un ámbito sin diff no emite R0 ni una huella; usa una base Git aprobada para revisar cambios ya commiteados.
+- Seis casos de regresión cubren alcance Git, instrucciones, dependencias, plantillas PHP y señales de entrada. Las pruebas clasifican texto inerte; no ejecutan PHP.
+
 ## V0.6.8 — Señales operativas de agentes
 
 - Distingue prompts, agentes, skills y conectores operativos de la documentación y los fixtures.

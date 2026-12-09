@@ -1,0 +1,120 @@
+"""Static classification regressions using Git repositories with inert text only."""
+
+import argparse
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "skills/sabas-secure-qa/scripts/security_context.py"
+
+
+def load_classifier(script: Path):
+    # Load the classifier under test, never any of the fixture files.
+    spec = importlib.util.spec_from_file_location("scope_classifier", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def git(repo: Path, *args: str) -> str:
+    # Disable installation hooks; the temporary repos never have any remotes.
+    return subprocess.check_output(
+        ["git", "-c", "core.hooksPath=" + str(repo / "unused-hooks"), "-C", str(repo), *args],
+        stderr=subprocess.DEVNULL, text=True,
+    ).strip()
+
+
+def init(repo: Path) -> str:
+    git(repo, "init", "-q")
+    git(repo, "config", "user.name", "Sabas fixture")
+    git(repo, "config", "user.email", "fixture@example.invalid")
+    git(repo, "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "base")
+    return git(repo, "rev-parse", "HEAD")
+
+
+def observe(classifier) -> dict:
+    # Comment text contains the individual lexical signals, not executable samples.
+    dynamic_marker = "<?php\n// Lexical marker: eval(\n"
+    input_marker = "<?php\n// Lexical marker: $_GET\n"
+    results = {}
+    with tempfile.TemporaryDirectory(prefix="sabas-context-cases-") as directory:
+        root = Path(directory)
+        for key in ("committed", "no_git", "claude", "gemini", "dependencies", "template", "php_input"):
+            repo = root / key
+            repo.mkdir()
+            base = init(repo) if key != "no_git" else None
+            name, content = {
+                "committed": ("example.php", dynamic_marker),
+                "no_git": ("example.php", dynamic_marker),
+                "claude": ("CLAUDE.md", "Use concise comments.\n"),
+                "gemini": ("GEMINI.md", "Use concise comments.\n"),
+                "dependencies": ("requirements-dev.txt", "# development dependencies\n"),
+                "template": ("example.phtml", dynamic_marker),
+                "php_input": ("example.php", input_marker),
+            }[key]
+            (repo / name).write_text(content, encoding="utf-8")
+            if key == "committed":
+                git(repo, "add", "--", name)
+                git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "example")
+                results["committed_with_base"] = classifier.build_context(repo, base=base)
+                results["invalid_base"] = classifier.build_context(repo, base="missing-approved-base")
+            results[key] = classifier.build_context(repo)
+    return results
+
+
+class ContextCases(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.results = observe(load_classifier(SCRIPT))
+
+    def test_committed_code_needs_an_explicit_base(self):
+        clean = self.results["committed"]
+        self.assertEqual(clean["change_scope"]["status"], "NO_CHANGES")
+        self.assertIsNone(clean["risk"]["risk"])
+        self.assertIsNone(clean["gate_fingerprint"])
+        self.assertEqual(self.results["committed_with_base"]["risk"]["risk"], "R4")
+        self.assertEqual(self.results["invalid_base"]["change_scope"]["status"], "NOT_VERIFIED")
+        self.assertIsNone(self.results["invalid_base"]["gate_fingerprint"])
+
+    def test_missing_git_scope_is_not_verified(self):
+        data = self.results["no_git"]
+        self.assertEqual(data["change_scope"]["status"], "NOT_VERIFIED")
+        self.assertEqual(data["risk"]["risk"], "R3")
+        self.assertIsNone(data["gate_fingerprint"])
+
+    def test_claude_and_gemini_are_instructions(self):
+        for key in ("claude", "gemini"):
+            with self.subTest(key=key):
+                self.assertEqual(self.results[key]["risk"]["risk"], "R3")
+
+    def test_requirements_dev_is_dependency_metadata(self):
+        self.assertEqual(self.results["dependencies"]["risk"]["risk"], "R2")
+
+    def test_new_php_template_is_read_for_signals(self):
+        data = self.results["template"]
+        self.assertEqual(data["risk"]["risk"], "R4")
+        self.assertIn("critical pattern added in diff: code_execution", data["risk"]["reasons"])
+
+    def test_request_input_is_a_signal_not_a_confirmed_vulnerability(self):
+        data = self.results["php_input"]
+        self.assertEqual(data["risk"]["risk"], "R3")
+        self.assertIn("high-risk content pattern added in diff: php_request_input", data["risk"]["reasons"])
+
+
+if __name__ == "__main__":
+    # Optional observation mode compares revisions with the exact same fixtures.
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--observe", type=Path)
+    args = parser.parse_args()
+    if args.observe:
+        report = observe(load_classifier(args.observe))
+        print(json.dumps({k: {"scope": v["change_scope"]["status"], "risk": v["risk"]["risk"],
+                              "fingerprint": bool(v["gate_fingerprint"])} for k, v in report.items()},
+                         sort_keys=True))
+    else:
+        unittest.main()
