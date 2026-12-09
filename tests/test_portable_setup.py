@@ -191,3 +191,8 @@ assert (root / "ANTIGRAVITY.md").is_file()
 assert not (root / "skills/sabas-model-advisor").exists()
 assert "allow_implicit_invocation: false" in (root / "optional-skills/sabas-model-advisor/agents/openai.yaml").read_text(encoding="utf-8")
 assert "'ModelAdvisor'" in setup and "'ModelAdvisor'" in updater and "'ModelAdvisor'" in uninstaller
+
+# La verificación del ZIP pertenece al wrapper local y debe anteceder a la extracción.
+assert updater.index("Get-FileHash -LiteralPath $ArchivePath") < updater.index("Expand-Archive") < updater.index("& $SetupScript")
+assert "-Commit requires -ExpectedSha256" in updater
+assert "Invoke-VerifiedUpdateSmoke.ps1" in self_test

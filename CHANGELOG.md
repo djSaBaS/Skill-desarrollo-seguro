@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Actualización verificada
+
+- El actualizador admite commit completo y SHA-256 del ZIP proporcionado de forma independiente, validado antes de extraer o ejecutar código.
+- Se documentan límites de confianza y la diferencia entre Community, integridad verificada y firma futura.
+
 ## Sin publicar — Sabas Model Advisor 0.1.0 experimental
 
 - Rescatado el asesor offline como módulo optativo fuera del paquete predeterminado.
