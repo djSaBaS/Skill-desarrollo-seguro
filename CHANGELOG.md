@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Sabas Release Compliance 0.2.1
+
+- Informe con recuento por estado de los 35 controles y bloqueos separados, sin puntuación global.
+- Documentación prioriza actualizaciones verificables y destaca atestaciones y amenazas de agentes.
+
 ## Sin publicar — Evidencia de la versión 0.6.1
 
 - Línea base de validación, casos observados y método prospectivo de eficacia.

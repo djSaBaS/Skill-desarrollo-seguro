@@ -163,59 +163,31 @@ Para Antigravity:
 3. preserva una copia existente de `usuario-torpe-qa`;
 4. no instala hooks ni plugins fuera del mecanismo de Agent Skills.
 
-## 4. Actualización desde GitHub
+## 4. Actualización segura desde GitHub
 
-### Fijar y verificar el ZIP antes de ejecutar
-
-Con los valores proporcionados por un registro de confianza e independiente:
-
-```powershell
-./Update-SabasSecureDev.ps1 -Target Codex -Commit '<SHA Git completo de 40 caracteres>' -ExpectedSha256 '<SHA-256 verificado del ZIP, 64 caracteres>'
-```
-
-No calcules el valor esperado desde la misma descarga sin verificar. Si el digest
-difiere, la actualización se detiene antes de extraer el ZIP o ejecutar su setup.
-`-Ref` también acepta tags y puede combinarse con el digest, pero no sustituye al
-commit fijo. Las llamadas sin digest siguen en modo Community y avisan de que no
-han autenticado los bytes. La verificación de firma está pendiente.
-
-### Actualización Community
-
-
-Puedes actualizar sin descargar manualmente otro ZIP:
+Desde `scripts`, la vía recomendada fija el commit completo aprobado y el
+SHA-256 del **ZIP de código fuente** esperado, recibido por un canal de
+confianza independiente. No calcules el hash de la misma descarga y lo
+reutilices como si fuera de confianza.
 
 ```powershell
-.\Update-SabasSecureDev.ps1 -Target Codex -UpdateGlobalAgents -InstallCompletionHook
+.\Update-SabasSecureDev.ps1 -Target Codex -Commit $ApprovedCommit -ExpectedSha256 $TrustedSourceZipSha256
 ```
 
-```powershell
-.\Update-SabasSecureDev.ps1 -Target Hermes
-```
+Se verifica el ZIP antes de extraerlo y se ejecuta
+`Setup-SabasSecureDev.ps1 -Action Update` después de validar la estructura.
+Selecciona `Codex`, `Hermes`, `Antigravity` o `All` según corresponda.
+Conserva las opciones de hook y de bloque global solo si las necesitas.
 
-```powershell
-.\Update-SabasSecureDev.ps1 -Target Antigravity
-```
-
-```powershell
-.\Update-SabasSecureDev.ps1 -Target All -UpdateGlobalAgents -InstallCompletionHook
-```
-
-El actualizador:
-
-1. descarga el repositorio oficial `djSaBaS/Skill-desarrollo-seguro`;
-2. usa `main` por defecto;
-3. expande el bundle en una carpeta temporal;
-4. localiza exactamente un `Setup-SabasSecureDev.ps1`;
-5. ejecuta el setup con `-Action Update`;
-6. elimina siempre la carpeta temporal.
-
-La actualización sigue pasando por las validaciones del bundle. No se hace un `curl | powershell` ni se ejecuta una respuesta de red directamente.
-
-Puedes indicar otra referencia pública:
+Para seguir la rama móvil en modo Community:
 
 ```powershell
 .\Update-SabasSecureDev.ps1 -Target Codex -Ref main
 ```
+
+Este modo no verifica procedencia. Si necesitas verificar un candidato
+firmado, usa la [guía de atestaciones](docs/attested-candidate.md):
+ese ZIP es distinto del que descarga el actualizador.
 
 ## 5. Desinstalación segura
 

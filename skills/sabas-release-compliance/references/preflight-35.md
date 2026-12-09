@@ -113,6 +113,25 @@ uncertain. Do not assert that all 35 items are universally legally mandatory.
 35. **Go/no-go evidence:** confirm named approval, open blocker register,
     monitoring, support plan, rollback owner and dated release decision.
 
+## Counting results
+
+Use one row per control ID (1–35). Count each ID once and do not count
+individual tests or extra sector-specific checks as core controls. Mark
+missing evidence as `NOT_VERIFIED`; use `NOT_APPLICABLE` only with a
+documented reason, never when applicability is uncertain. Reconcile
+duplicates or conflicting states before reporting.
+
+Example (illustrative, not evidence):
+
+```text
+Core controls: 35 | PASS: 30 | FAIL: 1 | NOT_VERIFIED: 2 | NOT_APPLICABLE: 2
+Blockers: 1 (control 18) | Decision: BLOCKED
+```
+
+The four state counts must sum to 35. List blockers and advisories
+separately by ID; they are not extra states. Report what is unknown and
+keep the release decision independent of the totals.
+
 ## Release policy
 
 - **BLOCKED:** a verified critical flaw or clear unmet prerequisite that
