@@ -174,6 +174,41 @@ def test_edge_release_and_git_context(root: Path) -> None:
     for path in ("src/AGENTS.md", "skills/example/SKILL.md", "project/.codex/config.toml"):
         assert context.classify_risk([path], "")["risk"] == "R3"
     assert context.classify_risk(["notes.md"], "")["risk"] == "R0"
+    for path in ("CLAUDE.md", "subfolder/GEMINI.md"):
+        assert context.classify_risk([path], "")["risk"] == "R3"
+    for path in ("requirements-dev.txt", "deps/requirements.test.txt"):
+        assert context.classify_risk([path], "")["risk"] == "R2"
+    assert context.classify_risk(["view.phtml"], '$input = $_GET;')["risk"] == "R3"
+    assert context.classify_risk(["schema.php"], '$pdo->exec("SELECT 1");')["risk"] == "R3"
+    assert context.classify_risk(["sketch.ino"], "int sample = 1;")["risk"] == "R1"
+
+    # Benign fixtures verify scope discovery, not vulnerability reproduction.
+    with tempfile.TemporaryDirectory(prefix="sabas-context-scope-") as directory:
+        repo = Path(directory)
+        unknown = context.build_context(repo)
+        assert unknown["change_scope"]["status"] == "NOT_VERIFIED"
+        assert unknown["gate_fingerprint"] is None and unknown["risk"]["risk"] != "R0"
+        run(["git", "init"], cwd=repo)
+        run(["git", "config", "user.email", "fixture@example.test"], cwd=repo)
+        run(["git", "config", "user.name", "Sabas fixture"], cwd=repo)
+        path = repo / "note.phtml"
+        path.write_text("<?php $label = 'sample';\n", encoding="utf-8")
+        assert context.build_context(repo)["change_scope"]["status"] == "CHANGES"
+        run(["git", "add", "--", path.name], cwd=repo)
+        run(["git", "commit", "-m", "base"], cwd=repo)
+        base = run(["git", "rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        path.write_text("<?php $label = 'other';\n", encoding="utf-8")
+        run(["git", "add", "--", path.name], cwd=repo)
+        run(["git", "commit", "-m", "later"], cwd=repo)
+        current = context.build_context(repo)
+        reviewed = context.build_context(repo, base=base)
+        assert current["change_scope"]["status"] == "NO_CHANGES"
+        assert reviewed["change_scope"] == {"kind": "BASE_TO_WORKTREE", "status": "CHANGES", "base_commit": base}
+        assert reviewed["changed_files"] == ["note.phtml"] and reviewed["risk"]["risk"] == "R1"
+        assert current["gate_fingerprint"] != reviewed["gate_fingerprint"]
+        bad_base = context.build_context(repo, base="nonexistent-review-ref")
+        assert bad_base["change_scope"]["status"] == "NOT_VERIFIED"
+        assert bad_base["gate_fingerprint"] is None
 
     # Usa solo datos inocuos para verificar el índice y el árbol por separado.
     with tempfile.TemporaryDirectory(prefix="sabas-encoding-test-") as directory:
@@ -287,7 +322,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.6.6" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.7" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()

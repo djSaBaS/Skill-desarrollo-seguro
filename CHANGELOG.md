@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.6.7 — Alcance verificable del clasificador
+
+- Distingue Git no verificado, ámbito limpio y cambios; permite revisar commits desde una referencia base aprobada.
+- Amplía señales de instrucciones, dependencias, plantillas PHP y código C++/Arduino. Un método de base de datos no se clasifica como ejecución de shell por su nombre.
+- Documenta Antigravity en Secure QA, lectura selectiva en FAST y límites de la huella.
+
 ## Sin publicar — Licencia del repositorio
 
 - Añade MIT para el código y la documentación propios y mantiene las condiciones de terceros.
