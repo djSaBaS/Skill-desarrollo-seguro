@@ -1,5 +1,10 @@
 # Changelog
 
+## Sin publicar — Sabas Model Advisor 0.1.0 experimental
+
+- Rescatado el asesor offline como módulo optativo fuera del paquete predeterminado.
+- Validación del inventario y los datos ausentes, salida explícita de incertidumbre y pruebas en la batería existente. No cambia modelos, no calcula tokens o precios ni desactiva controles.
+
 ## V0.6.0 — Archivos, login y código generado
 
 - `SEC-FILE`: lista blanca por contenido, regeneración de imágenes, separación de código/configuración y controles de lectura y escritura.

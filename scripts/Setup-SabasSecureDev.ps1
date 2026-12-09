@@ -7,7 +7,7 @@ param(
     [ValidateSet('Codex', 'Hermes', 'Antigravity', 'All')]
     [string]$Target,
     # Selecciona grupos independientes; si se omite con menú interactivo se pregunta al usuario.
-    [ValidateSet('Security', 'Efficiency', 'Release', 'All')]
+    [ValidateSet('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'All')]
     [string[]]$Components,
     # Solicita las skills defensivas externas para Codex/Hermes.
     [switch]$InstallExternalSkills,
@@ -88,7 +88,7 @@ if (-not $PSBoundParameters.ContainsKey('Components')) {
         # Permite instalar únicamente prepublicación y cumplimiento.
         Write-Host '  4) Lanzamiento / cumplimiento legal y técnico'
         # Permite escoger varios grupos sin duplicarlos.
-        Write-Host '  5) Personalizado (ej.: Security,Release)'
+        Write-Host '  5) Personalizado (ej.: All,ModelAdvisor)'
         # Solicita la opción al usuario.
         $ComponentChoice = Read-Host 'Opción [1-5]'
         # Traduce el menú a nombres de módulos estables.
@@ -117,10 +117,10 @@ if (@($Components).Count -eq 0) { throw 'Choose at least one component.' }
 # Valida también entradas del menú personalizado, que no pasan por el binder de parámetros.
 foreach ($ComponentName in $Components) {
     # Exige nombres explícitos de la allowlist.
-    if ($ComponentName -notin @('Security', 'Efficiency', 'Release', 'All')) { throw "Invalid component: $ComponentName" }
+    if ($ComponentName -notin @('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'All')) { throw "Invalid component: $ComponentName" }
 }
-# Expande All a los tres componentes reales.
-if ($Components -contains 'All') { $Components = @('Security', 'Efficiency', 'Release') }
+# All conserva el paquete estable; el asesor experimental requiere selección explícita.
+if ($Components -contains 'All') { $Components = @('Security', 'Efficiency', 'Release') + @($Components | Where-Object { $_ -eq 'ModelAdvisor' }) }
 # Evita procesar un módulo dos veces.
 $Components = @($Components | Select-Object -Unique)
 # Resuelve controles sin depender de la selección de plataforma.
@@ -129,6 +129,8 @@ $HasSecurity = $Components -contains 'Security'
 $HasEfficiency = $Components -contains 'Efficiency'
 # Resuelve el módulo de prepublicación.
 $HasRelease = $Components -contains 'Release'
+# El asesor no modifica hooks ni configuraciones de los agentes.
+$HasAdvisor = $Components -contains 'ModelAdvisor'
 # Impide instalar integraciones de seguridad si no se seleccionó su módulo.
 if ((-not $HasSecurity) -and ($InstallExternalSkills -or $UpdateGlobalAgents -or $InstallCompletionHook)) {
     # Evita una configuración engañosa o incompleta.
@@ -146,6 +148,8 @@ if ($HasRelease) { $SelectedSkillNames += 'sabas-release-compliance' }
 # Crea la carpeta de backup solo cuando vaya a ser necesaria.
 New-Item -ItemType Directory -Force -Path $BackupRoot | Out-Null
 
+if ($HasAdvisor) { $SelectedSkillNames += 'sabas-model-advisor' }
+
 # Copia una skill completa de forma idempotente y conserva la versión anterior.
 function Install-SabasPortableSkill {
     # Declara los parámetros de copia.
@@ -158,7 +162,8 @@ function Install-SabasPortableSkill {
         [Parameter(Mandatory = $true)][string]$PlatformName
     )
     # Construye la ruta fuente de la skill.
-    $Source = Join-Path $SkillsSource $SkillName
+    $SourceRoot = if ($SkillName -eq 'sabas-model-advisor') { Join-Path $PackageRoot 'optional-skills' } else { $SkillsSource }
+    $Source = Join-Path $SourceRoot $SkillName
     # Exige el SKILL.md obligatorio antes de tocar el destino.
     if (-not (Test-Path (Join-Path $Source 'SKILL.md'))) { throw "Missing SKILL.md for $SkillName." }
     # Crea la carpeta raíz de skills cuando no existe.
@@ -459,6 +464,8 @@ if (($Target -eq 'Codex') -or ($Target -eq 'All')) {
     if ($HasEfficiency) { Install-SabasPortableSkill -SkillName 'sabas-efficient-development' -SkillsTarget $CodexSkillsTarget -PlatformName 'Codex' }
     # Añade prepublicación de manera independiente.
     if ($HasRelease) { Install-SabasPortableSkill -SkillName 'sabas-release-compliance' -SkillsTarget $CodexSkillsTarget -PlatformName 'Codex' }
+    # Copia el asesor solo cuando se solicitó explícitamente.
+    if ($HasAdvisor) { Install-SabasPortableSkill -SkillName 'sabas-model-advisor' -SkillsTarget $CodexSkillsTarget -PlatformName 'Codex' }
     # Conserva las comprobaciones del hook solo cuando se instaló el grupo Seguridad.
     if ($HasSecurity) {
         # Repara la codificación del JSON de hooks de Codex.
@@ -471,13 +478,15 @@ if (($Target -eq 'Codex') -or ($Target -eq 'All')) {
 # Completa los módulos independientes en el home efectivo de Hermes.
 if (($Target -eq 'Hermes') -or ($Target -eq 'All')) {
     # Evita discovery y creación de carpetas si no hay módulos adicionales.
-    if ($HasEfficiency -or $HasRelease) {
+    if ($HasEfficiency -or $HasRelease -or $HasAdvisor) {
         # Localiza el árbol que realmente usa Hermes, dando prioridad a discovery confirmado.
         $HermesSkillsTarget = Resolve-SabasHermesSkillsTarget
         # Instala eficiencia cuando se solicitó.
         if ($HasEfficiency) { Install-SabasPortableSkill -SkillName 'sabas-efficient-development' -SkillsTarget $HermesSkillsTarget -PlatformName 'Hermes' }
         # Instala prepublicación cuando se solicitó.
         if ($HasRelease) { Install-SabasPortableSkill -SkillName 'sabas-release-compliance' -SkillsTarget $HermesSkillsTarget -PlatformName 'Hermes' }
+        # Copia el asesor solo cuando se solicitó explícitamente.
+        if ($HasAdvisor) { Install-SabasPortableSkill -SkillName 'sabas-model-advisor' -SkillsTarget $HermesSkillsTarget -PlatformName 'Hermes' }
     }
 }
 

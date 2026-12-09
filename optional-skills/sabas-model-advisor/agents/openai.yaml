@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sabas Model Advisor"
+  short_description: "Asesor offline de modelos basado en datos verificados"
+  default_prompt: "Compara configuraciones solo con datos actuales y verificados, sin cambiar el modelo ni interrumpir automáticamente el trabajo."
+policy:
+  allow_implicit_invocation: false
