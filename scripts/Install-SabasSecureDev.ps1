@@ -22,6 +22,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # Comparte la validacion y escritura de hooks entre todas las operaciones.
 . (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
+. (Join-Path $PSScriptRoot 'SabasSkillFiles.ps1')
 
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -327,7 +328,7 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Muestra el encabezado del selector interactivo.
     Write-Host ''
     # Explica las opciones disponibles.
-    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.0:'
+    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.1:'
     # Muestra la opción Codex.
     Write-Host '  1) Codex'
     # Muestra la opción Hermes.
@@ -361,7 +362,7 @@ $ValidationPython = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } e
 # Detiene si Python 3 no está disponible.
 if ([string]::IsNullOrWhiteSpace($ValidationPython)) {
     # Explica el requisito exacto.
-    throw 'Python 3 is required to install Sabas Secure Development V0.6.0 safely.'
+    throw 'Python 3 is required to install Sabas Secure Development V0.6.1 safely.'
 }
 # Define el validador determinista incluido en la skill principal.
 $BundleValidator = Join-Path $SkillsSource 'sabas-secure-qa\scripts\validate_bundle.py'
@@ -404,29 +405,11 @@ function Install-SabasOwnedSkill {
     )
     # Construye la ruta fuente de la skill.
     $Source = Join-Path $SkillsSource $SkillName
-    # Comprueba que el paquete contenga su SKILL.md obligatorio.
-    if (-not (Test-Path (Join-Path $Source 'SKILL.md'))) {
-        # Detiene una instalación incompleta.
-        throw "Missing SKILL.md for $SkillName in package."
-    }
-    # Crea el directorio de skills del agente cuando no existe.
-    New-Item -ItemType Directory -Force -Path $SkillsTarget | Out-Null
-    # Construye la ruta final de la skill.
+    # Stage and roll back the bundled skill without deleting the previous copy first.
     $Destination = Join-Path $SkillsTarget $SkillName
-    # Conserva una versión previa cuando existe.
-    if (Test-Path $Destination) {
-        # Crea una carpeta de backup separada por plataforma.
-        $PlatformBackup = Join-Path $BackupRoot $PlatformName
-        # Crea el directorio de backup necesario.
-        New-Item -ItemType Directory -Force -Path $PlatformBackup | Out-Null
-        # Copia la versión instalada antes de sustituirla.
-        Copy-Item -Recurse -Force -Path $Destination -Destination (Join-Path $PlatformBackup $SkillName)
-        # Elimina la versión anterior para evitar mezcla de archivos obsoletos.
-        Remove-Item -Recurse -Force -Path $Destination
-    }
-    # Copia la skill completa.
-    Copy-Item -Recurse -Force -Path $Source -Destination $Destination
-    # Informa de la instalación concreta.
+    $PlatformBackup = Join-Path $BackupRoot $PlatformName
+    $PreviousBackup = Join-Path $PlatformBackup $SkillName
+    Install-SabasSkillFiles -Source $Source -Destination $Destination -BackupPath $PreviousBackup
     Write-Host "Installed [$PlatformName]: $SkillName"
 }
 
@@ -685,7 +668,7 @@ function Install-SabasHermesPlugin {
         Copy-Item -Recurse -Force -Path $HermesPluginSource -Destination $FallbackPluginTarget
         # Registra un diagnóstico mínimo.
         @(
-            'Sabas Secure Development V0.6.0 - Hermes plugin diagnostic',
+            'Sabas Secure Development V0.6.1 - Hermes plugin diagnostic',
             'Hermes integration status: DEGRADED',
             'Reason: Hermes CLI not found in PATH.',
             "Resolved HERMES_HOME: $HermesHome",
@@ -745,7 +728,7 @@ function Install-SabasHermesPlugin {
     # Inicializa el informe detallado de intentos.
     $DiagnosticLines = New-Object System.Collections.Generic.List[string]
     # Registra cabecera y versión sin leer secretos.
-    $DiagnosticLines.Add('Sabas Secure Development V0.6.0 - Hermes plugin diagnostic')
+    $DiagnosticLines.Add('Sabas Secure Development V0.6.1 - Hermes plugin diagnostic')
     # Registra versión detectada.
     $DiagnosticLines.Add("Hermes version: $HermesVersionText")
     # Registra home inicial.
@@ -1112,6 +1095,6 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'Both')) {
 # Informa del estado de skills externas cuando fueron solicitadas.
 if ($InstallExternalSkills) { Write-Host "External defensive skills: $script:ExternalSkillsStatus" }
 # Confirma la finalización del instalador principal aunque una integración opcional haya quedado degradada.
-Write-Host "Sabas Secure Development V0.6.0 installation complete for target: $Target"
+Write-Host "Sabas Secure Development V0.6.1 installation complete for target: $Target"
 # Recomienda recargar los agentes para refrescar discovery.
 Write-Host 'Restart/reload Codex and/or Hermes so every skill and plugin is rediscovered.'

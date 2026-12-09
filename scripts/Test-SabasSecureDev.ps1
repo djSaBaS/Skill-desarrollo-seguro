@@ -63,6 +63,9 @@ try {
     # Verifica el guardado y la recuperacion de configuracion compartida.
     & (Join-Path $ValidationRoot 'tests/Invoke-HookConfigSmoke.ps1') -BundleRoot $ValidationRoot
     if (-not $?) { throw 'Hook configuration self-test failed.' }
+    # Verifica recuperacion cuando una promocion de skill falla.
+    & (Join-Path $ValidationRoot 'tests/Invoke-SkillFilesSmoke.ps1') -BundleRoot $ValidationRoot
+    if (-not $?) { throw 'Skill files self-test failed.' }
     # Confirma exito.
     Write-Host 'Sabas Secure Development self-test: PASS'
 }

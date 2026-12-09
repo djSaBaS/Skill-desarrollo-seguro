@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE and Hermes Agent. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.0"
+  version: "0.6.1"
   category: secure-development
 ---
 
@@ -67,6 +67,8 @@ decision, coordinate with `sabas-release-compliance` if installed. This QA skill
 remains the technical security gate; release compliance separately assesses
 applicable legal, privacy, distribution and operational evidence. Do not run
 the entire prelaunch checklist for an ordinary code change.
+
+Read [SEC-AGENT](references/untrusted-agent-context.md) for changes involving agents, connector or tool permissions, persistent instructions, imported context, or skill activation.
 
 ## Phase 0 — Obey project instructions and determine scope
 
