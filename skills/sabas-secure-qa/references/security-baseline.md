@@ -17,7 +17,7 @@ This is a practical routing baseline, not a reproduction of the full ASVS standa
 - Do not leak whether sensitive accounts exist when that creates abuse risk.
 - Reset/invite/verification tokens must be unpredictable, scoped, expire and become unusable after appropriate use.
 - Re-authenticate for high-impact account/security changes when appropriate.
-- Prevent login/session flows from trusting client-provided role/identity fields.
+- Prevent login/session flows from trusting client-provided role/identity fields. See [SEC-AUTH](untrusted-input-and-generated-code.md#sec-auth--the-request-cannot-grant-identity-or-permissions) for method, credentials and deployed transport/session evidence.
 
 ## 3. Session/token security
 
@@ -52,7 +52,7 @@ This is a practical routing baseline, not a reproduction of the full ASVS standa
 ## 7. File and path handling
 
 - Enforce server-side size/count/type rules.
-- Validate content/MIME where the threat warrants it; extension alone is weak evidence.
+- Validate content with a server-side allowlist; an extension alone is not evidence. See [SEC-FILE](untrusted-input-and-generated-code.md#sec-file--uploads-are-data-never-code-or-configuration) for regeneration, isolated storage and negative tests.
 - Generate safe server-side filenames and prevent path traversal.
 - Store untrusted files outside executable locations when possible.
 - Authorize downloads by resource, not only by knowing a URL.

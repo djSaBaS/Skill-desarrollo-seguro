@@ -5,7 +5,7 @@ ayuda a planificar minutos de CI, interpretar sus fallos y reanudar lotes de
 Codex o Claude sin omitir controles. La [lista de revisión previa](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 mantiene documentación, versiones y comentarios al día antes de cada commit o PR.
 
-**Sabas Secure Development V0.5.4** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+**Sabas Secure Development V0.6.0** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 
@@ -14,7 +14,7 @@ La seguridad sigue siendo una condición de finalización del cambio. La capa de
 - `sabas-efficient-development`: reduce consumo innecesario, acota prompts amplios y trabaja por lotes verificables.
 - `sabas-release-compliance`: checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
 - `sabas-secure-qa`: orquestador de seguridad R0-R4 con modos FAST/STANDARD/DEEP/RELEASE.
-  Refuerza cinco controles con pruebas negativas: secretos en `.env` privado, gestión en producción, límites IP/cuenta, aislamiento de datos por usuario y expiración real de sesiones.
+  Refuerza cinco controles con pruebas negativas: secretos en `.env` privado, gestión en producción, límites IP/cuenta, aislamiento de datos por usuario y expiración real de sesiones. Añade [controles para subidas, login y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md): validación y regeneración de archivos, identidad y permisos verificados por el servidor, y pruebas que comprueban tanto lo permitido como lo denegado.
 - `sabas-threat-model`: crea y mantiene `SECURITY-THREAT-MODEL.md`.
 - `sabas-security-bootstrap`: prepara un proyecto para trabajar con seguridad desde el principio.
 - `usuario-torpe-qa`: prueba flujos como un usuario propenso a errores, siempre en entorno autorizado.

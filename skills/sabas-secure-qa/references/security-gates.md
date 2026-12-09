@@ -37,6 +37,16 @@ The other subchecks are context-dependent: absence of a particular optional
 feature is not automatically Critical/High. Do not claim PASS based solely on
 static wording, a scanner's green status or a fingerprint.
 
+## Untrusted-input and generated-code gates
+
+Apply [SEC-FILE, SEC-AUTH and SEC-GEN](untrusted-input-and-generated-code.md)
+to the changed boundaries. Block an affected change if data can become
+executable/configuration, unverified input grants identity or privilege,
+or a required security assertion/gate is bypassed. For release-critical
+changes, missing evidence of effective upload isolation, login or session
+controls is not a PASS: block until there is verification or an applicable,
+traceable risk decision under the existing policy.
+
 ## Release-only expansion
 
 For `RELEASE`, also block when:

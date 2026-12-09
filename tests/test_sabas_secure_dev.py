@@ -129,6 +129,29 @@ def test_observation_and_docs(root: Path) -> None:
     assert (skill / "references/documentation-before-delivery.md").is_file()
 
 
+# Verifica que los controles nuevos sean alcanzables desde la skill y su paquete.
+def test_untrusted_boundary_routing(root: Path) -> None:
+    # Mantiene una sola referencia para evitar que cada puerta duplique el contrato.
+    qa = root / "skills/sabas-secure-qa"
+    guide = "untrusted-input-and-generated-code.md"
+    content = (qa / "references" / guide).read_text(encoding="utf-8")
+    # Comprueba que instrucciones, gates y README anuncien el recurso distribuido.
+    entrypoint = (qa / "SKILL.md").read_text(encoding="utf-8")
+    gates = (qa / "references/security-gates.md").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert all(guide in document for document in (entrypoint, gates, readme))
+    # Cada control debe estar conectado a su sección propia y a la decisión de revisión.
+    for control in ("SEC-FILE", "SEC-AUTH", "SEC-GEN"):
+        assert f"## {control} " in content and control in entrypoint and control in gates
+    # El instalador y el paquete deben anunciar la misma versión que el gate.
+    package = json.loads((root / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
+    version = package["version"]
+    hermes = (root / "hermes-plugin/sabas-secure-development/plugin.yaml").read_text(encoding="utf-8")
+    assert f'version: "{version}"' in entrypoint and f'version: "{version}"' in hermes
+    assert f"## V{version} " in (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"Sabas Secure Development V{version}" in readme
+
+
 # Ejecuta la batería ligera del bundle.
 def main() -> int:
     # Crea el parser de argumentos.
@@ -147,6 +170,7 @@ def main() -> int:
     run([sys.executable, str(validator)])
     test_execution_budgets(root)
     test_observation_and_docs(root)
+    test_untrusted_boundary_routing(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
     # Exige los metadatos imprescindibles.
@@ -206,7 +230,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.5.4" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.0" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()

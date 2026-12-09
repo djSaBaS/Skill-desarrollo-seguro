@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.5.4** con **Sabas Efficient Development V0.2.0** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.0** con **Sabas Efficient Development V0.4.0** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
