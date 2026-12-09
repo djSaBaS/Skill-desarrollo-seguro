@@ -5,7 +5,7 @@ ayuda a planificar minutos de CI, interpretar sus fallos y reanudar lotes de
 Codex o Claude sin omitir controles. La [lista de revisión previa](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 mantiene documentación, versiones y comentarios al día antes de cada commit o PR.
 
-**Sabas Secure Development V0.6.4** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+**Sabas Secure Development V0.6.5** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 
@@ -309,7 +309,8 @@ La capa de eficiencia no puede saltarse gates obligatorios; evita trabajo duplic
 
 El [flujo de evidencia de escáneres](skills/sabas-secure-qa/references/executable-evidence.md)
 documenta cómo seleccionar herramientas locales según el cambio y registrar
-resultados ligados a un commit sin copiar secretos al informe. SEC-AGENT
+resultados ligados a un commit sin copiar secretos al informe. La guía incluye
+las versiones y alcances probados con informes reales. SEC-AGENT
 incluye [casos reproducibles](skills/sabas-secure-qa/references/untrusted-agent-context.md)
 con acciones ficticias para verificar permisos, alcance y el flujo permitido.
 Los jobs existentes ejecutan las autopruebas, no una batería de escáneres

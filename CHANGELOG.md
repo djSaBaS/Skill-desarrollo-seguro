@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.5 — Compatibilidad con informes reales
+
+- Trivy: los controles aprobados ya no se cuentan como hallazgos; las excepciones se registran aparte y no se confunden con verificaciones superadas.
+- Compatibilidad comprobada con informes locales reales de Gitleaks, Semgrep, Trivy config y Trivy fs en datos ficticios.
+
 ## V0.6.4 — Evidencia ejecutable de seguridad
 
 - Normaliza informes JSON de escáneres estáticos con huella de informe, alcance y commit; no convierte la falta de evidencia ni la ausencia de hallazgos en un PASS.

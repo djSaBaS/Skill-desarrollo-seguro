@@ -32,10 +32,32 @@ def objects(value):
     return value
 
 
+def trivy_misconfigurations(row):
+    """Distinguish failures from passed or exempted checks in Trivy JSON."""
+    statuses = {"PASS": 0, "FAIL": 0, "EXCEPTION": 0}
+    for check in objects(row.get("Misconfigurations", [])):
+        status = check.get("Status")
+        if not isinstance(status, str) or status not in statuses:
+            raise ValueError("unrecognized Trivy misconfiguration status")
+        statuses[status] += 1
+    summary = row.get("MisconfSummary")
+    if summary is None:
+        return statuses
+    if not isinstance(summary, dict) or not any(key in summary for key in ("Successes", "Failures", "Exceptions")):
+        raise ValueError("invalid Trivy misconfiguration summary")
+    for status, key in (("PASS", "Successes"), ("FAIL", "Failures"), ("EXCEPTION", "Exceptions")):
+        count = summary.get(key, 0)
+        # Trivy can omit passing and exempted rows from detail; a smaller total is inconsistent.
+        if type(count) is not int or count < statuses[status]:
+            raise ValueError("inconsistent Trivy misconfiguration summary")
+        statuses[status] = count
+    return statuses
+
+
 def summarize(tool, report):
     """Count records without exposing paths, findings or scanner messages."""
     if tool == "gitleaks":
-        return len(objects(report)), False, None, None
+        return len(objects(report)), False, None, None, 0
     if not isinstance(report, dict):
         raise ValueError("expected report object")
     if tool in ("semgrep", "bandit"):
@@ -45,11 +67,11 @@ def summarize(tool, report):
             scanned = report["paths"]["scanned"]
             if not isinstance(scanned, list) or not all(isinstance(p, str) and p for p in scanned):
                 raise ValueError("invalid paths")
-            return count, incomplete, len(set(scanned)), "files"
+            return count, incomplete, len(set(scanned)), "files", 0
         covered = report["metrics"]["_totals"]["loc"]
         if type(covered) is not int or covered < 0:
             raise ValueError("invalid Bandit LOC")
-        return count, incomplete, covered, "lines_of_code"
+        return count, incomplete, covered, "lines_of_code", 0
 
     if report.get("SchemaVersion") != 2 or report.get("ArtifactType") not in ("filesystem", "repository"):
         raise ValueError("unexpected Trivy schema or artifact type")
@@ -57,10 +79,16 @@ def summarize(tool, report):
     classes = {"config"} if tool == "trivy-config" else {"config", "os-pkgs", "lang-pkgs", "secret", "license"}
     if any(row.get("Class") not in classes or not isinstance(row.get("Target"), str) or not row["Target"] for row in rows):
         raise ValueError("unexpected Trivy result type")
-    count = sum(len(objects(row[field])) for row in rows
-                for field in ("Vulnerabilities", "Misconfigurations", "Secrets", "Licenses")
-                if field in row)
-    return count, False, len(rows), "targets_with_results"
+    count = coverage = exceptions = 0
+    for row in rows:
+        count += sum(len(objects(row[field])) for field in ("Vulnerabilities", "Secrets", "Licenses") if field in row)
+        statuses = trivy_misconfigurations(row)
+        count += statuses["FAIL"]
+        exceptions += statuses["EXCEPTION"]
+        # A config row without any evaluated checks does not demonstrate coverage.
+        if row["Class"] != "config" or sum(statuses.values()) > 0:
+            coverage += 1
+    return count, False, coverage, "targets_with_results", exceptions
 
 
 def git(repo, *args):
@@ -121,16 +149,20 @@ def record(args):
         return {**receipt, "state": "NOT_VERIFIED", "reason": "report_digest_mismatch"}
     try:
         report = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
-        count, incomplete, coverage, unit = summarize(args.tool, report)
+        count, incomplete, coverage, unit, exceptions = summarize(args.tool, report)
     except (ValueError, KeyError, TypeError, RecursionError):
         return {**receipt, "state": "NOT_VERIFIED", "reason": "unsupported_or_incomplete_report"}
     if not matches_commit(args.repo, args.commit):
         return {**receipt, "state": "NOT_VERIFIED", "reason": "commit_or_worktree_mismatch"}
     receipt.update(finding_count=count, reported_coverage=coverage, coverage_unit=unit)
+    if args.tool.startswith("trivy-"):
+        receipt["exception_count"] = exceptions
     if incomplete or (args.exit_code == 1 and not count):
         return {**receipt, "state": "EXECUTION_ERROR", "reason": "scanner_errors_or_exit_mismatch"}
     if count:
         return {**receipt, "state": "FINDINGS_REPORTED"}
+    if exceptions:
+        return {**receipt, "state": "NOT_VERIFIED", "reason": "scanner_reported_exceptions"}
     if coverage in (0, None):
         return {**receipt, "state": "NOT_VERIFIED", "reason": "no_scan_coverage_reported"}
     return {**receipt, "state": "NO_FINDINGS_REPORTED"}

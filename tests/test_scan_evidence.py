@@ -68,9 +68,32 @@ class EvidenceTests(unittest.TestCase):
     def test_known_tools_and_scope(self):
         code, result = self.scan("bandit", {"results": [], "errors": [], "metrics": {"_totals": {"loc": 1}}})
         self.assertEqual((code, result["state"], result["coverage_unit"]), (0, "NO_FINDINGS_REPORTED", "lines_of_code"))
-        report = {"SchemaVersion": 2, "ArtifactType": "filesystem", "Results": [{"Target": "example.py", "Class": "config", "Misconfigurations": [{}]}]}
+        report = {"SchemaVersion": 2, "ArtifactType": "filesystem", "Results": [{"Target": "example.py", "Class": "config", "Misconfigurations": [{"Status": "FAIL"}]}]}
         self.assertEqual(self.scan("trivy-config", report)[1]["finding_count"], 1)
         self.assertEqual(self.scan("gitleaks", [], extra=("--path", "../outside"))[0], 2)
+
+    def test_trivy_counts_only_failed_checks_and_marks_exceptions(self):
+        # Minimized from Trivy 0.77.0 Dockerfile output, with and without pass rows.
+        row = {"Target": "Dockerfile", "Class": "config", "MisconfSummary": {"Successes": 27, "Failures": 0}}
+        report = {"SchemaVersion": 2, "ArtifactType": "filesystem", "Results": [row]}
+        for tool in ("trivy-fs", "trivy-config"):
+            for details in ([], [{"Status": "PASS"}] * 27):
+                row["Misconfigurations"] = details
+                code, result = self.scan(tool, report)
+                self.assertEqual((code, result["finding_count"], result["reported_coverage"]), (0, 0, 1))
+        row["Misconfigurations"] = [{"Status": "EXCEPTION"}]
+        row["MisconfSummary"]["Exceptions"] = 1
+        self.assertEqual(self.scan("trivy-config", report)[1]["reason"], "scanner_reported_exceptions")
+        row["MisconfSummary"]["Failures"] = 1  # Summary still shows a failure when details are filtered.
+        code, result = self.scan("trivy-config", report)
+        self.assertEqual((code, result["finding_count"], result["exception_count"]), (1, 1, 1))
+        row["Misconfigurations"] = [{"Status": "UNKNOWN"}]
+        self.assertEqual(self.scan("trivy-config", report)[0], 2)
+
+    def test_trivy_config_row_without_checks_is_not_verified(self):
+        row = {"Target": "Dockerfile", "Class": "config", "MisconfSummary": {"Successes": 0}}
+        report = {"SchemaVersion": 2, "ArtifactType": "filesystem", "Results": [row]}
+        self.assertEqual(self.scan("trivy-config", report)[1]["reason"], "no_scan_coverage_reported")
 
 
 if __name__ == "__main__":
