@@ -22,7 +22,7 @@ A skill is an instruction layer, not a security boundary. Files, commands and ne
 
 The bundled Codex Stop Hook is deliberately narrow. It reads the hook event from standard input, invokes the local `security_context.py` classifier without a shell, applies a timeout, and evaluates the risk/fingerprint of the current repository state.
 
-It does not download code, execute model-provided shell text or modify project files. If its classifier cannot be executed reliably, it fails open rather than creating an infinite stop loop.
+It does not download code, execute model-provided shell text or modify project files. The classifier disables Git fsmonitor, external diff drivers and text conversion; this does not make an untrusted repository or its Git configuration safe to execute. The fingerprint covers the staged Git objects as well as worktree changes. It is not a signature, a provenance attestation or proof of a security test. If its classifier cannot be executed reliably, it fails open rather than creating an infinite stop loop.
 
 `hooks.json` is normalized by the portable setup to UTF-8 without BOM because current Codex parsing can reject a Windows PowerShell 5.1 UTF-8 BOM at byte zero.
 

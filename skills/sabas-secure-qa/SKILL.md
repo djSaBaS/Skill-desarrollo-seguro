@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE and Hermes Agent. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.5.4"
+  version: "0.6.0"
   category: secure-development
 ---
 
@@ -30,6 +30,9 @@ Read only the references needed for the current task, but always read:
 - `references/security-baseline.md`
 
 Read additionally when applicable:
+
+- [`references/edge-and-release-boundaries.md`](references/edge-and-release-boundaries.md) for CDN/WAF/workers, origin/preview/cache controls (`SEC-EDGE`), or changes to CI trust, dependencies or artifact/release authority (`SEC-BUILD`). Skip unrelated sections.
+- [`references/untrusted-input-and-generated-code.md`](references/untrusted-input-and-generated-code.md) for uploads/file processing (`SEC-FILE`), login/request authority (`SEC-AUTH`), and code generated or substantially edited by AI (`SEC-GEN`). Read only the applicable sections.
 
 - `references/local-skill-routing.md` when other local skills are present.
 - `references/external-skill-routing.md` when external cybersecurity skills are installed.
@@ -71,8 +74,9 @@ the entire prelaunch checklist for an ordinary code change.
 2. Determine whether the user requested implementation, review-only, remediation, preproduction validation or release validation.
 3. Inspect the actual diff/current state rather than relying on a narrative of what was changed.
 4. Preserve functional requirements. A security fix that silently breaks the required behavior is not a valid fix.
-5. If the task is audit-only, do not modify code unless the user subsequently requests remediation.
-6. If the task creates or modifies code, remediation of blocking findings is in scope unless explicitly excluded.
+5. For R3/R4 generated changes, record the intended actor, resource, allowed action, prohibited outcome and observable acceptance cases **before** implementation.
+6. If the task is audit-only, do not modify code unless the user subsequently requests remediation.
+7. If the task creates or modifies code, remediation of blocking findings is in scope unless explicitly excluded.
 
 ## Phase 1 — Build deterministic context
 
@@ -143,8 +147,8 @@ Apply checks in this order when relevant:
 5. Official Codex Security change review when available and justified by the risk/mode.
 6. SCA/dependency audit from lockfiles and manifests.
 7. Manual security review against `references/security-baseline.md`.
-   For applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS controls, follow `references/five-security-controls.md` and record code/config evidence.
-8. Targeted negative/security tests derived from the threat model.
+   For applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS controls, follow `references/five-security-controls.md` and record code/config evidence. For SEC-EDGE and SEC-BUILD, record effective configuration or deployed artifact evidence separately from source review.
+8. Targeted negative/security tests derived from the threat model. For SEC-FILE, SEC-AUTH and SEC-GEN, record behavior at the affected boundary, not just a source-code or lint result.
 9. Dynamic browser/API validation in a controlled environment.
 10. DAST only against explicitly authorized local/staging targets.
 11. Release-only checks such as SBOM/build/CI/supply-chain controls and, when available, broader Codex Security repository/deep scanning for high-risk components.
@@ -239,7 +243,7 @@ After fixes:
 7. Run `scripts/security_context.py --repo <repo>` again after every remediation and immediately before the final response.
 8. Read its current `gate_fingerprint`; if the working tree changes after that run, discard the fingerprint, re-evaluate affected checks and run the context script again.
 
-Return exactly one release verdict and two machine-readable lines so the optional completion hook can prove that the receipt belongs to the current change state:
+Return exactly one release verdict and two machine-readable lines so the optional completion hook can match the receipt to the current change state:
 
 - `SABAS_SECURITY_VERDICT: PASS`: applicable gates verified; no unresolved blocking finding.
 - `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`: no blocking finding, but Medium/Low debt or explicitly documented NOT VERIFIED coverage remains.
@@ -248,4 +252,4 @@ Return exactly one release verdict and two machine-readable lines so the optiona
 
 Do not emit either marker unless the security gate was actually evaluated for the current executable change. Never reuse a fingerprint from an earlier state, earlier turn or earlier diff.
 
-A `PASS` is not a guarantee of absolute security; it means the applicable V0.5.4 controls were executed successfully with the available evidence for the fingerprinted change state.
+A `PASS` is not a guarantee of absolute security; it means the applicable controls were executed successfully with the available evidence for the fingerprinted change state.

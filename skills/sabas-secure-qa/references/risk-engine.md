@@ -54,6 +54,8 @@ Escalate when any of these are touched:
 - inactivity timeout, absolute session lifetime, refresh-token rotation or revocation;
 - deserialization, dynamic includes or template execution;
 - `.github/workflows`, deployment credentials or CI permissions;
+- routing, origin access, reverse proxy, CDN headers/caching or edge deployment configuration, including changes with no executable-code extension;
+- agent instructions, tool grants, hooks or connections capable of influencing execution or exposing data;
 - sensitive personal/business data.
 
 Default mode: `DEEP`.

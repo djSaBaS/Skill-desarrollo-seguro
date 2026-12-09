@@ -1,5 +1,14 @@
 # Changelog
 
+## V0.6.0 — Archivos, login y código generado
+
+- `SEC-FILE`: lista blanca por contenido, regeneración de imágenes, separación de código/configuración y controles de lectura y escritura.
+- `SEC-AUTH`: contrato de entrada, autenticación/autorización en servidor y evidencia de HTTPS y sesiones en el entorno real.
+- `SEC-GEN`: revisión de límites de confianza, dependencias y permisos, con pruebas que no anulan el control que pretenden verificar.
+- `SEC-EDGE` y `SEC-BUILD`: acceso al origen, vistas previas y caché privada; separación entre CI sin privilegios y publicación, con verificación de procedencia cuando corresponda.
+- El clasificador conserva rutas Git Unicode y eleva configuración de perímetro, dependencias, archivos de instrucciones activos y secretos de entorno de Workers; la huella distingue cambios solo en el índice de Git.
+- Las referencias se cargan solo cuando aplican. Sin nuevos escáneres, dependencias ni trabajos de CI.
+
 ## Unreleased — Documentación y diagnóstico de CI
 
 - Efficient Development 0.4.0: revisión de README, docs, changelog, versión, manifiestos y comentarios antes de commits y PRs.

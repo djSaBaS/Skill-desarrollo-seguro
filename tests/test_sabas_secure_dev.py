@@ -129,6 +129,78 @@ def test_observation_and_docs(root: Path) -> None:
     assert (skill / "references/documentation-before-delivery.md").is_file()
 
 
+# Verifica que los controles nuevos sean alcanzables desde la skill y su paquete.
+def test_untrusted_boundary_routing(root: Path) -> None:
+    # Mantiene una sola referencia para evitar que cada puerta duplique el contrato.
+    qa = root / "skills/sabas-secure-qa"
+    guide = "untrusted-input-and-generated-code.md"
+    content = (qa / "references" / guide).read_text(encoding="utf-8")
+    # Comprueba que instrucciones, gates y README anuncien el recurso distribuido.
+    entrypoint = (qa / "SKILL.md").read_text(encoding="utf-8")
+    gates = (qa / "references/security-gates.md").read_text(encoding="utf-8")
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    assert all(guide in document for document in (entrypoint, gates, readme))
+    # Cada control debe estar conectado a su sección propia y a la decisión de revisión.
+    for control in ("SEC-FILE", "SEC-AUTH", "SEC-GEN"):
+        assert f"## {control} " in content and control in entrypoint and control in gates
+    # El instalador y el paquete deben anunciar la misma versión que el gate.
+    package = json.loads((root / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
+    version = package["version"]
+    hermes = (root / "hermes-plugin/sabas-secure-development/plugin.yaml").read_text(encoding="utf-8")
+    assert f'version: "{version}"' in entrypoint and f'version: "{version}"' in hermes
+    assert f"## V{version} " in (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert f"Sabas Secure Development V{version}" in readme
+
+
+# Verifica cobertura del perímetro y que la huella represente también el índice.
+def test_edge_release_and_git_context(root: Path) -> None:
+    # Comprueba que las puertas nuevas pasan a formar parte de la skill instalada.
+    qa = root / "skills/sabas-secure-qa"
+    guide = "edge-and-release-boundaries.md"
+    text = (qa / "references" / guide).read_text(encoding="utf-8")
+    skill = (qa / "SKILL.md").read_text(encoding="utf-8")
+    gates = (qa / "references/security-gates.md").read_text(encoding="utf-8")
+    assert guide in skill and guide in gates
+    for control in ("SEC-EDGE", "SEC-BUILD"):
+        assert f"## {control} " in text and control in skill and control in gates
+
+    # Importa la herramienta portátil sin ejecutar ninguna configuración del fixture.
+    context = load_module("sabas_edge_context_test", qa / "scripts/security_context.py")
+    for path in ("app/wrangler.jsonc", "web/_headers", "private/.htaccess", "nginx.conf"):
+        assert context.classify_risk([path], "")["risk"] == "R3"
+    assert context.classify_risk(["config/.dev.vars.preview"], "")["risk"] == "R4"
+    assert context.classify_risk(["config/.dev.vars.example"], "")["risk"] != "R4"
+    assert context.classify_risk(["requirements.txt"], "")["risk"] == "R2"
+    for path in ("src/AGENTS.md", "skills/example/SKILL.md", "project/.codex/config.toml"):
+        assert context.classify_risk([path], "")["risk"] == "R3"
+    assert context.classify_risk(["notes.md"], "")["risk"] == "R0"
+
+    # Usa solo datos inocuos para verificar el índice y el árbol por separado.
+    with tempfile.TemporaryDirectory(prefix="sabas-encoding-test-") as directory:
+        repo = Path(directory)
+        run(["git", "init"], cwd=repo)
+        run(["git", "config", "user.email", "fixture@example.test"], cwd=repo)
+        run(["git", "config", "user.name", "Sabas fixture"], cwd=repo)
+        path = repo / "configuración del equipo.txt"
+        path.write_text("base", encoding="utf-8")
+        run(["git", "add", "--", path.name], cwd=repo)
+        run(["git", "commit", "-m", "base"], cwd=repo)
+        path.write_text("índice a", encoding="utf-8")
+        run(["git", "add", "--", path.name], cwd=repo)
+        path.write_text("contenido visible", encoding="utf-8")
+        first = context.build_context(repo)
+        assert first["changed_files"] == [path.name]
+        path.write_text("índice b", encoding="utf-8")
+        run(["git", "add", "--", path.name], cwd=repo)
+        path.write_text("contenido visible", encoding="utf-8")
+        second = context.build_context(repo)
+        assert first["gate_fingerprint"] != second["gate_fingerprint"]
+        # La edición Unicode también invalida la huella con idéntico estado Git.
+        path.write_text("contenido distinto", encoding="utf-8")
+        third = context.build_context(repo)
+        assert second["gate_fingerprint"] != third["gate_fingerprint"]
+
+
 # Ejecuta la batería ligera del bundle.
 def main() -> int:
     # Crea el parser de argumentos.
@@ -147,6 +219,8 @@ def main() -> int:
     run([sys.executable, str(validator)])
     test_execution_budgets(root)
     test_observation_and_docs(root)
+    test_untrusted_boundary_routing(root)
+    test_edge_release_and_git_context(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
     # Exige los metadatos imprescindibles.
@@ -206,7 +280,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.5.4" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.0" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()
