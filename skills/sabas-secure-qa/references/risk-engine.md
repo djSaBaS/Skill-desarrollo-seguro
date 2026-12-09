@@ -96,3 +96,17 @@ Use impact questions:
 8. Does the change weaken a defense rather than add functionality?
 
 Two or more strong "yes" answers normally justify at least R3.
+
+## Risk signals are not findings
+
+The deterministic classifier provides a minimum review depth. A scoped
+signal such as `agent_surface` routes to SEC-AGENT; determine actual
+impact from the authorization boundary and observed evidence before
+labeling a finding. Do not copy scanner severity or silently waive an
+applicable gate.
+
+Operational text or code in `prompts/`, `agents/`, `skills/` and
+`connectors/` is reviewed at R3 or above. Ordinary documentation and
+test fixtures do not get that floor merely because of a directory name;
+explicit instruction or tool configuration names still do. This
+convention is not an inventory of everything a runtime actually loads.

@@ -86,7 +86,9 @@ Rules:
 
 - Never invent acceptance on the user's behalf.
 - Critical requires explicit user/responsible-party decision.
-- An expired acceptance is invalid.
+- An expired acceptance is invalid. For tracked release debt, use the
+  Release Compliance history helper if installed; it records expired exceptions
+  and does not allow an exception to waive a blocker.
 - Broad statements like "known issue" are not sufficient.
 - A scanner suppression without a traceable reason is not a valid acceptance.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.8 — Señales operativas de agentes
+
+- Distingue prompts, agentes, skills y conectores operativos de la documentación y los fixtures.
+- Aclara que el clasificador da una profundidad de revisión, no un hallazgo ni evidencia de que se ejecutaron pruebas.
+
 ## V0.6.7 — Alcance verificable del clasificador
 
 - Distingue Git no verificado, ámbito limpio y cambios; permite revisar commits desde una referencia base aprobada.
