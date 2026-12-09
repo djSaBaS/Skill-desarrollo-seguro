@@ -174,6 +174,14 @@ def test_edge_release_and_git_context(root: Path) -> None:
     for path in ("src/AGENTS.md", "skills/example/SKILL.md", "project/.codex/config.toml"):
         assert context.classify_risk([path], "")["risk"] == "R3"
     assert context.classify_risk(["notes.md"], "")["risk"] == "R0"
+    for path in ("prompts/system.md", "src/connectors/weather.py", ".claude/agents/editor.md",
+                 "skills/example/references/rules.md", "src/prompts/template.jinja2"):
+        result = context.classify_risk([path], "")
+        assert result["risk"] == "R3" and any(reason.startswith("agent_surface:") for reason in result["reasons"])
+    for path in ("docs/auth-migration.md", "docs/prompts/system.md", "prompts/README.md",
+                 "tests/fixtures/prompts/sample.md", "docs/my_agents.md"):
+        assert context.classify_risk([path], "")["risk"] == "R0"
+    assert context.classify_risk(["docs/example/.mcp.json"], "")["risk"] == "R3"
     for path in ("CLAUDE.md", "subfolder/GEMINI.md"):
         assert context.classify_risk([path], "")["risk"] == "R3"
     for path in ("requirements-dev.txt", "deps/requirements.test.txt"):
@@ -322,7 +330,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.6.7" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.8" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()

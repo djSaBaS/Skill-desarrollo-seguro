@@ -37,6 +37,11 @@ EDGE_FILES = {
 # Los archivos de instrucciones activos también pueden cambiar decisiones de seguridad.
 AGENT_FILES = {"claude.md", "gemini.md", "agents.md", "agents.override.md", "skill.md", ".hermes.md", ".mcp.json"}
 AGENT_CONFIGS = (".codex/config.toml", ".claude/settings.json", ".claude/settings.local.json")
+# Match complete directory segments, not incidental words in arbitrary paths.
+AGENT_SURFACE_DIRS = {"prompts", "agents", "skills", "connectors"}
+AGENT_REFERENCE_DIRS = {"docs", "documentation", "examples", "fixtures", "tests"}
+AGENT_DOC_NAMES = {"readme", "changelog", "license", "notice", "contributing"}
+AGENT_CONTENT_SUFFIXES = CODE_SUFFIXES | DOC_SUFFIXES | {".prompt", ".toml", ".jsonc", ".xml", ".j2", ".jinja", ".jinja2"}
 # Evita activar fsmonitor, diffs externos o conversores durante el inventario.
 GIT_READ = ["git", "-c", "core.fsmonitor=false", "--no-optional-locks"]
 DIFF_SAFETY = ["--no-ext-diff", "--no-textconv", "--no-renames"]
@@ -207,12 +212,19 @@ def is_dependency_file(path: str) -> bool:
     return name in DEPENDENCY_FILES or bool(re.fullmatch(r"requirements(?:[-_.][a-z0-9_.-]+)?\.txt", name))
 
 
-# Distingue instrucciones activas de documentación sin comportamiento operativo.
-def is_agent_control(path: str) -> bool:
-    normalized = "/" + path.lower().replace("\\", "/")
-    return Path(path).name.lower() in AGENT_FILES or normalized.endswith(
-        tuple("/" + config for config in AGENT_CONFIGS)
-    )
+def agent_surface(path: str) -> str | None:
+    """Identify likely operational agent context without treating all AI docs as policy."""
+    parts = path.lower().replace("\\", "/").split("/")
+    name = parts[-1]
+    normalized = "/" + "/".join(parts)
+    if name in AGENT_FILES or normalized.endswith(tuple("/" + config for config in AGENT_CONFIGS)):
+        return "explicit_agent_control"
+    directories = set(parts[:-1])
+    leaf = Path(name)
+    if (directories & AGENT_SURFACE_DIRS and not directories & AGENT_REFERENCE_DIRS
+            and leaf.stem not in AGENT_DOC_NAMES and leaf.suffix in AGENT_CONTENT_SUFFIXES):
+        return "operational_agent_surface"
+    return None
 
 
 # Clasifica riesgo usando rutas y líneas añadidas sin emitir contenido sensible.
@@ -228,7 +240,7 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
         Path(path).suffix.lower() in DOC_SUFFIXES
         and not is_dependency_file(path)
         and Path(path).name.lower() not in EDGE_FILES
-        and not is_agent_control(path)
+        and not agent_surface(path)
         for path in relevant_files
     )
     # Devuelve R0 de forma temprana cuando todo es documentación.
@@ -264,9 +276,10 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
             score = max(score, 3)
             reasons.append(f"edge/serving configuration changed: {path}")
         # No trate cambios en controles operativos de agentes como simple texto.
-        if is_agent_control(path):
+        agent_reason = agent_surface(path)
+        if agent_reason:
             score = max(score, 3)
-            reasons.append(f"agent instruction/tool configuration changed: {path}")
+            reasons.append(f"agent_surface: {agent_reason} ({path})")
         # Eleva SQL/migraciones a R3 porque pueden afectar controles de datos.
         if Path(path).suffix.lower() == ".sql" or "migration" in path.lower():
             # Marca alto riesgo.
