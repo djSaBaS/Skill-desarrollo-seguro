@@ -18,6 +18,8 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores no terminantes en excepciones.
 $ErrorActionPreference = 'Stop'
+# Comparte la validacion y escritura de hooks entre todas las operaciones.
+. (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
 # Respeta CODEX_HOME personalizado.
 $CodexHome = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { Join-Path $HOME '.codex' } else { $env:CODEX_HOME }
 # Define el árbol estándar de skills de Codex.
@@ -29,7 +31,7 @@ $HermesHome = $null
 # Inicializa el árbol de skills Hermes para calcularlo a partir del home efectivo.
 $HermesSkillsTarget = $null
 # Genera una marca temporal.
-$Timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$Timestamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
 # Define una carpeta neutral de backup.
 $BackupRoot = Join-Path $HOME ".sabas-secure-development\backups\uninstall-$Timestamp"
 # Crea el backup antes de borrar componentes.
@@ -310,104 +312,59 @@ function ConvertTo-SabasHashtable {
     return $InputObject
 }
 
-# Lee un archivo UTF-8 de forma explícita para no depender de la página ANSI de Windows PowerShell 5.1.
-function Read-SabasUtf8Text {
-    # Recibe la ruta que debe decodificarse.
-    param([Parameter(Mandatory = $true)][string]$Path)
-    # Lee los bytes sin aplicar ninguna codificación implícita.
-    $SourceBytes = [System.IO.File]::ReadAllBytes($Path)
-    # Detecta una firma UTF-8 BOM opcional.
-    $HasUtf8Bom = ($SourceBytes.Length -ge 3) -and ($SourceBytes[0] -eq 0xEF) -and ($SourceBytes[1] -eq 0xBB) -and ($SourceBytes[2] -eq 0xBF)
-    # Omite solamente la firma BOM cuando existe.
-    $Utf8Offset = if ($HasUtf8Bom) { 3 } else { 0 }
-    # Calcula los bytes reales de contenido.
-    $Utf8Count = $SourceBytes.Length - $Utf8Offset
-    # Crea un decodificador UTF-8 estricto para detectar corrupción en vez de ocultarla.
-    $Utf8Strict = New-Object System.Text.UTF8Encoding($false, $true)
-    # Decodifica explícitamente y transforma bytes inválidos en un error controlado.
-    try { return $Utf8Strict.GetString($SourceBytes, $Utf8Offset, $Utf8Count) }
-    catch { throw "Unable to decode UTF-8 file safely: $Path" }
-}
-
-# Escribe texto como UTF-8 sin BOM y verifica el resultado.
-function Write-SabasUtf8NoBom {
-    # Recibe ruta y contenido final.
-    param(
-        # Recibe la ruta de destino.
-        [Parameter(Mandatory = $true)][string]$Path,
-        # Recibe el texto ya validado.
-        [Parameter(Mandatory = $true)][string]$Text
-    )
-    # Crea una codificación UTF-8 explícitamente sin BOM.
-    $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-    # Escribe el contenido sin pasar por Set-Content.
-    [System.IO.File]::WriteAllText($Path, $Text, $Utf8NoBom)
-    # Lee los primeros bytes para validar que no se haya introducido BOM.
-    $WrittenBytes = [System.IO.File]::ReadAllBytes($Path)
-    # Detecta exactamente EF BB BF.
-    $HasUtf8Bom = ($WrittenBytes.Length -ge 3) -and ($WrittenBytes[0] -eq 0xEF) -and ($WrittenBytes[1] -eq 0xBB) -and ($WrittenBytes[2] -eq 0xBF)
-    # Falla si la escritura no respetó el formato requerido por Codex.
-    if ($HasUtf8Bom) { throw "UTF-8 BOM detected after writing: $Path" }
-}
-
 # Retira el Stop Hook de Codex conservando hooks ajenos y su texto Unicode.
 function Remove-SabasCodexHook {
     # Define hooks.json.
     $HooksFile = Join-Path $CodexHome 'hooks.json'
-    # Modifica solo si existe.
-    if (Test-Path $HooksFile) {
-        # Lee JSON como UTF-8 explícito para preservar caracteres no ASCII.
-        $RawHooks = Read-SabasUtf8Text -Path $HooksFile
-        # Parsea o crea objeto vacío.
-        $ParsedHooks = if ([string]::IsNullOrWhiteSpace($RawHooks)) { @{} } else { $RawHooks | ConvertFrom-Json }
-        # Normaliza.
-        $HooksConfig = ConvertTo-SabasHashtable -InputObject $ParsedHooks
-        # Rechaza raíz incompatible.
-        if (-not ($HooksConfig -is [System.Collections.IDictionary])) { throw 'Codex hooks.json root is not an object.' }
-        # Inicializa la marca que evita reescribir configuraciones donde no exista nuestro hook.
-        $RemovedHookEntry = $false
-        # Procesa sección hooks cuando existe.
-        if ($HooksConfig.ContainsKey('hooks') -and ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) {
-            # Obtiene eventos.
-            $Events = $HooksConfig['hooks']
-            # Procesa Stop.
-            if ($Events.ContainsKey('Stop')) {
-                # Conserva el número original de entradas.
-                $OriginalEntries = @($Events['Stop'])
-                # Conserva entradas ajenas.
-                $FilteredEntries = @($OriginalEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
-                # Detecta si se retiró realmente una entrada Sabas.
-                $RemovedHookEntry = $FilteredEntries.Count -ne $OriginalEntries.Count
-                # Conserva Stop si quedan entradas.
-                if ($FilteredEntries.Count -gt 0) { $Events['Stop'] = $FilteredEntries }
-                # Elimina la clave si quedó vacía.
-                elseif ($RemovedHookEntry) { $Events.Remove('Stop') }
+    if (-not (Test-Path -LiteralPath $CodexHome -PathType Container)) { return }
+    Invoke-SabasHookConfigLocked -Path $HooksFile -Operation {
+        $Snapshot = Get-SabasHookSnapshot -Path $HooksFile
+        if ($Snapshot.Exists) {
+            $ParsedHooks = $Snapshot.Text | ConvertFrom-Json
+            # Normaliza.
+            $HooksConfig = ConvertTo-SabasHashtable -InputObject $ParsedHooks
+            # Rechaza raíz incompatible.
+            if (-not ($HooksConfig -is [System.Collections.IDictionary])) { throw 'Codex hooks.json root is not an object.' }
+            # Inicializa la marca que evita reescribir configuraciones donde no exista nuestro hook.
+            $RemovedHookEntry = $false
+            # Procesa sección hooks cuando existe.
+            if ($HooksConfig.ContainsKey('hooks') -and ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) {
+                # Obtiene eventos.
+                $Events = $HooksConfig['hooks']
+                # Procesa Stop.
+                if ($Events.ContainsKey('Stop')) {
+                    # Conserva el número original de entradas.
+                    $OriginalEntries = @($Events['Stop'])
+                    # Conserva entradas ajenas.
+                    $FilteredEntries = @($OriginalEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
+                    # Detecta si se retiró realmente una entrada Sabas.
+                    $RemovedHookEntry = $FilteredEntries.Count -ne $OriginalEntries.Count
+                    # Conserva Stop si quedan entradas.
+                    if ($FilteredEntries.Count -gt 0) { $Events['Stop'] = $FilteredEntries }
+                    # Elimina la clave si quedó vacía.
+                    elseif ($RemovedHookEntry) { $Events.Remove('Stop') }
+                }
+            }
+            # Reescribe solo cuando había una entrada Sabas que retirar.
+            if ($RemovedHookEntry) {
+                $ConfigBackup = Join-Path $BackupRoot 'codex-hooks.json.bak'
+                $UpdatedHooksJson = $HooksConfig | ConvertTo-Json -Depth 20
+                Publish-SabasHookJson -Path $HooksFile -Text $UpdatedHooksJson -Snapshot $Snapshot -BackupPath $ConfigBackup
+                # Informa de la retirada segura.
+                Write-Host "Removed Sabas Stop hook entry: $HooksFile"
             }
         }
-        # Reescribe solo cuando había una entrada Sabas que retirar.
-        if ($RemovedHookEntry) {
-            # Conserva backup antes de modificar configuración compartida.
-            Copy-Item -Force -Path $HooksFile -Destination (Join-Path $BackupRoot 'codex-hooks.json.bak')
-            # Serializa el JSON preservado.
-            $UpdatedHooksJson = $HooksConfig | ConvertTo-Json -Depth 20
-            # Escribe en UTF-8 sin BOM para que Codex pueda parsearlo.
-            Write-SabasUtf8NoBom -Path $HooksFile -Text $UpdatedHooksJson
-            # Valida de nuevo como UTF-8/JSON después de escribir.
-            $null = (Read-SabasUtf8Text -Path $HooksFile) | ConvertFrom-Json
-            # Informa de la retirada segura.
-            Write-Host "Removed Sabas Stop hook entry: $HooksFile"
+        # Define el script runtime.
+        $HookScript = Join-Path $CodexHome 'hooks\sabas_secure_stop.py'
+        # Retira el script si existe.
+        if (Test-Path $HookScript) {
+            # Conserva backup.
+            Copy-Item -Force -Path $HookScript -Destination (Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak')
+            # Elimina el script.
+            Remove-Item -Force -Path $HookScript
+            # Informa.
+            Write-Host "Removed Sabas hook script: $HookScript"
         }
-    }
-    # Define el script runtime.
-    $HookScript = Join-Path $CodexHome 'hooks\sabas_secure_stop.py'
-    # Retira el script si existe.
-    if (Test-Path $HookScript) {
-        # Conserva backup.
-        Copy-Item -Force -Path $HookScript -Destination (Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak')
-        # Elimina el script.
-        Remove-Item -Force -Path $HookScript
-        # Informa.
-        Write-Host "Removed Sabas hook script: $HookScript"
     }
 }
 
@@ -452,6 +409,8 @@ function Remove-SabasHermesPlugin {
 
 # Retira Codex cuando está seleccionado directa o conjuntamente.
 if (($Target -eq 'Codex') -or ($Target -eq 'Both') -or ($Target -eq 'All')) {
+    # Valida y retira el hook antes de tocar otros componentes.
+    if ($RemovingSecurity -and $RemoveCompletionHook) { Remove-SabasCodexHook }
     # Elimina todas las skills propias, incluida la capa de eficiencia.
     Remove-SabasOwnedSkills -SkillsTarget $CodexSkillsTarget -PlatformName 'Codex'
     # Retira bloque global solo si se pidió.
@@ -461,8 +420,6 @@ if (($Target -eq 'Codex') -or ($Target -eq 'Both') -or ($Target -eq 'All')) {
         # Procesa override.
         Remove-SabasAgentsBlock -AgentsFile (Join-Path $CodexHome 'AGENTS.override.md')
     }
-    # Retira hook solo si se pidió.
-    if ($RemovingSecurity -and $RemoveCompletionHook) { Remove-SabasCodexHook }
     # Retira torpe únicamente con autorización y marcador.
     if ($RemovingSecurity -and $RemoveBundledUsuarioTorpe) { Remove-SabasBundledTorpe -SkillsTarget $CodexSkillsTarget -PlatformName 'Codex' }
 }

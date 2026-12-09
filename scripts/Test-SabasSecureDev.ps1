@@ -60,6 +60,9 @@ try {
     $VerifiedUpdateTest = Join-Path $ValidationRoot 'tests/Invoke-VerifiedUpdateSmoke.ps1'
     & $VerifiedUpdateTest -BundleRoot $ValidationRoot
     if (-not $?) { throw 'Verified update self-test failed.' }
+    # Verifica el guardado y la recuperacion de configuracion compartida.
+    & (Join-Path $ValidationRoot 'tests/Invoke-HookConfigSmoke.ps1') -BundleRoot $ValidationRoot
+    if (-not $?) { throw 'Hook configuration self-test failed.' }
     # Confirma exito.
     Write-Host 'Sabas Secure Development self-test: PASS'
 }

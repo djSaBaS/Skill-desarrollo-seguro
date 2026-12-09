@@ -23,6 +23,26 @@
   del consumidor. No aceptar firmas de un publicador distinto ni calcular el
   digest esperado sobre el propio archivo no confiable como sustituto.
 
+## Decisión 002: preservar hooks de otras herramientas
+
+Se prepara el JSON completo en el mismo volumen, se contrasta el estado previo,
+se guarda una copia de sus bytes y solo entonces se reemplaza el destino. Un
+bloqueo serializa los comandos Sabas; no obliga a Codex ni a editores externos
+a utilizar ese bloqueo. Cierra otros editores durante la operación. Si se
+detecta un cambio externo o una codificación no admitida, se detiene en vez de
+normalizar datos dañados. La copia exacta de `hooks.json` no supone rollback de
+toda la instalación ni recuperación tras pérdida de energía.
+
+### Recuperación manual
+
+1. Cierra los procesos que puedan tocar los hooks.
+2. Guarda por separado el estado actual y revisa qué fichero respalda cada
+   operación. Restaura únicamente la copia auditada que corresponda a ese
+   directorio y fecha; no reemplaces todo `CODEX_HOME`.
+3. Comprueba que `hooks.json` es un objeto válido UTF-8 sin BOM, revisa los
+   comandos conservados y vuelve a comprobar la confianza del hook en Codex.
+   Si el backup está en otro formato, no lo ejecutes ni conviertas a ciegas.
+
 ## Siguientes lotes
 
 1. **Hooks e instalación.** Mapear rutas administradas y backups; probar con
