@@ -20,6 +20,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # Comparte la validacion y escritura de hooks entre todas las operaciones.
 . (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
+# Comparte la verificacion de archivos antes del borrado.
+. (Join-Path $PSScriptRoot 'SabasSkillFiles.ps1')
 # Respeta CODEX_HOME personalizado.
 $CodexHome = if ([string]::IsNullOrWhiteSpace($env:CODEX_HOME)) { Join-Path $HOME '.codex' } else { $env:CODEX_HOME }
 # Define el árbol estándar de skills de Codex.
@@ -222,10 +224,8 @@ function Remove-SabasOwnedSkills {
         $InstalledSkill = Join-Path $SkillsTarget $SkillName
         # Actúa solo si existe.
         if (Test-Path $InstalledSkill) {
-            # Conserva copia completa.
-            Copy-Item -Recurse -Force -Path $InstalledSkill -Destination (Join-Path $PlatformBackup $SkillName)
-            # Elimina únicamente la skill propia.
-            Remove-Item -Recurse -Force -Path $InstalledSkill
+            # Elimina la skill solo tras verificar el contenido completo del backup.
+            Remove-SabasItemWithVerifiedBackup -Source $InstalledSkill -BackupPath (Join-Path $PlatformBackup $SkillName)
             # Informa de la retirada.
             Write-Host "Removed [$PlatformName]: $SkillName"
         }
@@ -247,10 +247,8 @@ function Remove-SabasBundledTorpe {
     $TorpeMarker = Join-Path $TorpeTarget '.sabas-bundled-support.json'
     # Elimina únicamente cuando existe el marcador.
     if ((Test-Path $TorpeTarget) -and (Test-Path $TorpeMarker)) {
-        # Conserva backup.
-        Copy-Item -Recurse -Force -Path $TorpeTarget -Destination (Join-Path $BackupRoot "usuario-torpe-qa-$PlatformName")
-        # Elimina la copia completa.
-        Remove-Item -Recurse -Force -Path $TorpeTarget
+        # Aplica el mismo control a la copia gestionada de soporte.
+        Remove-SabasItemWithVerifiedBackup -Source $TorpeTarget -BackupPath (Join-Path $BackupRoot "usuario-torpe-qa-$PlatformName")
         # Informa de la retirada.
         Write-Host "Removed bundled usuario-torpe-qa [$PlatformName]"
     }
@@ -358,10 +356,8 @@ function Remove-SabasCodexHook {
         $HookScript = Join-Path $CodexHome 'hooks\sabas_secure_stop.py'
         # Retira el script si existe.
         if (Test-Path $HookScript) {
-            # Conserva backup.
-            Copy-Item -Force -Path $HookScript -Destination (Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak')
-            # Elimina el script.
-            Remove-Item -Force -Path $HookScript
+            # Verifica los bytes del hook runtime antes de retirar el archivo.
+            Remove-SabasItemWithVerifiedBackup -Source $HookScript -BackupPath (Join-Path $BackupRoot 'codex-sabas_secure_stop.py.bak')
             # Informa.
             Write-Host "Removed Sabas hook script: $HookScript"
         }
@@ -396,10 +392,8 @@ function Remove-SabasHermesPlugin {
     }
     # Retira la carpeta cuando existe.
     if (Test-Path $PluginTarget) {
-        # Conserva copia.
-        Copy-Item -Recurse -Force -Path $PluginTarget -Destination (Join-Path $BackupRoot 'hermes-plugin-sabas-secure-development')
-        # Elimina el plugin administrado.
-        Remove-Item -Recurse -Force -Path $PluginTarget
+        # Conserva y verifica el arbol del plugin antes de eliminar sus archivos.
+        Remove-SabasItemWithVerifiedBackup -Source $PluginTarget -BackupPath (Join-Path $BackupRoot 'hermes-plugin-sabas-secure-development')
         # Informa.
         Write-Host "Removed Hermes plugin: $PluginTarget"
     }

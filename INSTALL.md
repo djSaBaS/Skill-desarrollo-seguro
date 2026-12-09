@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.1** con **Sabas Efficient Development V0.4.0** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.2** con **Sabas Efficient Development V0.4.0** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -190,6 +190,14 @@ firmado, usa la [guía de atestaciones](docs/attested-candidate.md):
 ese ZIP es distinto del que descarga el actualizador.
 
 ## 5. Desinstalación segura
+
+Antes de borrar cada skill administrada, plugin Hermes o archivo del hook
+Codex, se cotejan las rutas relativas y el SHA-256 de los archivos con su
+respaldo. Ante una discrepancia se conserva el original. Una copia que no
+llegó a verificarse puede quedar marcada como `.partial-…` y no debe usarse
+para restaurar. No se siguen enlaces dentro del elemento respaldado.
+Cierra otras sesiones que puedan modificar estos archivos: la comprobación
+no bloquea editores externos ni hace transaccional toda la desinstalación.
 
 El desinstalador distribuido cubre Codex, Hermes y Antigravity y elimina las cuatro skills propias del bundle, incluida `sabas-efficient-development`.
 
