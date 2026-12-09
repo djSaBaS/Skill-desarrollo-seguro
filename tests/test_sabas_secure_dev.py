@@ -218,6 +218,8 @@ def main() -> int:
     # Ejecuta la validación de estructura e integridad.
     run([sys.executable, str(validator)])
     test_execution_budgets(root)
+    # Ejecuta el CLI empaquetado con el mismo Python del runner, sin generar caché.
+    run([sys.executable, "-B", str(root / "optional-skills/sabas-model-advisor/tests/test_advisor.py")])
     test_observation_and_docs(root)
     test_untrusted_boundary_routing(root)
     test_edge_release_and_git_context(root)

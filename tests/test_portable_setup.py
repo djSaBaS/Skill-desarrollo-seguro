@@ -87,6 +87,7 @@ required_packaging_files = (
     ".gitignore",
     "hermes-plugin/sabas-secure-development/.sabas-managed-plugin.json",
     "skills/sabas-efficient-development/agents/openai.yaml",
+    "optional-skills/sabas-model-advisor/agents/openai.yaml",
     "skills/sabas-security-bootstrap/assets/.sabas-security.yml",
     "support-skills/usuario-torpe-qa/.sabas-bundled-support.json",
     "templates/.sabas-security.yml",
@@ -185,3 +186,8 @@ for secret_key in ("DB_PASSWORD", "APP_SECRET", "SESSION_SIGNING_KEY", "SERVICE_
 
 # Confirma que existe documentación dedicada a Antigravity.
 assert (root / "ANTIGRAVITY.md").is_file()
+
+# El plugin normal no descubre esta skill; solo el instalador explícito puede copiarla.
+assert not (root / "skills/sabas-model-advisor").exists()
+assert "allow_implicit_invocation: false" in (root / "optional-skills/sabas-model-advisor/agents/openai.yaml").read_text(encoding="utf-8")
+assert "'ModelAdvisor'" in setup and "'ModelAdvisor'" in updater and "'ModelAdvisor'" in uninstaller

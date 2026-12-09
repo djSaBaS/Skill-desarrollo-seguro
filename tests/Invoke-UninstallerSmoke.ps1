@@ -18,7 +18,7 @@ if (($env:OS -ne 'Windows_NT') -or ($env:GITHUB_ACTIONS -ne 'true')) {
 }
 
 # Define las skills propias que el wrapper instala y el desinstalador debe retirar.
-$SkillNames = @('sabas-efficient-development', 'sabas-secure-qa', 'sabas-threat-model', 'sabas-security-bootstrap')
+$SkillNames = @('sabas-efficient-development', 'sabas-secure-qa', 'sabas-threat-model', 'sabas-security-bootstrap', 'sabas-model-advisor')
 # Define una raiz temporal aislada para CODEX_HOME y el hook de prueba.
 $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('sabas-uninstaller-smoke-' + [System.Guid]::NewGuid().ToString('N'))
 # Define un CODEX_HOME temporal para no tocar hooks reales.
@@ -57,7 +57,17 @@ try {
     $env:HERMES_HOME = $FakeHermesHome
     # Crea las carpetas base del fixture.
     New-Item -ItemType Directory -Force -Path $FakeCodexHome, $FakeHermesHome, $CodexSkillsRoot, $AntigravitySkillsRoot | Out-Null
-    # Crea las cuatro skills Sabas en Codex y Antigravity.
+    # Prueba la ruta de entrada real sin escribir hooks ni instalar Seguridad.
+    $Setup = Join-Path $BundleRoot 'scripts\Setup-SabasSecureDev.ps1'
+    $AdvisorPath = Join-Path $CodexSkillsRoot 'sabas-model-advisor\SKILL.md'
+    & $Setup -Target Codex -Components ModelAdvisor
+    if (-not (Test-Path $AdvisorPath)) { throw 'Advisor missing after selective install' }
+    if (Test-Path (Join-Path $CodexSkillsRoot 'sabas-secure-qa')) { throw 'Unexpected Security install' }
+    & $Setup -Action Update -Target Codex -Components ModelAdvisor
+    if (-not (Test-Path $AdvisorPath)) { throw 'Advisor missing after selective update' }
+    & $Uninstaller -Target Codex -Components ModelAdvisor
+    if (Test-Path $AdvisorPath) { throw 'Advisor remained after selective uninstall' }
+    # Crea las skills Sabas en Codex y Antigravity.
     foreach ($Root in @($CodexSkillsRoot, $AntigravitySkillsRoot)) {
         # Recorre las skills propias.
         foreach ($SkillName in $SkillNames) {
@@ -69,7 +79,7 @@ try {
             '# smoke fixture' | Set-Content -Path (Join-Path $SkillPath 'SKILL.md') -Encoding ascii
         }
     }
-    # Crea tambien las cuatro skills en el HERMES_HOME aislado.
+    # Crea tambien las skills en el HERMES_HOME aislado.
     foreach ($SkillName in $SkillNames) {
         # Define el destino Hermes simulado.
         $HermesSkillPath = Join-Path $FakeHermesHome ('skills\' + $SkillName)
@@ -142,7 +152,7 @@ try {
     # Ejecuta la retirada conjunta real contra los homes aislados del fixture.
     & $Uninstaller -Target All -RemoveCompletionHook
 
-    # Verifica que las cuatro skills propias desaparecieron de Codex y Antigravity.
+    # Verifica que las skills propias desaparecieron de Codex y Antigravity.
     foreach ($Root in @($CodexSkillsRoot, $AntigravitySkillsRoot)) {
         # Recorre cada skill esperada.
         foreach ($SkillName in $SkillNames) {
@@ -150,7 +160,7 @@ try {
             if (Test-Path (Join-Path $Root $SkillName)) { throw "Smoke test: skill was not removed: $Root / $SkillName" }
         }
     }
-    # Verifica que las cuatro skills propias desaparecieron tambien de Hermes.
+    # Verifica que las skills propias desaparecieron tambien de Hermes.
     foreach ($SkillName in $SkillNames) {
         # Falla si queda una skill en el home Hermes aislado.
         if (Test-Path (Join-Path $FakeHermesHome ('skills\' + $SkillName))) { throw "Smoke test: Hermes skill was not removed: $SkillName" }

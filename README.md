@@ -11,6 +11,7 @@ La seguridad sigue siendo una condición de finalización del cambio. La capa de
 
 ## Qué incluye
 
+- [`sabas-model-advisor` 0.1.0 experimental](optional-skills/sabas-model-advisor/README.md): compara modelos de forma local y solo bajo solicitud con `-Components ModelAdvisor`; no se instala con el paquete habitual ni cambia el modelo.
 - `sabas-efficient-development`: reduce consumo innecesario, acota prompts amplios y trabaja por lotes verificables.
 - `sabas-release-compliance`: checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
 - `sabas-secure-qa`: orquestador de seguridad R0-R4 con modos FAST/STANDARD/DEEP/RELEASE.

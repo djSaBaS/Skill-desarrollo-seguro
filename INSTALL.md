@@ -461,3 +461,11 @@ Para nuevas instalaciones se recomienda **`Setup-SabasSecureDev.ps1`**, porque a
 ```
 
 Muestra versión, perfil, ruta efectiva y discovery sin leer `.env`, claves o contenido de configuración sensible.
+
+### Asesor de modelos (experimental)
+
+Instalación explícita: `./scripts/Setup-SabasSecureDev.ps1 -Target Codex -Components ModelAdvisor`.
+Si también quieres el bundle estable, selecciona `-Components All,ModelAdvisor`.
+La opción `All` sin ese nombre no instala el asesor. Actualiza con la misma
+selección; la desinstalación completa sí lo retira. Consulta
+[contrato y ejemplos](optional-skills/sabas-model-advisor/README.md).
