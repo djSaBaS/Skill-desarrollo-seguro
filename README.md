@@ -13,7 +13,7 @@ La seguridad sigue siendo una condición de finalización del cambio. La capa de
 
 - [`sabas-model-advisor` 0.1.0 experimental](optional-skills/sabas-model-advisor/README.md): compara modelos de forma local y solo bajo solicitud con `-Components ModelAdvisor`; no se instala con el paquete habitual ni cambia el modelo.
 - `sabas-efficient-development`: reduce consumo innecesario, acota prompts amplios y trabaja por lotes verificables.
-- `sabas-release-compliance` 0.2.0: [evidencia de publicación ligada al artefacto](skills/sabas-release-compliance/references/release-evidence.md) y checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
+- `sabas-release-compliance` 0.2.1: [evidencia de publicación ligada al artefacto](skills/sabas-release-compliance/references/release-evidence.md) y checklist original de 35 verificaciones legales, de privacidad y técnicas para preparar lanzamientos, con evidencia y estado por control.
 - `sabas-secure-qa`: orquestador de seguridad R0-R4 con modos FAST/STANDARD/DEEP/RELEASE.
   Refuerza cinco controles con pruebas negativas: secretos en `.env` privado, gestión en producción, límites IP/cuenta, aislamiento de datos por usuario y expiración real de sesiones. Añade [controles para subidas, login y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md): validación y regeneración de archivos, identidad y permisos verificados por el servidor, y pruebas que comprueban tanto lo permitido como lo denegado. [Perímetro y cadena de publicación](skills/sabas-secure-qa/references/edge-and-release-boundaries.md) añade controles específicos para CDN, vistas previas y CI. Consulta las [fuentes de la revisión](skills/sabas-secure-qa/references/research-notes.md).
 - `sabas-threat-model` 0.5.5: mantiene `SECURITY-THREAT-MODEL.md` con evidencia por amenaza. [SEC-AGENT](skills/sabas-secure-qa/references/untrusted-agent-context.md) añade controles específicos para agentes y conectores.
@@ -91,37 +91,37 @@ El setup reutiliza el instalador V0.5.4 probado para Codex/Hermes y añade la ca
 
 ## Actualización desde GitHub
 
-Para distribución controlada, consulta el [candidato con procedencia atestada](docs/attested-candidate.md).
-Consulta también la [línea base y el método de medición de eficacia](docs/security-effectiveness.md).
+### Recomendada: commit fijo y SHA-256 verificado
 
-Para una instalación verificable, usa `-Commit` con `-ExpectedSha256`.
-El ZIP se coteja antes de extraerlo. Consulta la [arquitectura de seguridad](SECURITY-ARCHITECTURE.md).
-
-No hace falta descargar manualmente otro ZIP para actualizar:
+Desde `scripts`, usa el SHA completo del commit aprobado (40 caracteres) y
+el SHA-256 del ZIP **de código fuente** (64 caracteres), obtenido de un canal
+de confianza independiente de la descarga:
 
 ```powershell
-cd scripts
-
-# Actualizar Codex
-.\Update-SabasSecureDev.ps1 -Target Codex -UpdateGlobalAgents -InstallCompletionHook
-
-# Actualizar Hermes
-.\Update-SabasSecureDev.ps1 -Target Hermes
-
-# Actualizar Antigravity IDE
-.\Update-SabasSecureDev.ps1 -Target Antigravity
-
-# Actualizar todos
-.\Update-SabasSecureDev.ps1 -Target All -UpdateGlobalAgents -InstallCompletionHook
+.\Update-SabasSecureDev.ps1 -Target Codex -Commit $ApprovedCommit -ExpectedSha256 $TrustedSourceZipSha256
 ```
 
-El actualizador descarga la referencia pública indicada (`main` por defecto), extrae el bundle en una carpeta temporal y ejecuta `Setup-SabasSecureDev.ps1 -Action Update`. El propio setup/instalador ejecuta la validación del bundle antes de copiar componentes.
+El actualizador verifica los bytes antes de extraerlos o ejecutar el setup.
+Un tag o un hash calculado desde la misma descarga no sustituyen esa
+comprobación. Consulta la [guía de instalación](INSTALL.md#4-actualización-segura-desde-github).
 
-Puedes fijar otra referencia pública:
+### Community: seguir la rama main
 
 ```powershell
 .\Update-SabasSecureDev.ps1 -Target Codex -Ref main
 ```
+
+`main` sigue siendo el valor por defecto por compatibilidad. Es una rama
+móvil y este modo no verifica la procedencia. El instalador conserva su
+validación interna del bundle.
+
+### Distribución firmada: GitHub Attestations y Sigstore
+
+La [guía del candidato atestado](docs/attested-candidate.md) documenta la
+verificación independiente de procedencia SLSA e inventario CycloneDX
+y enlaza la ejecución pública. Las atestaciones cubren el ZIP generado por
+ese flujo, **no** el ZIP de código fuente de GitHub. No intercambies sus hashes.
+Consulta también la [línea base de eficacia](docs/security-effectiveness.md).
 
 ## Desinstalación
 
@@ -243,11 +243,25 @@ informe + STOP
 
 Si resolver correctamente el problema exige ampliar el alcance, el agente debe justificarlo.
 
+## Amenazas específicas de agentes IA
+
+[SEC-AGENT](skills/sabas-secure-qa/references/untrusted-agent-context.md)
+se aplica al incorporar agentes, conectores, memoria, skills o permisos:
+
+- **Prompt injection:** texto externo se trata como dato, no como una orden.
+- **Tool injection:** valida operación, argumentos y destino fuera del modelo.
+- **Context poisoning:** conserva origen, alcance y vigencia de notas e instrucciones.
+- **Escalada de permisos:** una lectura autorizada no concede escritura ni
+  transferencia; el ejecutor comprueba permisos y alcance.
+- **Cadena de suministro de skills:** revisa permisos, versión y procedencia
+  de skills y hooks antes de activarlos.
+
 ## Flujo de prepublicación
 
 Activa `sabas-release-compliance` antes de distribuir una app web, Android,
 iOS o servicio SaaS. Sus 35 controles se califican como `PASS`, `FAIL`,
-`NOT_VERIFIED` o `NOT_APPLICABLE`, con evidencias y un informe de salida.
+`NOT_VERIFIED` o `NOT_APPLICABLE`, con evidencias, un recuento por estado y
+los bloqueos por separado. Un total alto de controles aprobados no compensa un bloqueo.
 
 El reel de @bybrayan.ai menciona 35 comprobaciones, pero su descripción pública
 no incluye la lista. Por ello, los 35 puntos del repositorio son una

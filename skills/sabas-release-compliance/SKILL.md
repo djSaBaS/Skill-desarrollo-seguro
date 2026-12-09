@@ -13,7 +13,7 @@ compatibility: >-
   Google Antigravity IDE. Legal conclusions require jurisdiction-specific review.
 metadata:
   author: Sabas + OpenAI
-  version: "0.2.0"
+  version: "0.2.1"
   category: release-compliance
 ---
 
@@ -67,6 +67,9 @@ the reel's exact 35 points**.
 Provide a concise release summary, jurisdiction/platform assumptions, table
 `ID | Applicable | State | Evidence | Severity | Owner/next action`,
 top blockers, test commands actually executed, and a dated go/no-go decision.
+Include the quantitative summary defined in
+[preflight-35](references/preflight-35.md#counting-results). Keep release
+blockers separate from totals; never use a numeric score to decide go/no-go.
 Separate **verified facts**, **open questions** and **legal review needed**.
 Do not create a fake legal opinion, consent record, DPIA or store approval.
 
