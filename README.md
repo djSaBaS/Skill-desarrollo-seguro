@@ -188,3 +188,9 @@ Ejecuta estos comandos desde `scripts`.
 - [Revisión antes de entregar](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 - [Evidencia ejecutable](skills/sabas-secure-qa/references/executable-evidence.md)
 - [Historial de cambios](CHANGELOG.md)
+
+## Licencia
+
+El código y la documentación propios se publican bajo [MIT](LICENSE). Los
+componentes externos conservan las licencias y avisos que correspondan;
+consulta [THIRD_PARTY.md](THIRD_PARTY.md).
