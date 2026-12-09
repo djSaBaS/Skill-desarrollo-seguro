@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar — Licencia del repositorio
+
+- Añade MIT para el código y la documentación propios y mantiene las condiciones de terceros.
+
 ## Sin publicar — Inicio rápido y desinstalación
 
 - README reordenado e inventario de componentes actualizado.
