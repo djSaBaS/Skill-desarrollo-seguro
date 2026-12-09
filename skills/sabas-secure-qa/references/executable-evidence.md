@@ -35,8 +35,11 @@ El mismo importador admite `gitleaks`, `semgrep`, `trivy-config` y
 si el alcance del escáner coincide con ese árbol; no declares archivos
 ignorados como parte del commit. Se puede aportar un SHA-256 esperado del
 informe con `--report-sha256` para detectar un informe distinto.
-No uses la opción de Trivy que incluye controles no fallidos en el informe:
-este importador cuenta sus registros exportados, no decide su severidad.
+En Trivy, tanto si incluyes los controles aprobados en el detalle como si
+los dejas solo en el resumen, únicamente los controles fallidos se añaden
+a los hallazgos de configuración. Las excepciones se cuentan aparte;
+si no hay hallazgos y sí excepciones, el resultado queda `NOT_VERIFIED`
+hasta revisarlas. El importador no decide la severidad.
 Un informe vacío de Gitleaks no declara cobertura y queda como
 `NOT_VERIFIED` en el recibo.
 
@@ -63,3 +66,17 @@ observada según la unidad del escáner, no infiere cobertura total.
 
 Las pruebas incluidas usan informes sintéticos para validar el contrato; no
 son resultados de escaneo del proyecto ni añaden trabajos de CI.
+
+## Compatibilidad comprobada (9 de diciembre de 2026)
+
+Pruebas con archivos ficticios y escaneo local, no auditorías de un proyecto:
+
+| Escáner | Versión | Resultado observado |
+| --- | --- | --- |
+| Bandit | 1.9.4 | Archivo Python inocuo: sin hallazgos reportados, con cobertura. |
+| Gitleaks | 8.30.1 | Regla local detecta un marcador ficticio; en otro archivo devuelve `[]`, sin cobertura declarada en el JSON. |
+| Semgrep | 1.189.0 | Regla local detecta una asignación de ejemplo; el recibo registra un hallazgo y un archivo. |
+| Trivy `config` y `fs --scanners misconfig` | 0.77.0 | 27 controles aprobados y cero hallazgos, con detalle completo o filtrado. |
+
+La prueba de Trivy fs cubre configuración, no la base de vulnerabilidades de
+dependencias. No se hicieron pruebas dinámicas ni se añadió un escáner al CI.
