@@ -3,6 +3,7 @@
 ## V0.6.1 — Recuperación y controles para agentes
 
 - Preparación de cada skill en una carpeta temporal; recuperación de la versión previa si falla la sustitución.
+- Flujo manual de candidato atestado con GitHub, inventario de archivos y verificación independiente; no publica releases automáticamente.
 - SEC-AGENT añade controles de autoridad y procedencia para entradas, herramientas, memoria y skills. Threat Model 0.5.5 exige referencias de evidencia por amenaza.
 
 ## Sin publicar — Sabas Release Compliance 0.2.0

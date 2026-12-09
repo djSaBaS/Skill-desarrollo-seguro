@@ -91,6 +91,8 @@ El setup reutiliza el instalador V0.5.4 probado para Codex/Hermes y añade la ca
 
 ## Actualización desde GitHub
 
+Para distribución controlada, consulta el [candidato con procedencia atestada](docs/attested-candidate.md).
+
 Para una instalación verificable, usa `-Commit` con `-ExpectedSha256`.
 El ZIP se coteja antes de extraerlo. Consulta la [arquitectura de seguridad](SECURITY-ARCHITECTURE.md).
 

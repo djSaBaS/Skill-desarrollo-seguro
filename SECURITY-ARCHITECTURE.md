@@ -18,10 +18,7 @@
   El digest debe proceder de un registro aprobado y separado del archivo
   descargado. Un tag puede cambiar de destino; un SHA completo fija el commit,
   pero no autentica los bytes ni al publicador por sí solo.
-- **Publicación firmada: pendiente.** Definir el artefacto exacto, su identidad
-  autorizada, la revisión que lo originó y la verificación de firma por parte
-  del consumidor. No aceptar firmas de un publicador distinto ni calcular el
-  digest esperado sobre el propio archivo no confiable como sustituto.
+- **Candidato con procedencia atestada:** usa el [flujo manual de verificación](docs/attested-candidate.md). No publica un release y distingue la identidad del publicador de la integridad del ZIP.
 
 ## Decisión 002: preservar hooks de otras herramientas
 
