@@ -31,6 +31,7 @@ Read only the references needed for the current task, but always read:
 
 Read additionally when applicable:
 
+- [`references/edge-and-release-boundaries.md`](references/edge-and-release-boundaries.md) for CDN/WAF/workers, origin/preview/cache controls (`SEC-EDGE`), or changes to CI trust, dependencies or artifact/release authority (`SEC-BUILD`). Skip unrelated sections.
 - [`references/untrusted-input-and-generated-code.md`](references/untrusted-input-and-generated-code.md) for uploads/file processing (`SEC-FILE`), login/request authority (`SEC-AUTH`), and code generated or substantially edited by AI (`SEC-GEN`). Read only the applicable sections.
 
 - `references/local-skill-routing.md` when other local skills are present.
@@ -73,8 +74,9 @@ the entire prelaunch checklist for an ordinary code change.
 2. Determine whether the user requested implementation, review-only, remediation, preproduction validation or release validation.
 3. Inspect the actual diff/current state rather than relying on a narrative of what was changed.
 4. Preserve functional requirements. A security fix that silently breaks the required behavior is not a valid fix.
-5. If the task is audit-only, do not modify code unless the user subsequently requests remediation.
-6. If the task creates or modifies code, remediation of blocking findings is in scope unless explicitly excluded.
+5. For R3/R4 generated changes, record the intended actor, resource, allowed action, prohibited outcome and observable acceptance cases **before** implementation.
+6. If the task is audit-only, do not modify code unless the user subsequently requests remediation.
+7. If the task creates or modifies code, remediation of blocking findings is in scope unless explicitly excluded.
 
 ## Phase 1 — Build deterministic context
 
@@ -145,7 +147,7 @@ Apply checks in this order when relevant:
 5. Official Codex Security change review when available and justified by the risk/mode.
 6. SCA/dependency audit from lockfiles and manifests.
 7. Manual security review against `references/security-baseline.md`.
-   For applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS controls, follow `references/five-security-controls.md` and record code/config evidence.
+   For applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS controls, follow `references/five-security-controls.md` and record code/config evidence. For SEC-EDGE and SEC-BUILD, record effective configuration or deployed artifact evidence separately from source review.
 8. Targeted negative/security tests derived from the threat model. For SEC-FILE, SEC-AUTH and SEC-GEN, record behavior at the affected boundary, not just a source-code or lint result.
 9. Dynamic browser/API validation in a controlled environment.
 10. DAST only against explicitly authorized local/staging targets.
