@@ -31,3 +31,21 @@ commit. Si falla la verificación, no extraigas ni ejecutes nada.
 El ZIP atestado es el que genera ese flujo, no un ZIP automático de «Source
 code» en GitHub. El actualizador Community continúa usando el archivo de
 código fuente: no se le debe pasar el SHA-256 de estos bytes diferentes.
+
+## Comprobación independiente de la versión 0.6.1
+
+En la [ejecución del 9 de diciembre de 2026](https://github.com/djSaBaS/Skill-desarrollo-seguro/actions/runs/48313371254),
+GitHub CLI 2.106.1 verificó los predicados SLSA y CycloneDX **sobre el mismo
+ZIP**, con la raíz de confianza oficial de Sigstore/GitHub y exigiendo
+repositorio, flujo firmante, rama `main`, ejecución en GitHub y commit
+`56e706949efcdc0a5d5bbad68dcf1ccc6119f3a8`. También se comprobó que
+el predicado CycloneDX autenticado coincide con el JSON descargado y con
+las huellas de los 109 archivos contenidos en el ZIP. Un ZIP modificado
+y un commit esperado distinto se rechazaron.
+
+El JSON CycloneDX no es el sujeto de una atestación separada. Para cotejarlo,
+pide el resultado en JSON con `--format json` al verificar el ZIP con
+`--predicate-type https://cyclonedx.org/bom` y compara
+`verificationResult.statement.predicate` del resultado exitoso con el
+contenido de `sabas-candidate.cdx.json`. No uses el hash de este último
+para buscar las atestaciones del ZIP.
