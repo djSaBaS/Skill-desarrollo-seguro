@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import uuid
+import zipfile
 
 ROOT = Path(sys.argv[1]).resolve()
 TOOL = ROOT / "skills/sabas-release-compliance/scripts/release_evidence.py"
@@ -46,4 +48,18 @@ with tempfile.TemporaryDirectory() as work:
     result = subprocess.run([sys.executable, "-B", str(TOOL), str(artifact)], input=b"invalid-fixture-secret",
                             capture_output=True, check=False, timeout=10)
     assert result.returncode == 2 and b"invalid-fixture-secret" not in result.stderr
+    # Exercise the exact inventory contract expected by the pinned attestation action.
+    candidate = Path(work) / "candidate.zip"
+    payload = b"benign manifest fixture"
+    with zipfile.ZipFile(candidate, "w") as archive:
+        archive.writestr("sabas-candidate/.codex-plugin/plugin.json", '{"version":"0.0.0"}')
+        archive.writestr("sabas-candidate/MANIFEST.sha256", payload)
+    command = [sys.executable, "-B", str(ROOT / "scripts/Create-CandidateInventory.py"), str(candidate)]
+    first = subprocess.check_output(command, timeout=10)
+    inventory = json.loads(first)
+    assert inventory["bomFormat"] == "CycloneDX" and inventory["specVersion"] == "1.6"
+    assert uuid.UUID(inventory["serialNumber"]).version == 5
+    manifest = next(x for x in inventory["components"] if x["name"] == "MANIFEST.sha256")
+    assert manifest["hashes"][0]["content"] == hashlib.sha256(payload).hexdigest()
+    assert first == subprocess.check_output(command, timeout=10)
 print("RELEASE_EVIDENCE: PASS")

@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import uuid
 import zipfile
 
 
@@ -25,7 +26,14 @@ def inventory(source):
                     sha.update(block)
             items.append({"type": "file", "name": item.filename[len(prefix):],
                           "hashes": [{"alg": "SHA-256", "content": sha.hexdigest()}]})
-    return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+    # The pinned GitHub action requires serialNumber to recognize CycloneDX.
+    # Derive it from the exact artifact so repeat generation produces the same inventory.
+    sha = hashlib.sha256()
+    with Path(source).open("rb") as raw:
+        for block in iter(lambda: raw.read(262144), b""):
+            sha.update(block)
+    serial = uuid.uuid5(uuid.NAMESPACE_URL, "urn:sha256:" + sha.hexdigest())
+    return {"bomFormat": "CycloneDX", "serialNumber": serial.urn, "specVersion": "1.6", "version": 1,
             "metadata": {"component": {"type": "application", "name": "sabas-secure-development",
                                        "version": version}},
             "components": items}
