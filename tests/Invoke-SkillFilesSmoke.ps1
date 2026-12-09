@@ -86,6 +86,38 @@ try {
     if ((Test-Path -LiteralPath $SingleFile) -or [IO.File]::ReadAllText($SingleBackup) -cne 'runtime') {
         throw 'Verified uninstall did not preserve the standalone file.'
     }
+    # Existing unknown trees (even partial or bearing a legacy marker) stay untouched.
+    $SupportSource = Join-Path $Root 'support-source'
+    $Support = Join-Path $Root 'usuario-torpe-qa'
+    $SupportBackup = Join-Path $Root 'support-backup'
+    $SupportMarker = '.sabas-bundled-support.json'
+    New-Item -ItemType Directory -Path $SupportSource, $Support | Out-Null
+    [IO.File]::WriteAllText((Join-Path $SupportSource 'SKILL.md'), 'v1')
+    [IO.File]::WriteAllText((Join-Path $SupportSource 'guide.md'), 'guide')
+    [IO.File]::WriteAllText((Join-Path $Support $SupportMarker),
+        '{"bundle":"sabas-secure-development","support_skill":"usuario-torpe-qa"}')
+    if ((Install-SabasManagedSupport -Source $SupportSource -Destination $Support -BackupPath $SupportBackup) -notlike 'preserved*' -or
+        (Test-Path -LiteralPath (Join-Path $Support 'SKILL.md'))) {
+        throw 'Unknown or incomplete support tree was not preserved.'
+    }
+    Remove-Item -LiteralPath $Support -Recurse -Force
+    if ((Install-SabasManagedSupport -Source $SupportSource -Destination $Support -BackupPath $SupportBackup) -notlike 'installed*' -or
+        (Install-SabasManagedSupport -Source $SupportSource -Destination $Support -BackupPath $SupportBackup) -notlike 'already current*') {
+        throw 'Managed support fresh install or no-op failed.'
+    }
+    [IO.File]::WriteAllText((Join-Path $SupportSource 'SKILL.md'), 'v2')
+    [IO.File]::WriteAllText((Join-Path $Support 'guide.md'), 'private edit')
+    if ((Install-SabasManagedSupport -Source $SupportSource -Destination $Support -BackupPath $SupportBackup) -notlike 'preserved*' -or
+        [IO.File]::ReadAllText((Join-Path $Support 'guide.md')) -cne 'private edit' -or
+        (Test-Path -LiteralPath $SupportBackup)) {
+        throw 'A local support edit was not preserved.'
+    }
+    [IO.File]::WriteAllText((Join-Path $Support 'guide.md'), 'guide')
+    if ((Install-SabasManagedSupport -Source $SupportSource -Destination $Support -BackupPath $SupportBackup) -notlike 'updated*' -or
+        [IO.File]::ReadAllText((Join-Path $Support 'SKILL.md')) -cne 'v2' -or
+        [IO.File]::ReadAllText((Join-Path $SupportBackup 'SKILL.md')) -cne 'v1') {
+        throw 'Pristine managed support update or rollback copy failed.'
+    }
     Write-Host 'SKILL_FILES_SMOKE: PASS'
 } finally {
     if ($null -eq $OldFlag) { Remove-Item Env:SABAS_TEST_SKILL_MOVE -ErrorAction SilentlyContinue }

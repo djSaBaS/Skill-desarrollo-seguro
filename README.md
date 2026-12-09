@@ -5,7 +5,7 @@ ayuda a planificar minutos de CI, interpretar sus fallos y reanudar lotes de
 Codex o Claude sin omitir controles. La [lista de revisión previa](skills/sabas-efficient-development/references/documentation-before-delivery.md)
 mantiene documentación, versiones y comentarios al día antes de cada commit o PR.
 
-**Sabas Secure Development V0.6.2** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
+**Sabas Secure Development V0.6.3** + **Sabas Efficient Development V0.4.0** forman un bundle portable para desarrollo seguro y eficiente con **OpenAI Codex**, **Hermes Agent** y **Google Antigravity IDE**.
 
 La seguridad sigue siendo una condición de finalización del cambio. La capa de eficiencia añade un Scope Compiler que evita convertir peticiones amplias en scans, lecturas y agentes innecesarios.
 
@@ -18,7 +18,7 @@ La seguridad sigue siendo una condición de finalización del cambio. La capa de
   Refuerza cinco controles con pruebas negativas: secretos en `.env` privado, gestión en producción, límites IP/cuenta, aislamiento de datos por usuario y expiración real de sesiones. Añade [controles para subidas, login y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md): validación y regeneración de archivos, identidad y permisos verificados por el servidor, y pruebas que comprueban tanto lo permitido como lo denegado. [Perímetro y cadena de publicación](skills/sabas-secure-qa/references/edge-and-release-boundaries.md) añade controles específicos para CDN, vistas previas y CI. Consulta las [fuentes de la revisión](skills/sabas-secure-qa/references/research-notes.md).
 - `sabas-threat-model` 0.5.5: mantiene `SECURITY-THREAT-MODEL.md` con evidencia por amenaza. [SEC-AGENT](skills/sabas-secure-qa/references/untrusted-agent-context.md) añade controles específicos para agentes y conectores.
 - `sabas-security-bootstrap`: prepara un proyecto para trabajar con seguridad desde el principio.
-- `usuario-torpe-qa`: prueba flujos como un usuario propenso a errores, siempre en entorno autorizado.
+- `usuario-torpe-qa`: prueba flujos como un usuario propenso a errores, siempre en entorno autorizado. Solo se actualizan las [copias gestionadas y sin cambios locales](INSTALL.md#9-usuario-torpe-qa).
 - `security_context.py`: clasificador determinista y generador del fingerprint SHA-256.
 - plugin nativo de Hermes para guardrails adicionales.
 - Stop Hook opcional de Codex ligado al fingerprint del cambio.
@@ -117,10 +117,16 @@ validación interna del bundle.
 
 ### Distribución firmada: GitHub Attestations y Sigstore
 
-La [guía del candidato atestado](docs/attested-candidate.md) documenta la
-verificación independiente de procedencia SLSA e inventario CycloneDX
-y enlaza la ejecución pública. Las atestaciones cubren el ZIP generado por
-ese flujo, **no** el ZIP de código fuente de GitHub. No intercambies sus hashes.
+Desde una copia de confianza del actualizador y con GitHub CLI autenticado:
+
+```powershell
+.\Update-SabasSecureDev.ps1 -Target Codex -SignedCandidatePath $CandidateZip -Commit $ApprovedCommit
+```
+
+El modo firmado exige las dos atestaciones (procedencia SLSA e inventario
+CycloneDX) del ZIP interno `sabas-candidate.zip` para el commit aprobado.
+Si no puede verificarlas, no extrae ni instala nada. El ZIP de código fuente
+de GitHub no es el candidato. Consulta la [guía del candidato atestado](docs/attested-candidate.md).
 Consulta también la [línea base de eficacia](docs/security-effectiveness.md).
 
 ## Desinstalación

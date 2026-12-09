@@ -8,7 +8,27 @@ temporal para revisión; no crea tags, releases ni despliega. El inventario
 no incluye dependencias instaladas fuera del ZIP y no sustituye al análisis
 de licencias o vulnerabilidades.
 
-## Verificar antes de extraer
+## Actualizar directamente desde el candidato
+
+1. Usa una copia **de confianza** del actualizador 0.6.3 o posterior y GitHub
+   CLI con soporte de `gh attestation verify`. Autentícate en GitHub CLI si
+   hace falta (`gh auth login --hostname github.com`); el actualizador no
+   inicia sesión ni instala herramientas por ti.
+2. Descarga el artefacto del flujo y extrae de su envoltorio solo el archivo
+   interior `sabas-candidate.zip`. Obtén por separado el SHA Git completo
+   del commit aprobado; no lo deduzcas del nombre del artefacto.
+3. Ejecuta desde `scripts`:
+
+   ```powershell
+   .\Update-SabasSecureDev.ps1 -Target Codex -SignedCandidatePath $CandidateZip -Commit $ApprovedCommit
+   ```
+
+Ambas atestaciones se comprueban antes de extraer o ejecutar el candidato,
+con repositorio, flujo firmante, rama `main`, commit y runner de GitHub
+fijados. Ante cualquier fallo, se detiene sin recurrir a Community. Este
+modo no instala directamente el JSON del inventario ni requiere su digest.
+
+## Verificar manualmente antes de extraer
 
 Descarga el ZIP del candidato ya seleccionado y toma el SHA Git completo
 de la revisión aprobada por un canal de confianza. Verifica los bytes con

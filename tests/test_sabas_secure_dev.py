@@ -284,7 +284,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.6.2" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.3" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()

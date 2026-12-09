@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.3 — Actualización de copias gestionadas y candidato firmado
+
+- El actualizador verifica procedencia SLSA e inventario CycloneDX del ZIP atestado antes de extraerlo, sin retroceder a Community.
+- `usuario-torpe-qa` se actualiza solo cuando la copia administrada coincide con su huella; se preservan copias externas, antiguas sin registro y modificaciones locales.
+
 ## V0.6.2 — Respaldo verificado al desinstalar
 
 - Comprueba rutas, directorios y SHA-256 antes de retirar skills administradas, el plugin Hermes y el archivo del hook Codex.
