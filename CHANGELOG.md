@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.4 — Evidencia ejecutable de seguridad
+
+- Normaliza informes JSON de escáneres estáticos con huella de informe, alcance y commit; no convierte la falta de evidencia ni la ausencia de hallazgos en un PASS.
+- SEC-AGENT añade casos reproducibles y sin efectos externos para comprobar denegaciones y operaciones legítimas.
+
 ## V0.6.3 — Actualización de copias gestionadas y candidato firmado
 
 - El actualizador verifica procedencia SLSA e inventario CycloneDX del ZIP atestado antes de extraerlo, sin retroceder a Community.

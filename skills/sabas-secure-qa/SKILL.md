@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE and Hermes Agent. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.3"
+  version: "0.6.4"
   category: secure-development
 ---
 
@@ -42,6 +42,12 @@ Read additionally when applicable:
 - `references/usuario-torpe-integration.md` for UI/dynamic testing.
 - `references/threat-model-integration.md` for R3/R4 changes or when `SECURITY-THREAT-MODEL.md` exists.
 - `references/finding-and-report-format.md` whenever producing an audit/release result.
+
+For applicable local static scan evidence or release evidence, use
+[executable evidence](references/executable-evidence.md). Select checks by
+risk and scope; a report with no findings is not a security verdict.
+For SEC-AGENT, run the bundled synthetic authorization contract where
+applicable, and record separately any observations from the real integration.
 
 ## Explicit verification of the five sensitive controls
 

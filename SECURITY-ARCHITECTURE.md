@@ -22,6 +22,11 @@
 
 ## Decisión 002: preservar hooks de otras herramientas
 
+La codificación de los scripts `.ps1` y la de los archivos que generan son
+contratos distintos: se permite UTF-8 con BOM en scripts con caracteres no
+ASCII para compatibilidad con Windows PowerShell 5.1. `hooks.json` se
+escribe siempre en UTF-8 **sin BOM**. No normalices ambos por igual.
+
 Se prepara el JSON completo en el mismo volumen, se contrasta el estado previo,
 se guarda una copia de sus bytes y solo entonces se reemplaza el destino. Un
 bloqueo serializa los comandos Sabas; no obliga a Codex ni a editores externos

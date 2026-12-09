@@ -179,7 +179,7 @@ $StagedNames = if ([int]$StagedResult.ExitCode -eq 0) { @($StagedResult.Lines) }
 # Crea el commit inicial únicamente cuando existe contenido preparado.
 if (-not [string]::IsNullOrWhiteSpace(($StagedNames -join "`n"))) {
     # Crea el commit inicial del producto.
-    $GitCommitResult = Invoke-SabasPublishNativeCapture -Command 'git' -Arguments @('-C', $RepositoryRoot, 'commit', '-m', 'Sabas Secure Development V0.6.3')
+    $GitCommitResult = Invoke-SabasPublishNativeCapture -Command 'git' -Arguments @('-C', $RepositoryRoot, 'commit', '-m', 'Sabas Secure Development V0.6.4')
     # Detiene si el commit falla.
     if ([int]$GitCommitResult.ExitCode -ne 0) { throw ('Unable to create the initial commit. ' + $GitCommitResult.Text) }
 }

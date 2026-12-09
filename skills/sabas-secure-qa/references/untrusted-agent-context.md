@@ -29,3 +29,11 @@ frontera, control, observación y resultado de la comprobación. Verifica tambi�
 que el flujo legítimo sigue funcionando. Cuando no exista ejecutor, fixture
 o log verificable, marca `NOT_VERIFIED` en vez de atribuir un resultado al
 modelo por intuición.
+
+## Casos ejecutables incluidos
+
+Ejecuta el [contrato simulado SEC-AGENT](agent-contract-fixtures.md) para
+repetir cinco comprobaciones locales sin modelo, red ni herramientas reales.
+Extiende las mismas propiedades al ejecutor de tu aplicación cuando esté
+disponible. No sustituyas la evidencia del ejecutor real por el resultado
+del simulador.
