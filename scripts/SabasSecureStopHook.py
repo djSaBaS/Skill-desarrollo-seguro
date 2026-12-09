@@ -183,6 +183,11 @@ def main() -> int:
         print("{}")
         # Devuelve éxito.
         return 0
+    # An empty diff is outside the completion gate; it is not an R0 verdict.
+    scope = context.get("change_scope")
+    if isinstance(scope, dict) and scope.get("status") == "NO_CHANGES":
+        print("{}")
+        return 0
     # Extrae el nivel de riesgo de la evidencia disponible.
     risk = extract_risk(context)
     # Permite cerrar cambios sin superficie ejecutable relevante o por debajo de R2.

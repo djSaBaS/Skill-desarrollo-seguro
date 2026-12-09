@@ -83,7 +83,7 @@ if args == ["plugins", "enable", "security-guidance"]:
     raise SystemExit(2)
 if args == ["plugins", "list", "--plain", "--no-bundled"]:
     if (plugin / "plugin.yaml").is_file():
-        print("sabas-secure-development enabled 0.6.8 user")
+        print("sabas-secure-development enabled 0.6.9 user")
     raise SystemExit(0)
 if args == ["plugins", "list"]:
     if os.environ.get("HERMES_PLUGINS_DEBUG") == "1":
@@ -91,7 +91,7 @@ if args == ["plugins", "list"]:
         print(f"[plugins] scanning: {discovery_home / 'plugins'}", file=sys.stderr)
     print(f"scan user plugins: {discovery_home / 'plugins'}")
     if (plugin / "plugin.yaml").is_file():
-        print("sabas-secure-devel… enabled 0.6.8 Security guardrails user")
+        print("sabas-secure-devel… enabled 0.6.9 Security guardrails user")
     raise SystemExit(0)
 if len(args) >= 4 and args[:2] == ["config", "set"]:
     print("configured")

@@ -423,11 +423,24 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
         requested_base = resolve_commit(repo_root, base) if base is not None else None
         reviewed_base = (requested_base or head).decode("ascii") or None
         changed_files, added_diff = collect_changes(repo_root, requested_base or head)
-        risk = classify_risk(changed_files, added_diff)
-        status = "CHANGES" if changed_files else "NO_CHANGES"
-        if not changed_files:
-            risk["reasons"] = ["no changes in the requested scope; committed code was not audited"]
-        gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
+        # Classify only when this scope contains observable changes.
+        if changed_files:
+            # Distinguish an inspected diff from a frozen tree with no diff.
+            status = "CHANGES"
+            # Route the observed diff through the existing risk rules.
+            risk = classify_risk(changed_files, added_diff)
+            # Issue a fingerprint only for an observable change in this scope.
+            gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
+        else:
+            # A clean tree confirms absence of a diff, not safety of committed code.
+            status = "NO_CHANGES"
+            # A caller auditing history must supply an approved, meaningful base.
+            risk = {
+                "score": None,  # There is no rated change, not even R0.
+                "risk": None,  # Keep the no-scope case distinct from low-risk docs.
+                "mode": None,  # Do not force a deep scan every time a repo is clean.
+                "reasons": ["no diff in this scope; use an approved --base to review committed changes"],
+            }
     except (GitEvidenceError, OSError):
         # R3 is a routing floor, not a finding; no usable receipt is emitted.
         risk = {"score": 3, "risk": "R3", "mode": "DEEP",
