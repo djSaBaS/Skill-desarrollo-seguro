@@ -1,0 +1,52 @@
+name: Attest Sabas release candidate
+
+# Explicit dispatch only; this workflow neither publishes a release nor accepts PR artifacts.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  attest:
+    if: github.repository == 'djSaBaS/Skill-desarrollo-seguro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout the selected main revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Validate the source and build the exact candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          sha256sum --quiet -c MANIFEST.sha256
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test_sabas_secure_dev.py --bundle .
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test_portable_setup.py .
+          output="$RUNNER_TEMP/sabas-candidate"
+          mkdir -p "$output"
+          git archive --format=zip --prefix=sabas-candidate/ --output="$output/sabas-candidate.zip" "$GITHUB_SHA"
+          python3 scripts/Create-CandidateInventory.py "$output/sabas-candidate.zip" > "$output/sabas-candidate.cdx.json"
+          (cd "$output" && sha256sum sabas-candidate.zip sabas-candidate.cdx.json > SHA256SUMS)
+      - name: Attest the archived bytes
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/sabas-candidate/sabas-candidate.zip
+      - name: Attest the archive inventory
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: ${{ runner.temp }}/sabas-candidate/sabas-candidate.zip
+          sbom-path: ${{ runner.temp }}/sabas-candidate/sabas-candidate.cdx.json
+      - name: Upload the candidate for independent review
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: sabas-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/sabas-candidate/
+          if-no-files-found: error
+          retention-days: 14
