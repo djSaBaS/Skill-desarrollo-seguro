@@ -10,8 +10,8 @@ La forma recomendada de trabajar es mediante `Setup-SabasSecureDev.ps1`. El inst
 
 ## Requisitos
 
-- Windows PowerShell 5.1 o PowerShell 7+ para los scripts incluidos.
-- Python 3.
+- Windows PowerShell 5.1 o PowerShell 7. El CI cubre Windows y Linux; macOS no está verificado.
+- Python 3 (CI: 3.12).
 - Git si vas a instalar skills defensivas externas.
 - Codex si eliges Codex.
 - Hermes Agent si eliges Hermes.
@@ -214,7 +214,20 @@ para restaurar. No se siguen enlaces dentro del elemento respaldado.
 Cierra otras sesiones que puedan modificar estos archivos: la comprobación
 no bloquea editores externos ni hace transaccional toda la desinstalación.
 
-El desinstalador distribuido cubre Codex, Hermes y Antigravity y elimina las cuatro skills propias del bundle, incluida `sabas-efficient-development`.
+El desinstalador cubre Codex, Hermes y Antigravity. Con `-Components All`
+(valor por defecto) retira las cinco skills base:
+`sabas-secure-qa`, `sabas-threat-model`, `sabas-security-bootstrap`,
+`sabas-efficient-development` y `sabas-release-compliance`. También retira
+`sabas-model-advisor` y `sabas-ai-threat-model` si están instaladas.
+Para retirar solo Release Compliance, elige `-Components Release`.
+`usuario-torpe-qa` requiere su marcador y una opción explícita; las skills
+externas se conservan.
+
+| Destino | Raíz donde se busca `sabas-release-compliance` |
+| --- | --- |
+| Codex | `~/.agents/skills/` |
+| Hermes | `<HERMES_HOME efectivo>/skills/` |
+| Antigravity IDE | `~/.gemini/config/skills/` |
 
 ### Codex
 

@@ -18,7 +18,7 @@ if (($env:OS -ne 'Windows_NT') -or ($env:GITHUB_ACTIONS -ne 'true')) {
 }
 
 # Define las skills propias que el wrapper instala y el desinstalador debe retirar.
-$SkillNames = @('sabas-efficient-development', 'sabas-secure-qa', 'sabas-threat-model', 'sabas-security-bootstrap', 'sabas-model-advisor')
+$SkillNames = @('sabas-efficient-development', 'sabas-secure-qa', 'sabas-threat-model', 'sabas-security-bootstrap', 'sabas-release-compliance', 'sabas-model-advisor', 'sabas-ai-threat-model')
 # Define una raiz temporal aislada para CODEX_HOME y el hook de prueba.
 $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('sabas-uninstaller-smoke-' + [System.Guid]::NewGuid().ToString('N'))
 # Define un CODEX_HOME temporal para no tocar hooks reales.
