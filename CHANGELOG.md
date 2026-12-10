@@ -6,6 +6,7 @@
 - Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.
 - Documenta el resultado del contrato simulado y los pasos para verificar macOS y Claude Code.
 - Registra la prueba de eventos nativos de Codex con un proveedor local de respuestas fijas y la retirada del hook.
+- Documenta decisiones del autorizador en un ensayo local con modelo y los límites de la comparación.
 
 ## V0.6.12 — Evidencia y controles para código generado
 
