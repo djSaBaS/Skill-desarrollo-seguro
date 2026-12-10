@@ -140,6 +140,8 @@ try {
                 # Envuelve el hook ajeno con la misma estructura.
                 [ordered]@{ hooks = @($ForeignHook) }
             )
+            # Use a shared group to check that removing Sabas keeps the foreign handler.
+            UserPromptSubmit = @([ordered]@{ hooks = @($ForeignHook, $SabasHook) })
         }
     }
     # Serializa el fixture con profundidad suficiente.
@@ -190,6 +192,13 @@ try {
     $RemainingJson = $ResultJson | ConvertTo-Json -Depth 20
     # Exige que el hook ajeno siga presente.
     if ($RemainingJson -notmatch 'foreign_hook\.py') { throw 'Smoke test: foreign hook was removed unexpectedly.' }
+
+    foreach ($EventName in @('Stop', 'UserPromptSubmit')) {
+        $Groups = $ResultJson.hooks.$EventName
+        if ($Groups -isnot [array] -or $Groups.Count -ne 1 -or $Groups[0].hooks -isnot [array] -or $Groups[0].hooks.Count -ne 1) {
+            throw "Smoke test: foreign singleton arrays changed for $EventName."
+        }
+    }
 
     # Emite un marcador inequívoco de exito para CI.
     Write-Host 'UNINSTALLER_SMOKE: PASS'

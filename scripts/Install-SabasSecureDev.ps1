@@ -328,7 +328,7 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Muestra el encabezado del selector interactivo.
     Write-Host ''
     # Explica las opciones disponibles.
-    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.9:'
+    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.10:'
     # Muestra la opción Codex.
     Write-Host '  1) Codex'
     # Muestra la opción Hermes.
@@ -362,7 +362,7 @@ $ValidationPython = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } e
 # Detiene si Python 3 no está disponible.
 if ([string]::IsNullOrWhiteSpace($ValidationPython)) {
     # Explica el requisito exacto.
-    throw 'Python 3 is required to install Sabas Secure Development V0.6.9 safely.'
+    throw 'Python 3 is required to install Sabas Secure Development V0.6.10 safely.'
 }
 # Define el validador determinista incluido en la skill principal.
 $BundleValidator = Join-Path $SkillsSource 'sabas-secure-qa\scripts\validate_bundle.py'
@@ -489,7 +489,7 @@ function ConvertTo-SabasHashtable {
             $Items += ,(ConvertTo-SabasHashtable -InputObject $Item)
         }
         # Devuelve el array normalizado.
-        return $Items
+        return ,$Items  # Preserve singleton JSON arrays through the PowerShell pipeline.
     }
     # Conserva escalares y diccionarios ya compatibles.
     return $InputObject
@@ -525,10 +525,6 @@ function Install-SabasCodexCompletionHook {
         if (-not ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) { throw 'Codex hooks.json hooks property must be a JSON object.' }
         # Obtiene el mapa de eventos.
         $Events = $HooksConfig['hooks']
-        # Conserva entradas Stop existentes.
-        $StopEntries = if ($Events.ContainsKey('Stop')) { @($Events['Stop']) } else { @() }
-        # Elimina únicamente una versión Sabas anterior para mantener idempotencia.
-        $FilteredEntries = @($StopEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
         # Construye el comando Windows con ruta entre comillas.
         $WindowsHookCommand = $WindowsPython + ' "' + $HookTarget + '"'
         # Define la entrada Sabas de Stop.
@@ -550,8 +546,12 @@ function Install-SabasCodexCompletionHook {
                 }
             )
         }
-        # Sustituye únicamente la entrada Sabas conservando las demás.
-        $Events['Stop'] = @($FilteredEntries + $SabasEntry)
+        # Both events share the same reviewed runtime and preserve foreign handlers.
+        foreach ($EventName in @('UserPromptSubmit', 'Stop')) {
+            $Existing = if ($Events.ContainsKey($EventName)) { @($Events[$EventName]) } else { @() }
+            $Filtered = Remove-SabasManagedHookEntries -Groups $Existing
+            $Events[$EventName] = @($Filtered.Groups) + @($SabasEntry)
+        }
         # Serializa el JSON completo.
         $HooksJson = $HooksConfig | ConvertTo-Json -Depth 20
         # Conserva una copia propia y vuelve a ella si falla publicar el JSON.
@@ -571,7 +571,7 @@ function Install-SabasCodexCompletionHook {
     # Informa de la instalación.
     Write-Host "Installed Codex completion hook: $HooksFile"
     # Recuerda la revisión de confianza requerida por Codex.
-    Write-Warning 'Codex requires non-managed hooks to be reviewed/trusted. Open /hooks and review the Sabas Secure Stop hook before trusting it.'
+    Write-Warning 'Codex requires non-managed hooks to be reviewed/trusted. Open /hooks and review both Sabas Secure lifecycle hooks before trusting it.'
 }
 
 # Instala y activa el plugin nativo de Hermes con degradación controlada ante diferencias de versión.
@@ -621,7 +621,7 @@ function Install-SabasHermesPlugin {
         Copy-Item -Recurse -Force -Path $HermesPluginSource -Destination $FallbackPluginTarget
         # Registra un diagnóstico mínimo.
         @(
-            'Sabas Secure Development V0.6.9 - Hermes plugin diagnostic',
+            'Sabas Secure Development V0.6.10 - Hermes plugin diagnostic',
             'Hermes integration status: DEGRADED',
             'Reason: Hermes CLI not found in PATH.',
             "Resolved HERMES_HOME: $HermesHome",
@@ -681,7 +681,7 @@ function Install-SabasHermesPlugin {
     # Inicializa el informe detallado de intentos.
     $DiagnosticLines = New-Object System.Collections.Generic.List[string]
     # Registra cabecera y versión sin leer secretos.
-    $DiagnosticLines.Add('Sabas Secure Development V0.6.9 - Hermes plugin diagnostic')
+    $DiagnosticLines.Add('Sabas Secure Development V0.6.10 - Hermes plugin diagnostic')
     # Registra versión detectada.
     $DiagnosticLines.Add("Hermes version: $HermesVersionText")
     # Registra home inicial.
@@ -1048,6 +1048,6 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'Both')) {
 # Informa del estado de skills externas cuando fueron solicitadas.
 if ($InstallExternalSkills) { Write-Host "External defensive skills: $script:ExternalSkillsStatus" }
 # Confirma la finalización del instalador principal aunque una integración opcional haya quedado degradada.
-Write-Host "Sabas Secure Development V0.6.9 installation complete for target: $Target"
+Write-Host "Sabas Secure Development V0.6.10 installation complete for target: $Target"
 # Recomienda recargar los agentes para refrescar discovery.
 Write-Host 'Restart/reload Codex and/or Hermes so every skill and plugin is rediscovered.'

@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.6.10 — Base del turno en el recordatorio de Codex
+
+- La instalación optativa registra `UserPromptSubmit` y `Stop`. Si HEAD cambia, la revisión de cierre usa la base de ese turno.
+- Avisa si falta el clasificador, la base para un diff vacío o el recibo tras el recordatorio; permite comunicar BLOCKED sin huella solo en NOT_VERIFIED.
+- La huella liga el ámbito al recibo textual. No prueba la ejecución de controles ni convierte el hook en barrera.
+
 ## V0.6.9 — Árbol limpio sin riesgo asignado
 
 - Un ámbito sin diff no emite R0 ni una huella; usa una base Git aprobada para revisar cambios ya commiteados.
