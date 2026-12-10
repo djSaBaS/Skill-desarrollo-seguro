@@ -1,0 +1,87 @@
+name: Verify released 0.6.13 on macOS
+
+# This exact branch is disposable and never merged into main.
+on:
+  push:
+    branches:
+      - test/macos-0613
+
+# Read only the released files and their attestations.
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  macos:
+    # Restrict execution to the public source repository and authorized branch.
+    if: github.repository == 'djSaBaS/Skill-desarrollo-seguro' && github.ref == 'refs/heads/test/macos-0613'
+    # Use a standard free ARM64 macOS runner for this public repository.
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - name: Checkout the test harness
+        # Reuse the pinned action from the release CI.
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          # The test never writes to the remote.
+          persist-credentials: false
+      - name: Configure Python
+        # Reuse the pinned Python setup action from the release CI.
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify the released ZIP, Codex CLI and baseline
+        shell: bash
+        env:
+          # Read-only, repository-scoped token for attestation verification.
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Treat missing packages, digest discrepancies and tool failures as blockers.
+          set -euo pipefail
+          # Report the actual platform and interpreter for the evidence record.
+          sw_vers
+          uname -m
+          pwsh --version
+          python --version
+          # Keep each fixture under the ephemeral runner's designated directory.
+          root="$RUNNER_TEMP/sabas-compat"
+          mkdir -p "$root"
+          # Fetch the exact source already reviewed for the earlier installed version.
+          git fetch --depth=1 origin 11908205cf856fa83ef44bbe439f7b74ec11c50a
+          git worktree add --detach "$root/source-0612" 11908205cf856fa83ef44bbe439f7b74ec11c50a
+          # Verify the exact ZIP distributed in the stable release.
+          curl --fail --silent --show-error --location --retry 2 -o "$root/sabas-candidate.zip" https://github.com/djSaBaS/Skill-desarrollo-seguro/releases/download/v0.6.13/sabas-candidate.zip
+          (
+            # Compare the public release digest before extraction or execution.
+            cd "$root"
+            printf '%s  %s\n' 135e71b5bba4ca94dce9f462b2ee0968ababa4da50153297874b7be3827c7c75 sabas-candidate.zip | shasum -a 256 -c -
+          )
+          # Verify both predicates against the fixed repo, workflow and commit.
+          for predicate in https://slsa.dev/provenance/v1 https://cyclonedx.org/bom; do
+            gh attestation verify "$root/sabas-candidate.zip" \
+              --repo djSaBaS/Skill-desarrollo-seguro \
+              --signer-workflow djSaBaS/Skill-desarrollo-seguro/.github/workflows/attest-candidate.yml \
+              --source-ref refs/heads/main --source-digest 6cba611a1bcabb5e0707b41c4022dd117fa73874 \
+              --deny-self-hosted-runners --predicate-type "$predicate"
+          done
+          # Extract only after checking the exact published bytes and attested identity.
+          unzip -q "$root/sabas-candidate.zip" -d "$root"
+          # Use the release's own manifest verifier.
+          python -B "$root/sabas-candidate/skills/sabas-secure-qa/scripts/validate_bundle.py"
+          # Pin the official macOS arm64 Codex asset by version and published digest.
+          curl --fail --silent --show-error --location --retry 2 -o "$root/codex.tar.gz" https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-aarch64-apple-darwin.tar.gz
+          (
+            # Check the downloaded archive against OpenAI's release digest.
+            cd "$root"
+            printf '%s  %s\n' 256570f8e2078e860bf28b03edd0f4494f30423a7ac87dfd6c4ea1263b263c3d codex.tar.gz | shasum -a 256 -c -
+          )
+          # Unpack only the verified client into the runner's scratch directory.
+          mkdir -p "$root/codex-cli"
+          tar -xzf "$root/codex.tar.gz" -C "$root/codex-cli"
+          # Locate the expected packaged native executable.
+          codex="$(find "$root/codex-cli" -type f -name codex-aarch64-apple-darwin -print -quit)"
+          test -x "$codex"
+          # Record the exact native version.
+          "$codex" --version
+          # Exercise the package end to end using the verified bundle and native binary.
+          python -B tests/probe_release_macos.py "$root" "$codex"

@@ -2,6 +2,9 @@ name: Validate Sabas Secure Development
 
 on:
   push:
+    # This one-off branch uses the already-reviewed release and one macOS job.
+    branches-ignore:
+      - test/macos-0613
   pull_request:
 
 permissions:
