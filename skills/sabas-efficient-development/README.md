@@ -10,6 +10,11 @@ Ejemplo:
 
 El objetivo no es hacer que el modelo "piense menos", sino evitar consumo inútil: exploraciones completas, relecturas, scans duplicados, suites globales prematuras, subagentes innecesarios, procesos en segundo plano y refactors fuera de alcance.
 
+## Novedades en 0.4.1
+
+- Agrupa por causa raíz verificada o por el mismo flujo con pruebas compartidas.
+- Reporta los hallazgos R3/R4 fuera de alcance sin meterlos en el lote.
+
 ## Novedades en 0.4.0
 
 - [Antes de cada commit o PR](references/documentation-before-delivery.md):

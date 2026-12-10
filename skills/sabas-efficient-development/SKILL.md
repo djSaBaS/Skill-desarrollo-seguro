@@ -12,7 +12,7 @@ compatibility: >-
   IDE/CLI, Hermes Agent and ChatGPT Skills.
 metadata:
   author: Sabas + OpenAI
-  version: "0.4.0"
+  version: "0.4.1"
   category: efficient-development
 ---
 
@@ -47,10 +47,17 @@ unless explicitly requested.
 
 Default open-remediation budget:
 
-- one root cause or at most three closely related findings;
+- one verified root cause, or at most three findings in the same affected
+  flow with shared acceptance tests; a shared directory, scanner or file type
+  alone does not make findings related;
 - at most five production files unless correctness genuinely requires more;
 - only directly related tests/checks;
 - stop after that batch and report the next recommended batch.
+
+If an R3/R4 finding is outside the authorized scope, record it separately
+with its evidence and recommended next step. Do not mix it into the current
+batch or declare the broader area verified. If it blocks safe delivery,
+stop delivery and report the blocker.
 
 Tests, fixtures and concise proof/documentation do not count as production files.
 

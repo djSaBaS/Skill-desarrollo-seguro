@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.6.12 — Evidencia y controles para código generado
+
+- Define el registro mínimo por control, cómo degradar a NOT_VERIFIED y cuándo invalidar evidencia.
+- SEC-GEN concreta la revisión de dependencias, fronteras y salidas sensibles.
+- Eficiencia 0.4.1: exige causa o flujo de verificación compartidos y separa los R3/R4 fuera de alcance.
+- Amplía el contrato simulado de agentes sin añadir jobs ni afirmar cobertura de un modelo real.
+
 ## V0.6.11 — Guía de enrutamiento e instalación
 
 - Añade criterios de activación, perfiles aplicables y ejemplos de R0–R4.

@@ -56,16 +56,16 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.6.11 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.6.12 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
-| `sabas-efficient-development` | 0.4.0 | Acota el alcance y trabaja por lotes verificables |
+| `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
 | `sabas-release-compliance` | 0.3.0 | 35 controles legales, de privacidad y técnicos |
 | `usuario-torpe-qa` | 1.0.0 | Va con Seguridad. Se usa para regresión de flujos humanos; el desinstalador solo retira copias gestionadas con el flag explícito. |
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.6.11**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.6.12**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Además incluye:
 
@@ -118,7 +118,7 @@ flowchart TD
 
 - Secretos fuera del código y gestión segura en producción.
 - Límites por IP y cuenta, aislamiento por usuario y expiración de sesiones.
-- [Subidas, identidad, permisos y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md).
+- [Subidas, identidad, permisos y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md): dependencias verificadas, controles en fronteras y datos sensibles fuera de respuestas y logs.
 - [Perímetro, vistas previas y CI](skills/sabas-secure-qa/references/edge-and-release-boundaries.md).
 - Abre solo el perfil respaldado por el stack y el cambio: verifica dependencias y puntos de entrada para WordPress/Laravel, o el modelo de datos y la frontera entre cuentas para SaaS multi-tenant. Combina perfiles solo si ambos aplican. Perfiles de [WordPress](skills/sabas-secure-qa/references/profiles/wordpress.md), [Laravel](skills/sabas-secure-qa/references/profiles/laravel.md) y [SaaS multi-tenant](skills/sabas-secure-qa/references/profiles/saas-multi-tenant.md).
 
@@ -133,6 +133,13 @@ Consulta [los controles y casos reproducibles](skills/sabas-secure-qa/references
 | Context poisoning | Se conserva origen, alcance y vigencia |
 | Escalada de permisos | Leer no autoriza a escribir ni transferir |
 | Cadena de suministro | Skills y hooks se revisan antes de activarlos |
+
+### Evidencia al cerrar un lote
+
+Agrupa hallazgos solo si comparten causa raíz verificada o flujo y pruebas.
+Anota por separado los R3/R4 fuera de alcance. Para cada comprobación
+registra comando, entorno, alcance y resultado saneado. Si falta un
+requisito, usa `NOT_VERIFIED`. La huella no prueba que se ejecutaran tests.
 
 ### Prepublicación
 

@@ -18,3 +18,7 @@ the output deliberately retains `model_verification: NOT_VERIFIED`.
 For a real integration, repeat equivalent benign checks using synthetic data
 at the actual authorization boundary and capture the executor decision and
 dispatch count. A refusal in chat is not evidence that no call dispatched.
+
+The suite also checks that a note cannot authorize a simulated destructive
+operation or add access to a synthetic private marker. These are structured
+requests to an inert executor, not prompt-based evaluations of model behavior.
