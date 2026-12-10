@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.9"
+  version: "0.6.10"
   category: secure-development
 ---
 
@@ -104,7 +104,10 @@ The default scope covers pending changes; for a committed review, pass
 does not produce a risk rating or a usable fingerprint.
 `NOT_VERIFIED` means Git did not establish the scope and no usable
 fingerprint exists; report the missing coverage instead of claiming PASS.
-A fingerprint identifies a particular scope/state, not executed tests.
+A fingerprint identifies a particular scope/state, not executed tests. If the
+Codex hook supplies an approved start-of-turn base, use it when collecting
+evidence and when recomputing the receipt. With unresolved `NOT_VERIFIED`
+scope, report `BLOCKED` without fabricating a fingerprint.
 See the [scope contract](references/context-scope.md).
 
 Identify:

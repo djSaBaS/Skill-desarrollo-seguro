@@ -305,7 +305,7 @@ function ConvertTo-SabasHashtable {
         # Convierte cada elemento.
         foreach ($Item in $InputObject) { $Items += ,(ConvertTo-SabasHashtable -InputObject $Item) }
         # Devuelve array.
-        return $Items
+        return ,$Items  # Preserve singleton JSON arrays through the PowerShell pipeline.
     }
     # Conserva escalares y diccionarios.
     return $InputObject
@@ -330,18 +330,14 @@ function Remove-SabasCodexHook {
             if ($HooksConfig.ContainsKey('hooks') -and ($HooksConfig['hooks'] -is [System.Collections.IDictionary])) {
                 # Obtiene eventos.
                 $Events = $HooksConfig['hooks']
-                # Procesa Stop.
-                if ($Events.ContainsKey('Stop')) {
-                    # Conserva el número original de entradas.
-                    $OriginalEntries = @($Events['Stop'])
-                    # Conserva entradas ajenas.
-                    $FilteredEntries = @($OriginalEntries | Where-Object { (($_ | ConvertTo-Json -Depth 20) -notmatch 'sabas_secure_stop\.py') })
-                    # Detecta si se retiró realmente una entrada Sabas.
-                    $RemovedHookEntry = $FilteredEntries.Count -ne $OriginalEntries.Count
-                    # Conserva Stop si quedan entradas.
-                    if ($FilteredEntries.Count -gt 0) { $Events['Stop'] = $FilteredEntries }
-                    # Elimina la clave si quedó vacía.
-                    elseif ($RemovedHookEntry) { $Events.Remove('Stop') }
+                # Remove both managed events, leaving unrelated hooks even in shared groups.
+                foreach ($EventName in @('UserPromptSubmit', 'Stop')) {
+                    if (-not $Events.ContainsKey($EventName)) { continue }
+                    $Filtered = Remove-SabasManagedHookEntries -Groups @($Events[$EventName])
+                    if (-not $Filtered.Removed) { continue }
+                    $RemovedHookEntry = $true
+                    if ($Filtered.Groups.Count -gt 0) { $Events[$EventName] = @($Filtered.Groups) }
+                    else { $Events.Remove($EventName) }
                 }
             }
             # Reescribe solo cuando había una entrada Sabas que retirar.
@@ -350,7 +346,7 @@ function Remove-SabasCodexHook {
                 $UpdatedHooksJson = $HooksConfig | ConvertTo-Json -Depth 20
                 Publish-SabasHookJson -Path $HooksFile -Text $UpdatedHooksJson -Snapshot $Snapshot -BackupPath $ConfigBackup
                 # Informa de la retirada segura.
-                Write-Host "Removed Sabas Stop hook entry: $HooksFile"
+                Write-Host "Removed Sabas lifecycle hook entries: $HooksFile"
             }
         }
         # Define el script runtime.

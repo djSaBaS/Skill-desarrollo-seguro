@@ -67,3 +67,32 @@ function Publish-SabasHookJson {
         if ([IO.File]::Exists($ReplaceBackup)) { [IO.File]::Delete($ReplaceBackup) }
     }
 }
+
+# Remove only the Sabas handler, not other handlers sharing its event group.
+function Remove-SabasManagedHookEntries {
+    param([object[]]$Groups)
+    $Kept = @()
+    $Removed = $false
+    foreach ($Group in $Groups) {
+        if (-not ($Group -is [System.Collections.IDictionary]) -or -not $Group.Contains('hooks')) {
+            $Kept += ,$Group
+            continue
+        }
+        $Handlers = @()
+        $Changed = $false
+        foreach ($Handler in @($Group['hooks'])) {
+            $Own = $false
+            if ($Handler -is [System.Collections.IDictionary] -and $Handler['type'] -eq 'command') {
+                foreach ($Key in @('command', 'commandWindows')) {
+                    $Command = [string]$Handler[$Key]
+                    if ($Command.TrimEnd('"', "'") -match '[/\\]sabas_secure_stop\.py$') { $Own = $true }
+                }
+            }
+            if ($Own) { $Changed = $true; $Removed = $true }
+            else { $Handlers += ,$Handler }
+        }
+        if ($Changed) { $Group['hooks'] = $Handlers }
+        if (-not $Changed -or $Handlers.Count -gt 0) { $Kept += ,$Group }
+    }
+    return @{ Groups = $Kept; Removed = $Removed }
+}

@@ -264,6 +264,7 @@ def main() -> int:
     run([sys.executable, "-B", str(root / "tests/test_release_evidence.py"), str(root)])
     run([sys.executable, "-B", str(root / "tests/test_scan_evidence.py")])
     run([sys.executable, "-B", str(root / "tests/test_context_scope_cases.py")])
+    run([sys.executable, "-B", str(root / "tests/test_stop_turn_baseline.py")])
     run([sys.executable, "-B", str(root / "tests/test_security_history.py")])
     run([sys.executable, "-B", str(root / "tests/test_agent_contract_fixtures.py"), str(root)])
     test_execution_budgets(root)
@@ -331,7 +332,7 @@ def main() -> int:
     # Exige una línea DEBUG enviada deliberadamente por stderr con código de salida cero, igual que Hermes real.
     assert "HERMES_PLUGINS_DEBUG=1" in smoke_text and "file=sys.stderr" in smoke_text
     # Exige que el fixture reproduzca el nombre truncado real y, a la vez, una salida plain no truncada.
-    assert "sabas-secure-devel… enabled 0.6.9" in smoke_text
+    assert "sabas-secure-devel… enabled 0.6.10" in smoke_text
     assert '["plugins", "list", "--plain", "--no-bundled"]' in smoke_text
     # Exige el marcador de propiedad dentro del bundle.
     assert (root / "hermes-plugin" / "sabas-secure-development" / ".sabas-managed-plugin.json").is_file()

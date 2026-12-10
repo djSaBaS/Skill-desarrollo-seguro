@@ -89,7 +89,7 @@ function Invoke-SabasHermesProbe {
 # Define una colección mutable para el informe.
 $Report = New-Object System.Collections.Generic.List[string]
 # Añade el encabezado del diagnóstico.
-$Report.Add('Sabas Secure Development V0.6.9 - Hermes diagnostic')
+$Report.Add('Sabas Secure Development V0.6.10 - Hermes diagnostic')
 # Añade la fecha local para poder correlacionar ejecuciones.
 $Report.Add(('Generated: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')))
 
