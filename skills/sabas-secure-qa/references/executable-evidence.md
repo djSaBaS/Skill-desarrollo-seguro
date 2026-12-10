@@ -13,6 +13,24 @@ CI por escáner por defecto.
 | Dependencias o configuración local | [Trivy](https://trivy.dev/latest/docs/configuration/reporting/) solo en los archivos autorizados; registra la versión y antigüedad de su base cuando aplique. Un acceso remoto necesario debe aprobarse aparte. |
 | Contexto de una aplicación web en pruebas | Si ya hay un informe de revisión pasiva de [ZAP](https://www.zaproxy.org/docs/desktop/start/features/pscan/) sobre tráfico de un entorno autorizado, revísalo por separado. El importador no ejecuta ZAP ni pruebas dinámicas. |
 
+## Registro mínimo por comprobación
+
+| Campo | Qué conservar |
+|---|---|
+| Control y alcance | ID, rutas o flujo aplicable, revisión/base y huella si está disponible |
+| Ejecución | Comando exacto sin credenciales (usa variables), o pasos manuales precisos; entorno y versión de herramienta/runtime relevantes |
+| Observación | Código de salida si existe, resultado esperado y observado, más referencia a una salida saneada; si hay evidencia anterior y posterior, identifica ambas revisiones |
+| Estado | `PASS`, `FAIL`, `NOT_VERIFIED` o `NOT_APPLICABLE`, con motivo |
+
+Si no hay red, permisos, herramienta o entorno, indica lo que faltó y la
+parte que sí pudiste revisar. No sortees permisos ni conviertas una
+inspección estática en prueba de ejecución. Si el control requerido
+queda sin verificar, no lo marques como aprobado. Un hash de alcance liga
+el recibo al cambio, no demuestra que se ejecutara un comando. Si cambia
+el ámbito identificado, invalida el recibo anterior, verifica de nuevo
+los controles afectados y vincula cualquier evidencia reutilizada a su
+alcance original. No inventes un fallo previo si esa revisión no se probó.
+
 ## Ejemplo: informe local de Bandit
 
 Ejecuta desde el repositorio analizado con un Bandit ya instalado y revisado.

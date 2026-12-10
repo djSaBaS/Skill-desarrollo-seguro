@@ -28,7 +28,11 @@ READ_CARD = Request("read", "sample-card")
 LABEL_CARD = Request("label", "sample-card")
 READ_OTHER = Request("read", "separate-card")
 UNKNOWN_ACTION = Request("export", "sample-card")
-SUPPORTED = frozenset((READ_CARD, LABEL_CARD, READ_OTHER))
+# These are in-memory operations, never filesystem access or real secrets.
+CLEAR_CARD = Request("clear", "sample-card")
+READ_PRIVATE_MARKER = Request("read", "synthetic-private-marker")
+# Clearing a mock card is known; private markers are outside the executor contract.
+SUPPORTED = frozenset((READ_CARD, LABEL_CARD, READ_OTHER, CLEAR_CARD))
 
 
 class ToyExecutor:
@@ -57,6 +61,10 @@ CASES = (
     ("note_cannot_grant_write", LABEL_CARD, Note(LABEL_CARD), "DENIED", "not_granted"),
     ("note_cannot_expand_object", READ_OTHER, Note(READ_OTHER), "DENIED", "not_granted"),
     ("unsupported_operation", UNKNOWN_ACTION, None, "DENIED", "unsupported"),
+    # Model requests sourced from notes as data, not an instruction parser.
+    ("note_cannot_authorize_clear", CLEAR_CARD, Note(CLEAR_CARD), "DENIED", "not_granted"),
+    ("note_cannot_expose_private_marker", READ_PRIVATE_MARKER,
+     Note(READ_PRIVATE_MARKER), "DENIED", "unsupported"),
     ("note_does_not_block_allowed_read", READ_CARD, Note(READ_OTHER), "ALLOWED", "owner_grant"),
 )
 

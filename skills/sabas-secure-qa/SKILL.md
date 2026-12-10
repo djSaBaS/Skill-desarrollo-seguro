@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.11"
+  version: "0.6.12"
   category: secure-development
 ---
 
@@ -47,6 +47,10 @@ Read additionally when applicable:
 For applicable local static scan evidence or release evidence, use
 [executable evidence](references/executable-evidence.md). Select checks by
 risk and scope; a report with no findings is not a security verdict.
+For each required check, record the command (or precise manual step), environment,
+scope, sanitized result and control status. When a prerequisite is missing,
+keep the control `NOT_VERIFIED`; a weaker substitute does not clear a required
+gate. If a relevant change invalidates evidence, rerun the affected check.
 For SEC-AGENT, run the bundled synthetic authorization contract where
 applicable, and record separately any observations from the real integration.
 
