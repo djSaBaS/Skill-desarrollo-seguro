@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.12"
+  version: "0.6.13"
   category: secure-development
 ---
 
@@ -58,6 +58,10 @@ Use only the stack profiles that match the affected surface:
 [WordPress](references/profiles/wordpress.md), [Laravel](references/profiles/laravel.md)
 or [SaaS multi-tenant](references/profiles/saas-multi-tenant.md). Combine a
 framework profile with the multi-tenant profile only where both apply.
+For stack-specific checks, load only the matching reference when the affected
+code or build uses [PHP](references/profiles/php.md),
+[Python](references/profiles/python.md) or
+[Arduino](references/profiles/arduino.md).
 For explicitly requested AI boundary modeling, `sabas-ai-threat-model`
 can extend the existing project model when installed.
 

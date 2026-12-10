@@ -40,3 +40,17 @@ Pinned upstream commit:
 - analyzing-sbom-for-supply-chain-vulnerabilities
 
 The installer checks that every expected `SKILL.md` exists at the pinned commit before copying it.
+
+## Revisión del 10 de diciembre de 2026
+
+El árbol Git del commit fijado contiene 20 de 20 archivos `SKILL.md`
+esperados. GitHub registra el commit de 20 de agosto de 2026 como no
+firmado. El pin permite identificar la revisión exacta y la firma de autor
+queda sin verificar. El repositorio seguía activo, sin archivar y con un
+push el día de la revisión. Esa actividad es del repositorio completo y no
+acredita el mantenimiento individual de las 20 skills. La página de avisos
+de GitHub no mostraba avisos publicados para ese repositorio.
+
+- [Commit fijado](https://github.com/mukul975/Anthropic-Cybersecurity-Skills/commit/f76261573a539ec40c3d434ecbb9e657d26aa921)
+- [Repositorio upstream](https://github.com/mukul975/Anthropic-Cybersecurity-Skills)
+- [Avisos de seguridad upstream](https://github.com/mukul975/Anthropic-Cybersecurity-Skills/security/advisories)

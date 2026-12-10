@@ -1,5 +1,23 @@
 # Changelog
 
+## V0.6.13 — Sin publicar
+
+- Añade aviso local de releases estables, opt-in, con caché semanal compartida,
+  bloqueo de procesos, recibos por destino y aplazamiento reversible.
+- Añade un lanzador explícito de Codex CLI y comprobación manual para los otros
+  destinos, sin cambiar el actualizador ni el Stop Hook.
+- Incluye pruebas deterministas de reloj, transporte, recibos y concurrencia.
+- Añade un diagnóstico local de descubrimiento y confianza de los hooks mediante
+  hooks/list, sin turnos de modelo ni escrituras de confianza.
+- Verifica la confianza persistente y el recordatorio de cierre en Codex CLI
+  0.175.0 para Windows. La prueba con 0.154.0 en el perfil original sigue pendiente.
+
+- Añade referencias oficiales de PHP, Python y Arduino para consulta según el stack afectado.
+- Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.
+- Documenta el resultado del contrato simulado y los pasos para verificar macOS y Claude Code.
+- Registra la prueba de eventos nativos de Codex con un proveedor local de respuestas fijas y la retirada del hook.
+- Documenta decisiones del autorizador en un ensayo local con modelo y los límites de la comparación.
+
 ## V0.6.12 — Evidencia y controles para código generado
 
 - Define el registro mínimo por control, cómo degradar a NOT_VERIFIED y cuándo invalidar evidencia.

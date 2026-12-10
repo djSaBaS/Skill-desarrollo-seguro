@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.12** con **Sabas Efficient Development V0.4.1** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.13** con **Sabas Efficient Development V0.4.1** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -11,6 +11,10 @@ La forma recomendada de trabajar es mediante `Setup-SabasSecureDev.ps1`. El inst
 Con `-InstallCompletionHook`, revisa y vuelve a confiar los dos eventos de
 [revisión de turno de Codex](docs/codex-turn-review.md).
 
+El [aviso opcional de releases](docs/update-notices.md) se activa expresamente;
+no se instala ninguna actualización automáticamente. El lanzador explícito de
+Codex CLI es independiente de los hooks, y los otros destinos usan check manual.
+
 ## Requisitos
 
 - Windows PowerShell 5.1 o PowerShell 7. El CI cubre Windows y Linux; macOS no está verificado.
@@ -19,6 +23,29 @@ Con `-InstallCompletionHook`, revisa y vuelve a confiar los dos eventos de
 - Codex si eliges Codex.
 - Hermes Agent si eliges Hermes.
 - Google Antigravity IDE si eliges Antigravity.
+
+### Compatibilidad pendiente de prueba nativa
+
+- **macOS — `NOT_VERIFIED`.** En una cuenta o VM desechable de macOS,
+  registra las versiones de macOS, PowerShell, Python y Codex. Ejecuta
+  `pwsh -NoProfile -File ./scripts/Test-SabasSecureDev.ps1`. Desde un home
+  temporal, instala con `Setup-SabasSecureDev.ps1 -Target Codex -Components Security`.
+  Abre Codex en un repositorio ficticio y comprueba el descubrimiento con
+  `/skills`. Actualiza desde un candidato firmado con el comando de la
+  [guía de actualización](docs/attested-candidate.md), coteja la huella de
+  los archivos instalados y vuelve a comprobar el descubrimiento.
+  Ejecuta `Uninstall-SabasSecureDev.ps1 -Target Codex -Components Security`
+  y comprueba en un nuevo proceso que la copia gestionada desaparece y que
+  una skill testigo ajena se conserva.
+- **Claude Code — `NOT_VERIFIED`.** El instalador carece de destino Claude.
+  Para verificar el descubrimiento manual, copia el directorio
+  `skills/sabas-secure-qa` del bundle a
+  `.claude/skills/sabas-secure-qa` en un repositorio ficticio. Abre Claude
+  Code allí y comprueba que ofrece `/sabas-secure-qa`. Sustituye solo esa
+  copia con la de otro SHA verificado y comprueba el hash y descubrimiento
+  tras reiniciar. Retírala del árbol y vuelve a iniciar Claude Code para
+  comprobar que desaparece y que una segunda skill testigo sigue visible.
+  [Documentación de skills de Claude Code](https://code.claude.com/docs/en/skills)
 
 ## 1. Desbloquear un ZIP descargado
 
