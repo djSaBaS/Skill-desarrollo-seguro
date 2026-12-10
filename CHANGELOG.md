@@ -7,6 +7,9 @@
 - Añade un lanzador explícito de Codex CLI y comprobación manual para los otros
   destinos, sin cambiar el actualizador ni el Stop Hook.
 - Incluye pruebas deterministas de reloj, transporte, recibos y concurrencia.
+- Añade un diagnóstico local de descubrimiento y confianza de los hooks mediante
+  hooks/list, sin turnos de modelo ni escrituras de confianza; documenta el fallo
+  de la repetición nativa y la prueba pendiente.
 
 - Añade referencias oficiales de PHP, Python y Arduino para consulta según el stack afectado.
 - Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.

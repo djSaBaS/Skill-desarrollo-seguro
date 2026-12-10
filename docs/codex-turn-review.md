@@ -63,3 +63,59 @@ ficticio entre el inicio del turno y su primera respuesta.
 La confianza persistente concedida por `/hooks` y la comparación con un
 modelo real tienen estado `NOT_VERIFIED`. Las respuestas fijas comprobaron
 la integración de los eventos y el contrato de cierre.
+
+
+## Repetición posterior con confianza persistente (10 de diciembre de 2026)
+
+La repetición de la prueba local con la confianza normal del cliente no
+capturó el HEAD inicial ni el del turno siguiente, y no produjo el
+recordatorio esperado. La prueba interactiva de avisos no se completó.
+La confianza persistente, la ejecución nativa de esa repetición y los
+avisos del cliente permanecen NOT_VERIFIED. No es evidencia de un PASS
+ni basta para atribuir la causa al script.
+
+Existen informes upstream compatibles con estos síntomas: [#40247](https://github.com/openai/codex/issues/40247) (persistencia en Windows),
+[#46210](https://github.com/openai/codex/issues/46210) (omisión de hooks
+sin diagnóstico, incluso con reproducciones en 0.154.0) y
+[#49399](https://github.com/openai/codex/issues/49399) (identidad por
+posición). Son hipótesis, no una confirmación de la causa de este caso.
+
+### Diagnóstico local sin consumo de modelo
+
+Desde la misma PowerShell, usa el mismo CODEX_HOME aislado y repositorio
+ficticio que empleaste al confiar manualmente ambos eventos en /hooks.
+Cierra el cliente interactivo primero, para comprobar un proceso nuevo.
+No reinstales ni reordenes los hooks entre la revisión y esta prueba.
+
+~~~powershell
+# Comprueba el perfil explícito de la prueba y la versión local del CLI.
+if (-not $env:CODEX_HOME) { throw 'Set the previously reviewed isolated CODEX_HOME first.' }
+codex --version
+# Desde el repositorio ficticio, consulta el catálogo del cliente.
+python -B 'C:\ruta\al\bundle\scripts\Diagnose-CodexHooks.py' --home $env:CODEX_HOME --cwd (Get-Location).Path
+~~~
+
+En Windows, si Codex se instaló mediante un shim npm y no hay codex.exe
+en PATH, añade --codex con la ruta del ejecutable nativo de esa instalación.
+No se ejecutan hooks, no se escribe confianza y no se inicia un turno.
+El diagnóstico usa initialize, initialized y hooks/list del app-server
+local; no emite config/batchWrite ni solicitudes de inferencia. Usa
+exclusivamente el perfil ficticio sin credenciales de producción.
+
+- Los dos eventos deben aparecer una vez, habilitados y con trust=trusted.
+- runtime_matches_bundle debe ser true. discovery_and_trust=PASS únicamente
+  acredita descubrimiento y confianza en este proceso, no ejecución.
+- Si no pasa, revisa el CODEX_HOME, la ruta efectiva, la persistencia tras
+  cerrar el TUI y la posible incidencia del cliente; no omitas la revisión
+  de confianza ni edites los hashes manualmente.
+- Si pasa, repite el loopback_probe.py --committed --repeat previamente
+  preparado en el mismo perfil. Exige base_reminder=true y
+  snapshots_at_new_head > 0, además de la visualización de los avisos
+  de cliente. No se debe consumir cuota de inferencia si la prueba usa
+  el proveedor fijo de loopback.
+
+El diagnóstico tiene pruebas sintéticas; la ejecución contra un cliente
+real sigue NOT_VERIFIED hasta recoger su salida. El hook sigue siendo un
+recordatorio, no una barrera obligatoria de seguridad.
+
+Contrato consultado: [protocolo hooks/list de Codex 0.154.0](https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/app-server-protocol/src/protocol/v2/plugin.rs).

@@ -81,3 +81,20 @@ recibos se ejecutan en el self-test existente de Windows y Linux. La ejecución
 interactiva real del lanzador y el comportamiento en macOS, Hermes y
 Antigravity se mantienen NOT_VERIFIED hasta pruebas específicas del cliente.
 No se necesita publicar una release para probar este mecanismo.
+
+
+### Comprobación local del lanzador sin inferencia
+
+Desde el bundle validado, ejecuta en PowerShell:
+
+~~~powershell
+# Comprueba el arranque real y la versión del CLI a través del lanzador.
+& .\scripts\Start-SabasCodex.ps1 --version
+~~~
+
+El aviso utiliza la preferencia del usuario y su caché compartida: no activa
+consultas por sí mismo. La opción --version no envía un turno al modelo.
+Comprueba que se muestra la versión del CLI y que no se abre una sesión
+de inferencia. Este smoke test local no sustituye la comprobación
+interactiva del aviso de una versión superior con un estado de prueba.
+No se debe alterar la caché real ni publicar una release para simularla.

@@ -267,6 +267,8 @@ def main() -> int:
     run([sys.executable, "-B", str(root / "tests/test_stop_turn_baseline.py")])
     # Verifica la caché, exclusión mutua y aplazamiento del aviso sin red.
     run([sys.executable, "-B", str(root / "tests/test_update_notice.py")])
+    # Comprueba que el diagnóstico solo consulta el catálogo de hooks.
+    run([sys.executable, "-B", str(root / "tests/test_codex_hook_diagnostic.py")])
     run([sys.executable, "-B", str(root / "tests/test_security_history.py")])
     run([sys.executable, "-B", str(root / "tests/test_agent_contract_fixtures.py"), str(root)])
     test_execution_budgets(root)
