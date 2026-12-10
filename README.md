@@ -49,23 +49,23 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 .\Setup-SabasSecureDev.ps1 -Target All -Components All
 ```
 
-- Con `-Target` y sin `-Components` se instalan Seguridad y Eficiencia. `-Components All` añade Lanzamiento; los dos módulos opcionales se eligen expresamente.
+- Con `-Target` y sin `-Components` se instalan Seguridad y Eficiencia. Consulta la [diferencia entre instalar y retirar `All`](INSTALL.md#qué-significa--components-all).
 - `-InstallExternalSkills`, `-UpdateGlobalAgents` e `-InstallCompletionHook` requieren el componente Seguridad.
 
 ## Componentes
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.6.10 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.6.11 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.0 | Acota el alcance y trabaja por lotes verificables |
 | `sabas-release-compliance` | 0.3.0 | 35 controles legales, de privacidad y técnicos |
-| `usuario-torpe-qa` | 1.0.0 | Prueba flujos como un usuario que se equivoca |
+| `usuario-torpe-qa` | 1.0.0 | Va con Seguridad. Se usa para regresión de flujos humanos; el desinstalador solo retira copias gestionadas con el flag explícito. |
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.6.10**. Las versiones de la tabla son las que declara cada skill en su `SKILL.md`.
+**Sabas Secure Development V0.6.11**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Además incluye:
 
@@ -75,6 +75,32 @@ Además incluye:
 - Autopruebas y manifiesto SHA-256.
 
 ## Cómo funciona
+
+Elige el flujo principal y añade solo las referencias que cambien las
+comprobaciones. Estar instalada no obliga a activar una skill.
+
+| Si la tarea es… | Activa… | Evita… |
+|---|---|---|
+| Desarrollo, revisión o mantenimiento acotable | Eficiencia para delimitar el lote | Añadir lecturas o escáneres por defecto |
+| Código ejecutable o límites de confianza | Secure QA; selecciona la profundidad de abajo | Aplicarlo a documentación puramente editorial |
+| Proyecto nuevo sin base de seguridad | Bootstrap | Reinstalar o reestructurar un proyecto existente por un parche |
+| Frontera de confianza nueva o modificada (identidad, permisos, datos sensibles) | Threat Model con Secure QA; añade AI Threat Model si el cambio afecta específicamente a agentes, memoria, RAG o herramientas y el módulo está disponible | Redibujar todo el modelo en parches de bajo riesgo |
+| Flujo humano con consecuencias (p. ej., confirmar, cancelar o recuperar) | Usuario Torpe QA, si está disponible | Simular toda la aplicación por un cambio no interactivo |
+| Lanzamiento público, tienda o revisión explícita de prepublicación | Release Compliance, además de la revisión técnica que aplique | Pasar la lista legal completa en cualquier PR |
+| Comparación de modelos pedida por el usuario | Model Advisor, si está instalado | Cambiar de modelo o consultar catálogos externos automáticamente |
+
+| Nivel | Modo | Ejemplo orientativo |
+|---|---|---|
+| R0 | FAST | Texto en un README sin instrucciones operativas |
+| R1 | FAST | Estilo visual sin datos, permisos ni cambio de interacción |
+| R2 | STANDARD | Dependencia o actualización del lockfile sin elevar permisos |
+| R3 | DEEP | Login, permisos, webhooks ordinarios o aislamiento entre cuentas |
+| R4 | RELEASE | Cobros o reembolsos, material de claves o ejecución de código |
+
+La tabla no sustituye al análisis del alcance. Las señales dan una
+profundidad recomendada, no confirman fallos. Sin alcance verificable no
+se presume R0; una revisión de lanzamiento explícita usa el flujo RELEASE
+sin forzar una etiqueta R4.
 
 ```mermaid
 flowchart TD
@@ -94,7 +120,7 @@ flowchart TD
 - Límites por IP y cuenta, aislamiento por usuario y expiración de sesiones.
 - [Subidas, identidad, permisos y código generado](skills/sabas-secure-qa/references/untrusted-input-and-generated-code.md).
 - [Perímetro, vistas previas y CI](skills/sabas-secure-qa/references/edge-and-release-boundaries.md).
-- Perfiles acotados de [WordPress](skills/sabas-secure-qa/references/profiles/wordpress.md), [Laravel](skills/sabas-secure-qa/references/profiles/laravel.md) y [SaaS multi-tenant](skills/sabas-secure-qa/references/profiles/saas-multi-tenant.md).
+- Abre solo el perfil respaldado por el stack y el cambio: verifica dependencias y puntos de entrada para WordPress/Laravel, o el modelo de datos y la frontera entre cuentas para SaaS multi-tenant. Combina perfiles solo si ambos aplican. Perfiles de [WordPress](skills/sabas-secure-qa/references/profiles/wordpress.md), [Laravel](skills/sabas-secure-qa/references/profiles/laravel.md) y [SaaS multi-tenant](skills/sabas-secure-qa/references/profiles/saas-multi-tenant.md).
 
 ### Seguridad de agentes (SEC-AGENT)
 
@@ -158,8 +184,8 @@ Ejecuta estos comandos desde `scripts`.
 
 - Respalda y coteja por SHA-256 antes de borrar; si algo no coincide, conserva el original.
 - No uses copias marcadas como `.partial-…` para restaurar.
-- Por defecto, `-Components All` retira las cinco skills base, incluida `sabas-release-compliance`, y los módulos opcionales instalados. Las rutas por plataforma aparecen en [INSTALL.md](INSTALL.md#5-desinstalación-segura).
-- Para retirar solo prepublicación: `./Uninstall-SabasSecureDev.ps1 -Target Codex -Components Release`.
+- Por defecto, `-Components All` retira los cinco componentes propios de base y los dos opcionales instalados, si el desinstalador reconoce las copias como propias. No equivale a borrar todo lo instalado.
+- Para retirar solo prepublicación: `.\Uninstall-SabasSecureDev.ps1 -Target Codex -Components Release`.
 - `usuario-torpe-qa` solo se elimina con `-RemoveBundledUsuarioTorpe` y si conserva el marcador de instalación del bundle.
 - Las skills externas se conservan.
 - `-Target Both` equivale a Codex y Hermes.
@@ -167,8 +193,8 @@ Ejecuta estos comandos desde `scripts`.
 ## Autopruebas
 
 ```powershell
-# Comprueba integridad, estructura, guardrails e instaladores
-.\Test-SabasSecureDev.ps1
+# Desde la raíz del bundle; funciona en PowerShell
+.\scripts\Test-SabasSecureDev.ps1
 ```
 
 ## Límites

@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.10** con **Sabas Efficient Development V0.4.0** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.11** con **Sabas Efficient Development V0.4.0** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -97,7 +97,7 @@ Con skills externas:
     -InstallCompletionHook
 ```
 
-`All` instala las skills propias en los tres agentes. Las skills externas opcionales siguen instalándose únicamente en Codex/Hermes porque su integración y allowlist fueron validadas originalmente para esos agentes.
+`-Target All` selecciona los tres agentes; no selecciona los componentes. Las skills externas opcionales siguen instalándose únicamente en Codex/Hermes porque su integración y allowlist fueron validadas originalmente para esos agentes.
 
 ## 2.1. Selección de skills por módulo
 
@@ -126,7 +126,7 @@ contextuales previas a la publicación.
 # Elegir dos módulos manteniendo independientes sus skills.
 .\Setup-SabasSecureDev.ps1 -Target Hermes -Components Security,Release
 
-# Instalar todos los módulos.
+# Instalar los grupos base en los tres destinos.
 .\Setup-SabasSecureDev.ps1 -Target All -Components All
 
 # Actualizar solo la skill de lanzamiento desde GitHub.
@@ -136,12 +136,23 @@ contextuales previas a la publicación.
 .\Uninstall-SabasSecureDev.ps1 -Target Codex -Components Release
 ```
 
-Con `-Target` sin `-Components`, el instalador conserva el comportamiento
-anterior de Seguridad + Eficiencia. `-Components All` habilita el catálogo
-completo de tres grupos. La desinstalación sin `-Components` retira todos
-los módulos propios instalados (conservando las reglas actuales sobre hooks,
-soporte y externas). Las opciones de hooks y componentes externos de
-seguridad solo se aceptan con `Security`.
+### Qué significa `-Components All`
+
+| Operación | Selección explícita de `All` | Sin `-Components`, cuando ya pasas `-Target` |
+|---|---|---|
+| Instalar o actualizar | Seguridad, Eficiencia y Lanzamiento. Añade `ModelAdvisor` o `AiThreatModel` por nombre si los quieres. | Seguridad y Eficiencia |
+| Desinstalar | Busca las cinco skills base propias y las dos opcionales. No retira copias ajenas, las externas ni el módulo de soporte sin el opt-in. | Equivale a `All` |
+
+`usuario-torpe-qa` va empaquetada con Seguridad. Si ya hay una copia ajena
+o personalizada, el instalador no la reemplaza. Para retirar una copia
+gestionada se requiere seleccionar Seguridad (o `All`), usar
+`-RemoveBundledUsuarioTorpe` y conservar el marcador del bundle.
+Las opciones de hook y skills externas siguen requiriendo Seguridad.
+
+Los ejemplos usan PowerShell y la notación `.\` del propio intérprete.
+En Bash, ejecuta el script mediante `pwsh -File ./scripts/Setup-SabasSecureDev.ps1`
+desde la raíz y pasa las opciones tras la ruta. Windows y Linux están
+cubiertos por CI; macOS no está verificado.
 
 La nueva skill de lanzamiento no certifica cumplimiento legal. Es un
 preflight documentado, con controles aplicables/no aplicables y evidencia.

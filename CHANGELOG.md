@@ -1,5 +1,10 @@
 # Changelog
 
+## V0.6.11 — Guía de enrutamiento e instalación
+
+- Añade criterios de activación, perfiles aplicables y ejemplos de R0–R4.
+- Aclara versiones independientes, selección de componentes y retirada de copias gestionadas. No cambia los valores por defecto.
+
 ## V0.6.10 — Base del turno en el recordatorio de Codex
 
 - La instalación optativa registra `UserPromptSubmit` y `Stop`. Si HEAD cambia, la revisión de cierre usa la base de ese turno.
