@@ -89,6 +89,32 @@ def run_ps(environment, path, *args):
                    check=True, timeout=360)
 
 
+def check_symlink_regression():
+    """Distinguish a release fixture defect from a runtime discovery failure."""
+    # Create an actual physical temporary directory in the isolated runner.
+    physical = root / "temp-physical"
+    # Keep both the link and its destination inside the test root.
+    physical.mkdir()
+    # Reproduce the macOS default pattern of aliased temporary directories.
+    alias = root / "temp-alias"
+    # The test never points at a user or system path.
+    alias.symlink_to(physical, target_is_directory=True)
+    # Override inherited temporary directory choices without editing the ZIP.
+    environment = dict(os.environ, TMPDIR=str(alias), TMP=str(alias), TEMP=str(alias))
+    # Run the published diagnostic test under the symlink.
+    original = subprocess.run([sys.executable, "-B", str(candidate / "tests/test_codex_hook_diagnostic.py")],
+                              env=environment, capture_output=True, text=True, timeout=60)
+    # Confirm the released failure matches the narrow synthetic RPC fixture.
+    require(original.returncode and "test_only_read_only_rpc_methods" in original.stderr
+            and "app-server closed before reply" in original.stderr, "Expected symlink failure not reproduced")
+    # Compare against the one-line test correction on the temporary branch.
+    repaired = Path(__file__).with_name("test_codex_hook_diagnostic.py")
+    # Keep the original ZIP and installer unmodified.
+    subprocess.run([sys.executable, "-B", str(repaired)], env=environment, check=True, timeout=60)
+    # Report the specific failure and corrected fixture separately.
+    print("MACOS_TMPDIR_REGRESSION original=FAIL test_fixture_fix=PASS", flush=True)
+
+
 def lifecycle(flow):
     """Verify one isolated Codex install and removal flow."""
     # Allocate a unique test profile for each path.
@@ -124,10 +150,17 @@ def lifecycle(flow):
     hook_file.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [foreign_hook]}]}}), encoding="utf-8")
     # Compare unrelated bytes after installation and removal.
     before = {path: path.read_bytes() for path in (foreign, config)}
+    # Use a physical temporary directory for the documented 0.6.13 workaround.
+    temporary = fixture / "tmp"
+    # Keep temporary writes within this installation's disposable scope.
+    temporary.mkdir()
+    # Normalize the path before passing it to Python and PowerShell.
+    physical_temp = str(temporary.resolve())
     # Supply explicit local homes and leave the installer unattended.
     environment = dict(os.environ, HOME=str(home), CODEX_HOME=str(codex_home),
                        SABAS_SECURE_BACKUP_ROOT=str(fixture / "backups"), GIT_CONFIG_NOSYSTEM="1",
-                       GIT_CONFIG_GLOBAL=str(home / ".gitconfig"))
+                       GIT_CONFIG_GLOBAL=str(home / ".gitconfig"),
+                       TMPDIR=physical_temp, TMP=physical_temp, TEMP=physical_temp)
     # Create a standalone Git root from public fixture metadata.
     subprocess.run(["git", "init", "-q", str(repo)], env=environment, check=True, timeout=15)
     # Confirm that PowerShell respects the POSIX HOME override.
@@ -190,6 +223,8 @@ def lifecycle(flow):
     print(f"MACOS_LIFECYCLE_PASS {flow} native_catalog=pass foreign_preservation=pass", flush=True)
 
 
+# Separate the released failure from the supported physical-path workaround.
+check_symlink_regression()
 # Keep both checks in a single authorized macOS runner.
 lifecycle("fresh")
 # Use a separately isolated home for the signed transition.

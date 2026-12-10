@@ -17,7 +17,8 @@ class DiagnosticTests(unittest.TestCase):
     def setUp(self):
         # Prepara un perfil ficticio y un runtime idéntico al bundle.
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        # Usa la ruta física que devolverá os.getcwd() al proceso hijo.
+        self.root = Path(self.temp.name).resolve()
         self.home = self.root / "profile"
         self.cwd = self.root / "repository"
         self.cwd.mkdir()
