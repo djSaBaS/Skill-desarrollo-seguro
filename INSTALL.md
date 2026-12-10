@@ -20,6 +20,29 @@ Con `-InstallCompletionHook`, revisa y vuelve a confiar los dos eventos de
 - Hermes Agent si eliges Hermes.
 - Google Antigravity IDE si eliges Antigravity.
 
+### Compatibilidad pendiente de prueba nativa
+
+- **macOS — `NOT_VERIFIED`.** En una cuenta o VM desechable de macOS,
+  registra las versiones de macOS, PowerShell, Python y Codex. Ejecuta
+  `pwsh -NoProfile -File ./scripts/Test-SabasSecureDev.ps1`. Desde un home
+  temporal, instala con `Setup-SabasSecureDev.ps1 -Target Codex -Components Security`.
+  Abre Codex en un repositorio ficticio y comprueba el descubrimiento con
+  `/skills`. Actualiza desde un candidato firmado con el comando de la
+  [guía de actualización](docs/attested-candidate.md), coteja la huella de
+  los archivos instalados y vuelve a comprobar el descubrimiento.
+  Ejecuta `Uninstall-SabasSecureDev.ps1 -Target Codex -Components Security`
+  y comprueba en un nuevo proceso que la copia gestionada desaparece y que
+  una skill testigo ajena se conserva.
+- **Claude Code — `NOT_VERIFIED`.** El instalador carece de destino Claude.
+  Para verificar el descubrimiento manual, copia el directorio
+  `skills/sabas-secure-qa` del bundle a
+  `.claude/skills/sabas-secure-qa` en un repositorio ficticio. Abre Claude
+  Code allí y comprueba que ofrece `/sabas-secure-qa`. Sustituye solo esa
+  copia con la de otro SHA verificado y comprueba el hash y descubrimiento
+  tras reiniciar. Retírala del árbol y vuelve a iniciar Claude Code para
+  comprobar que desaparece y que una segunda skill testigo sigue visible.
+  [Documentación de skills de Claude Code](https://code.claude.com/docs/en/skills)
+
 ## 1. Desbloquear un ZIP descargado
 
 Desde `scripts`:

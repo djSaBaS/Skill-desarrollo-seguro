@@ -58,6 +58,10 @@ Use only the stack profiles that match the affected surface:
 [WordPress](references/profiles/wordpress.md), [Laravel](references/profiles/laravel.md)
 or [SaaS multi-tenant](references/profiles/saas-multi-tenant.md). Combine a
 framework profile with the multi-tenant profile only where both apply.
+For stack-specific checks, load only the matching reference when the affected
+code or build uses [PHP](references/profiles/php.md),
+[Python](references/profiles/python.md) or
+[Arduino](references/profiles/arduino.md).
 For explicitly requested AI boundary modeling, `sabas-ai-threat-model`
 can extend the existing project model when installed.
 

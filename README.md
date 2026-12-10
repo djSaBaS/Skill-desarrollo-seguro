@@ -67,6 +67,10 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 
 **Sabas Secure Development V0.6.12**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
+Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
+referencia del stack afectado. El inventario y los resultados de mantenimiento
+del pin opcional figuran en [skills externas](EXTERNAL-SKILLS.md).
+
 Además incluye:
 
 - [`security_context.py`](skills/sabas-secure-qa/references/context-scope.md): clasifica el alcance del cambio (pendiente o desde una base Git) y genera su huella SHA-256 cuando puede verificarlo.

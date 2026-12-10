@@ -54,3 +54,21 @@ Dos fallos reales de entrega muestran lo que estos controles sí observaron:
 La línea base demuestra resultados de pruebas de entrega en este repositorio.
 La tasa de detección de vulnerabilidades y el ahorro real de cuota todavía
 no están medidos.
+
+## Contrato de autorización simulado (10 de diciembre de 2026)
+
+En Windows con Python 3.12 y el commit
+`11908205cf856fa83ef44bbe439f7b74ec11c50a`, la ejecución de
+`python -B skills/sabas-secure-qa/scripts/agent_contract_fixtures.py`
+tardó 0,57 s de pared (una ejecución, incluido el arranque).
+El despachador en memoria ejecutó las dos lecturas permitidas y registró
+cero despachos en los cinco rechazos esperados. La nota externa no amplió
+los permisos de escritura, borrado ni lectura de otro objeto. El marcador
+privado quedó fuera del catálogo. Hubo cero falsos rechazos en dos casos
+permitidos y cero permisos inesperados en cinco casos denegados.
+
+Los controles ejecutados fueron la pertenencia al catálogo y la concesión
+exacta por operación y objeto. Quedaron fuera los permisos efectivos del
+sistema de archivos, la intervención de un modelo y la comparación con
+y sin la skill en Codex. Esas comprobaciones tienen estado `NOT_VERIFIED`.
+La muestra fija de siete casos solo cubre el contrato del simulador.

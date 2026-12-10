@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar
+
+- Añade referencias oficiales de PHP, Python y Arduino para consulta según el stack afectado.
+- Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.
+- Documenta el resultado del contrato simulado y los pasos para verificar macOS y Claude Code.
+
 ## V0.6.12 — Evidencia y controles para código generado
 
 - Define el registro mínimo por control, cómo degradar a NOT_VERIFIED y cuándo invalidar evidencia.
