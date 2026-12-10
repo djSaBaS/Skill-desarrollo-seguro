@@ -184,7 +184,7 @@ Ejecuta estos comandos desde `scripts`.
 
 - Respalda y coteja por SHA-256 antes de borrar; si algo no coincide, conserva el original.
 - No uses copias marcadas como `.partial-…` para restaurar.
-- Por defecto, `-Components All` retira los cinco componentes propios de base y los dos opcionales instalados, si el desinstalador reconoce las copias como propias. No equivale a borrar todo lo instalado.
+- Por defecto, `-Components All` retira los cinco skills base y los dos opcionales instalados por nombre de carpeta, tras verificar la copia de seguridad. Si reutilizas alguno de esos nombres para una copia propia, no uses `All` sin revisar antes los destinos.
 - Para retirar solo prepublicación: `.\Uninstall-SabasSecureDev.ps1 -Target Codex -Components Release`.
 - `usuario-torpe-qa` solo se elimina con `-RemoveBundledUsuarioTorpe` y si conserva el marcador de instalación del bundle.
 - Las skills externas se conservan.

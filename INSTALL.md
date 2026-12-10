@@ -141,12 +141,14 @@ contextuales previas a la publicación.
 | Operación | Selección explícita de `All` | Sin `-Components`, cuando ya pasas `-Target` |
 |---|---|---|
 | Instalar o actualizar | Seguridad, Eficiencia y Lanzamiento. Añade `ModelAdvisor` o `AiThreatModel` por nombre si los quieres. | Seguridad y Eficiencia |
-| Desinstalar | Busca las cinco skills base propias y las dos opcionales. No retira copias ajenas, las externas ni el módulo de soporte sin el opt-in. | Equivale a `All` |
+| Desinstalar | Retira por nombre las cinco skills base y las dos opcionales que encuentre, tras verificar el respaldo. Conserva las externas; el módulo de soporte requiere el opt-in. | Equivale a `All` |
 
 `usuario-torpe-qa` va empaquetada con Seguridad. Si ya hay una copia ajena
 o personalizada, el instalador no la reemplaza. Para retirar una copia
 gestionada se requiere seleccionar Seguridad (o `All`), usar
 `-RemoveBundledUsuarioTorpe` y conservar el marcador del bundle.
+Para las otras skills se usa el nombre de carpeta: no presupongas que
+`All` distingue una copia modificada si utiliza el mismo nombre.
 Las opciones de hook y skills externas siguen requiriendo Seguridad.
 
 Los ejemplos usan PowerShell y la notación `.\` del propio intérprete.
