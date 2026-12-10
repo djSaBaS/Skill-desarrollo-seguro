@@ -1,6 +1,12 @@
 # Changelog
 
-## Sin publicar
+## V0.6.13 — Sin publicar
+
+- Añade aviso local de releases estables, opt-in, con caché semanal compartida,
+  bloqueo de procesos, recibos por destino y aplazamiento reversible.
+- Añade un lanzador explícito de Codex CLI y comprobación manual para los otros
+  destinos, sin cambiar el actualizador ni el Stop Hook.
+- Incluye pruebas deterministas de reloj, transporte, recibos y concurrencia.
 
 - Añade referencias oficiales de PHP, Python y Arduino para consulta según el stack afectado.
 - Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.

@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.12** con **Sabas Efficient Development V0.4.1** y soporta:
+Este bundle combina **Sabas Secure Development V0.6.13** con **Sabas Efficient Development V0.4.1** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -10,6 +10,10 @@ La forma recomendada de trabajar es mediante `Setup-SabasSecureDev.ps1`. El inst
 
 Con `-InstallCompletionHook`, revisa y vuelve a confiar los dos eventos de
 [revisión de turno de Codex](docs/codex-turn-review.md).
+
+El [aviso opcional de releases](docs/update-notices.md) se activa expresamente;
+no se instala ninguna actualización automáticamente. El lanzador explícito de
+Codex CLI es independiente de los hooks, y los otros destinos usan check manual.
 
 ## Requisitos
 

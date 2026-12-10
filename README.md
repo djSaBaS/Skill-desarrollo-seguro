@@ -56,7 +56,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.6.12 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.6.13 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
@@ -65,11 +65,15 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.6.12**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.6.13**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
 referencia del stack afectado. El inventario y los resultados de mantenimiento
 del pin opcional figuran en [skills externas](EXTERNAL-SKILLS.md).
+
+El [aviso voluntario de actualizaciones](docs/update-notices.md) consulta únicamente
+releases estables como máximo una vez cada siete días por usuario/equipo.
+Está desactivado por defecto y separado del actualizador y de los hooks.
 
 Además incluye:
 

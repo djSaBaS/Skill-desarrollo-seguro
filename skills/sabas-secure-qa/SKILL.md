@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.12"
+  version: "0.6.13"
   category: secure-development
 ---
 

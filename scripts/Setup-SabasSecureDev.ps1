@@ -400,6 +400,29 @@ if ($NeedsCoreInstaller) {
     if (-not $?) { throw 'Core Codex/Hermes installation failed.' }
 }
 
+# Registra un recibo del bundle por destino; no habilita avisos ni usa la red.
+function Register-SabasUpdateReceipt {
+    param([string]$PlatformName, [string]$SkillsTarget)
+    # La metadata auxiliar es de mejor esfuerzo y no invalida una instalación correcta.
+    try {
+        # Utiliza el comprobador del bundle que acaba de superar el self-test.
+        $NoticeScript = Join-Path $PSScriptRoot 'sabas_update_notice.py'
+        # Selecciona Python igual que el runner del bundle.
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            & py -3 -B $NoticeScript --home $HOME record $PlatformName --root $SkillsTarget --bundle $PackageRoot
+        }
+        else {
+            & python -B $NoticeScript --home $HOME record $PlatformName --root $SkillsTarget --bundle $PackageRoot
+        }
+        # No acredita la versión si no se pudo guardar el recibo.
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'Sabas update receipt NOT_VERIFIED.' }
+    }
+    catch {
+        # Un error de metadata nunca activa una consulta ni altera otras skills.
+        Write-Warning 'Sabas update receipt NOT_VERIFIED.'
+    }
+}
+
 # Completa los módulos independientes en Codex.
 if (($Target -eq 'Codex') -or ($Target -eq 'All')) {
     # Define el árbol estándar compartido por Codex CLI/IDE.
@@ -418,6 +441,8 @@ if (($Target -eq 'Codex') -or ($Target -eq 'All')) {
         # Verifica la integridad del hook cuando existe.
         Test-SabasCodexHookIntegrity
     }
+    # Registra el bundle tras finalizar el destino Codex.
+    Register-SabasUpdateReceipt -PlatformName 'Codex' -SkillsTarget $CodexSkillsTarget
 }
 
 # Completa los módulos independientes en el home efectivo de Hermes.
@@ -434,12 +459,20 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'All')) {
         if ($HasAdvisor) { Install-SabasPortableSkill -SkillName 'sabas-model-advisor' -SkillsTarget $HermesSkillsTarget -PlatformName 'Hermes' }
         if ($HasAiThreatModel) { Install-SabasPortableSkill -SkillName 'sabas-ai-threat-model' -SkillsTarget $HermesSkillsTarget -PlatformName 'Hermes' }
     }
+    else {
+        # Resuelve el destino efectivo también para el grupo Seguridad sin extras.
+        $HermesSkillsTarget = Resolve-SabasHermesSkillsTarget
+    }
+    # Registra el bundle tras finalizar el destino Hermes.
+    Register-SabasUpdateReceipt -PlatformName 'Hermes' -SkillsTarget $HermesSkillsTarget
 }
 
 # Instala Antigravity cuando fue seleccionado explícitamente o mediante All.
 if (($Target -eq 'Antigravity') -or ($Target -eq 'All')) {
     # Ejecuta la integración basada únicamente en Agent Skills.
     Install-SabasAntigravity
+    # Registra el bundle tras finalizar el destino Antigravity.
+    Register-SabasUpdateReceipt -PlatformName 'Antigravity' -SkillsTarget (Join-Path $HOME '.gemini\config\skills')
 }
 
 # Informa de la operación completada.
