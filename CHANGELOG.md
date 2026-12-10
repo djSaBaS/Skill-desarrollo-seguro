@@ -8,8 +8,9 @@
   destinos, sin cambiar el actualizador ni el Stop Hook.
 - Incluye pruebas deterministas de reloj, transporte, recibos y concurrencia.
 - Añade un diagnóstico local de descubrimiento y confianza de los hooks mediante
-  hooks/list, sin turnos de modelo ni escrituras de confianza; documenta el fallo
-  de la repetición nativa y la prueba pendiente.
+  hooks/list, sin turnos de modelo ni escrituras de confianza.
+- Verifica la confianza persistente y el recordatorio de cierre en Codex CLI
+  0.175.0 para Windows. La prueba con 0.154.0 en el perfil original sigue pendiente.
 
 - Añade referencias oficiales de PHP, Python y Arduino para consulta según el stack afectado.
 - Registra disponibilidad, actividad, procedencia y avisos públicos del pin de skills externas.

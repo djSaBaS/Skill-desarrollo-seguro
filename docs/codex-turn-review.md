@@ -114,8 +114,34 @@ exclusivamente el perfil ficticio sin credenciales de producción.
   de cliente. No se debe consumir cuota de inferencia si la prueba usa
   el proveedor fijo de loopback.
 
-El diagnóstico tiene pruebas sintéticas; la ejecución contra un cliente
-real sigue NOT_VERIFIED hasta recoger su salida. El hook sigue siendo un
-recordatorio, no una barrera obligatoria de seguridad.
+El diagnóstico tiene pruebas sintéticas. La compatibilidad comprobada
+en un cliente real se limita a las combinaciones que se documentan a
+continuación. El hook es un recordatorio y el control obligatorio de
+publicación sigue en CI.
+
+### Contraste con Codex CLI 0.175.0 en Windows
+
+Se descargó el [ZIP oficial de 0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
+y se verificó su SHA-256 antes de extraerlo. Se utilizó un perfil temporal
+nuevo y el instalador de SABAS 0.6.13. El diagnóstico confirmó inicialmente
+un handler habilitado y sin confianza para cada evento. Tras revisarlos y
+autorizarlos en la interfaz del cliente, un proceso nuevo reconoció
+ambos como `trusted` y confirmó que el script instalado coincidía con el
+bundle.
+
+Sin omitir el control de confianza, el loopback nativo verificó la captura
+del HEAD inicial, el aviso con el SHA exacto tras un commit con árbol
+limpio y una captura al nuevo HEAD en el siguiente turno. Un recibo
+`PASS` con ámbito no verificable provocó otra respuesta y un aviso
+`NOT_VERIFIED` en el protocolo de cliente. Con `BLOCKED` sin huella,
+el turno cerró en una sola respuesta y el cliente registró el aviso de
+ámbito no verificable. En una sesión interactiva con el clasificador
+ausente se mostró el aviso de que la revisión seguía `NOT_VERIFIED`.
+Las respuestas de las pruebas procedían de un proveedor fijo en loopback.
+
+La prueba acredita esta combinación de Windows, CLI y perfil. La
+persistencia en el perfil original con 0.154.0 sigue `NOT_VERIFIED`.
+Cambiar de versión y de perfil en la misma prueba no identifica por sí
+solo la causa del fallo anterior.
 
 Contrato consultado: [protocolo hooks/list de Codex 0.154.0](https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/app-server-protocol/src/protocol/v2/plugin.rs).

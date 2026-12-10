@@ -79,6 +79,7 @@ Además incluye:
 
 - [`security_context.py`](skills/sabas-secure-qa/references/context-scope.md): clasifica el alcance del cambio (pendiente o desde una base Git) y genera su huella SHA-256 cuando puede verificarlo.
 - Plugin de Hermes y [recordatorio de cierre opcional para Codex](docs/codex-turn-review.md), que incluye commits del turno si se registró la base.
+  La confianza persistente y los avisos se comprobaron en Windows con Codex CLI 0.175.0.
 - 20 skills defensivas externas opcionales, fijadas por commit (Codex y Hermes).
 - Autopruebas y manifiesto SHA-256.
 
