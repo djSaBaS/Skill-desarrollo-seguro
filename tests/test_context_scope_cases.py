@@ -153,6 +153,47 @@ class ControlDeletionCases(unittest.TestCase):
             self.assertIn(("password_verify", "added"), {(s["pattern"], s.get("change")) for s in signals})
 
 
+class ExecutableSurfaceCases(unittest.TestCase):
+    """Cover missing routing markers without executing fixture code."""
+
+    def test_explicit_calls_and_public_wp_ajax(self):
+        classifier = load_classifier(SCRIPT)
+        markers = ("os.system(", "subprocess.run(", "cp.exec(", "cp.execSync(",
+                   "eval(", "Function(", "new Function(")
+        for marker in markers:
+            with self.subTest(marker=marker):
+                self.assertEqual(classifier.classify_risk(["example.js"], "// " + marker)["risk"], "R4")
+        self.assertEqual(classifier.classify_risk(["example.js"], "// function(")["risk"], "R1")
+        self.assertEqual(classifier.classify_risk(["example.php"], "// wp_ajax_nopriv_example")["risk"], "R3")
+
+    def test_untracked_executable_and_build_configuration_content(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-build-inputs-") as directory:
+            repo = Path(directory)
+            init(repo)
+            names = [f"example.{suffix}" for suffix in ("mjs", "cjs", "c", "cpp", "h", "hpp", "ino")]
+            names += ["CMakeLists.txt", "Makefile", "meson.build", "build.ninja"]
+            for name in names:
+                (repo / name).write_text("# marker only: eval(\n", encoding="utf-8")
+            _, evidence, *_ = classifier.collect_changes(repo, b"")
+            self.assertEqual({item.path for item in evidence if "eval(" in item.added}, set(names))
+            self.assertEqual(classifier.classify_risk(["CMakeLists.txt"], "")["risk"], "R1")
+            self.assertIn("cmake", classifier.detect_stack(repo))
+
+    def test_tracked_build_artifacts_and_ignored_dependencies(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-build-tracked-") as directory:
+            repo = Path(directory)
+            init(repo)
+            for name in ("build", "dist", "vendor", "node_modules"):
+                (repo / name).mkdir()
+                (repo / name / "example.js").write_text("// marker only: eval(\n", encoding="utf-8")
+            self.assertEqual(classifier.build_context(repo)["risk"]["risk"], "R0")
+            git(repo, "add", "--", "build/example.js", "dist/example.js")
+            self.assertEqual(classifier.build_context(repo)["risk"]["risk"], "R4")
+            self.assertEqual(classifier.classify_risk(["vendor/example.js", "node_modules/example.js"], "")["risk"], "R0")
+
+
 if __name__ == "__main__":
     # Optional observation mode compares revisions with the exact same fixtures.
     parser = argparse.ArgumentParser()

@@ -21,7 +21,11 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 # Define extensiones que normalmente representan código ejecutable o configuración relevante.
-CODE_SUFFIXES = {".php", ".phtml", ".inc", ".ino", ".cpp", ".h", ".py", ".js", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
+CODE_SUFFIXES = {".php", ".phtml", ".inc", ".ino", ".c", ".cpp", ".h", ".hpp", ".cmake", ".py",
+                 ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
+# Estas entradas controlan la compilación, aunque .txt o su sufijo no lo indiquen.
+BUILD_FILES = {"cmakelists.txt", "makefile", "gnumakefile", "meson.build", "build.ninja",
+               "sconstruct", "wscript", "platformio.ini"}
 # Define extensiones que normalmente representan documentación sin impacto ejecutable directo.
 DOC_SUFFIXES = {".md", ".txt", ".rst", ".adoc"}
 # Estos nombres son superficie real aunque su extensión parezca inocua.
@@ -47,7 +51,9 @@ GIT_READ = ["git", "-c", "core.fsmonitor=false", "--no-optional-locks"]
 DIFF_SAFETY = ["--no-ext-diff", "--no-textconv", "--no-renames"]
 
 # Define directorios que no deben influir en el inventario de código propio.
-IGNORED_PARTS = {".git", "vendor", "node_modules", "dist", "build", "coverage"}
+IGNORED_PARTS = {".git", "vendor", "node_modules", "coverage"}
+# Una salida local no versionada queda fuera; una salida preparada o versionada entra en el diff.
+LOCAL_BUILD_PARTS = {"dist", "build"}
 # Define señales de alto riesgo que pueden aparecer en rutas o en líneas añadidas del diff.
 HIGH_RISK_PATTERNS = {
     "authentication": re.compile(r"auth|login|logout|password|passwd|reset|mfa|session", re.IGNORECASE),
@@ -65,7 +71,11 @@ HIGH_RISK_PATTERNS = {
 }
 # Define señales críticas que exigen una revisión profunda aunque el cambio sea pequeño.
 CRITICAL_RISK_PATTERNS = {
-    "code_execution": re.compile(r"(?<![\w:.>])(?:eval|exec|shell_exec|system|passthru|proc_open)\s*\(|\bsubprocess\b", re.IGNORECASE),
+    # Mantiene Function sensible a mayúsculas y distingue las llamadas de un mero import.
+    "code_execution": re.compile(
+        r"(?<![\w:.>])(?i:eval|exec|shell_exec|system|passthru|proc_open)\s*\("
+        r"|\b(?:os\.system|subprocess\.(?:run|Popen|call|check_call|check_output)|cp\.exec(?:Sync)?|Function)\s*\("
+    ),
     "unsafe_deserialization": re.compile(r"\bunserialize\s*\(|pickle\.loads|yaml\.load\s*\(", re.IGNORECASE),
     # Detecta .env y sus variantes reales, pero no el ejemplo sin credenciales.
     "secret_files": re.compile(r"(^|/)(\.env(?!\.example(?:/|$))(?:\.[^/]*)?|\.dev\.vars(?!\.example(?:/|$))(?:\.[^/]*)?|wp-config\.php|.*private.*key.*|.*secret.*)(/|$)", re.IGNORECASE),
@@ -79,6 +89,8 @@ DIFF_CRITICAL_RISK_PATTERNS = {
 }
 # Define señales de alto riesgo que solo deben elevar el análisis cuando aparecen en código añadido.
 DIFF_HIGH_RISK_PATTERNS = {
+    # Los hooks nopriv abren una superficie accesible sin cuenta de WordPress.
+    "public_wp_ajax": re.compile(r"\bwp_ajax_nopriv(?:_\w*)?\b"),
     # Entrada PHP no confiable: señala revisión, no demuestra flujo a un sink.
     "php_request_input": re.compile(r"\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b", re.IGNORECASE),
     # Detecta acceso SQL explícito para exigir revisión profunda de parametrización y autorización de datos.
@@ -188,7 +200,8 @@ def read_layer(repo_root: Path, layer: tuple[str, ...]) -> list[FileDiff]:
 def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], list[FileDiff]]:
     # Two independent diffs retain staged content even when the worktree undoes it.
     layers = [("--cached", base_commit.decode("ascii")) if base_commit else ("--cached",), ()]
-    untracked = read_git_paths(repo_root, "ls-files", "-z", "--others", "--exclude-standard")
+    untracked = [path for path in read_git_paths(repo_root, "ls-files", "-z", "--others", "--exclude-standard")
+                 if LOCAL_BUILD_PARTS.isdisjoint(Path(path).parts[:-1])]
     changed = set(untracked)
     content = []
     for layer in layers:
@@ -196,7 +209,7 @@ def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], lis
         changed.update(item.path for item in patch)
         content.extend(patch)
     for clean_path in untracked:
-        if is_ignored(clean_path) or Path(clean_path).suffix.lower() not in CODE_SUFFIXES:
+        if is_ignored(clean_path) or not is_executable_file(clean_path):
             continue
         relative = Path(clean_path)
         # Match the fingerprint's no-symlink policy for untracked content reads.
@@ -234,6 +247,9 @@ def detect_stack(repo_root: Path) -> list[str]:
     if (repo_root / ".github" / "workflows").exists():
         # Añade CI de GitHub.
         stack.add("github-actions")
+    # Detecta el punto de entrada habitual de CMake sin recorrer el árbol generado.
+    if (repo_root / "CMakeLists.txt").is_file():
+        stack.add("cmake")
     # Busca señales de WordPress sin recorrer árboles gigantes.
     wordpress_markers = [repo_root / "wp-config.php", repo_root / "wp-content", repo_root / "wordpress"]
     # Comprueba los marcadores conocidos.
@@ -253,12 +269,19 @@ def detect_stack(repo_root: Path) -> list[str]:
     # Devuelve una lista ordenada para resultados reproducibles.
     return sorted(stack)
 
-# Determina si una ruta debe ignorarse por pertenecer a dependencias/build.
+# Determina si una ruta queda fuera del código propio.
 def is_ignored(path_text: str) -> bool:
     # Convierte la ruta a partes normalizadas.
     parts = Path(path_text).parts
     # Devuelve verdadero si alguna parte pertenece al conjunto ignorado.
     return any(part in IGNORED_PARTS for part in parts)
+
+
+def is_executable_file(path: str) -> bool:
+    """Include compiled sources and build inputs independent of extension."""
+    # La clasificación considera el nombre completo antes de tratar un .txt como documentación.
+    leaf = Path(path)
+    return leaf.name.lower() in BUILD_FILES or leaf.suffix.lower() in CODE_SUFFIXES
 
 def is_dependency_file(path: str) -> bool:
     name = Path(path).name.lower()
@@ -291,7 +314,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
     score = 0
     # Determina si todos los cambios parecen documentales.
     docs_only = bool(relevant_files) and all(
-        Path(path).suffix.lower() in DOC_SUFFIXES
+        Path(path).suffix.lower() in DOC_SUFFIXES and not is_executable_file(path)
         and not is_dependency_file(path)
         and Path(path).name.lower() not in EDGE_FILES
         and not agent_surface(path)
@@ -341,7 +364,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
             # Registra el motivo.
             reasons.append(f"database schema/query surface changed: {path}")
         # Marca código ordinario como R1 si no había señales superiores.
-        if Path(path).suffix.lower() in CODE_SUFFIXES:
+        if is_executable_file(path):
             # Garantiza al menos R1.
             score = max(score, 1)
     # Evalúa patrones críticos en líneas añadidas del diff sin incluir esas líneas en la salida.
@@ -379,6 +402,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
     # Compara ambos lados por fichero y capa: un control de otro archivo no compensa su retirada.
     for change in changes or []:
         if change.path not in relevant_files or (Path(change.path).suffix.lower() in DOC_SUFFIXES
+                                                 and not is_executable_file(change.path)
                                                  and not agent_surface(change.path)):
             continue
         for name, pattern in SECURITY_CONTROLS.items():

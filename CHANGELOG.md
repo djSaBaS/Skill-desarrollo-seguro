@@ -3,6 +3,7 @@
 ## V0.6.15 — En preparación
 
 - Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
+- Amplía las señales de ejecución, AJAX público y superficies de compilación o código versionado.
 
 ## V0.6.14 — Corrección de instalación en macOS
 
