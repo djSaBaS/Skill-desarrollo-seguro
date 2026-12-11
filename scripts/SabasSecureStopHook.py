@@ -111,32 +111,16 @@ def extract_risk(context: dict) -> str:
     # Devuelve la clasificación construida.
     return f"R{maximum}"
 
-# Comprueba que el último mensaje contenga un recibo válido ligado a la huella actual.
+def receipt_values(message: str, marker: str) -> list[str]:
+    # Count malformed and repeated markers too; a value cannot continue on the next line.
+    return [line[len(marker):].strip(" \t") for line in message.splitlines() if line.startswith(marker)]
+
+
 def has_valid_security_receipt(last_message: str, expected_fingerprint: str) -> bool:
-    # Rechaza una huella vacía porque no puede demostrar correspondencia con el cambio actual.
-    if not expected_fingerprint:
-        # Obliga a una nueva pasada del gate cuando falta la evidencia determinista.
-        return False
-    # Escapa los valores permitidos antes de construir la expresión regular.
-    allowed_verdicts = "|".join(re.escape(value) for value in VERDICT_VALUES)
-    # Construye una expresión que acepta únicamente los tres veredictos documentados.
-    verdict_pattern = re.compile(
-        # Exige el prefijo exacto seguido de un valor permitido y fin de línea.
-        rf"(?m)^{re.escape(VERDICT_MARKER)}\s*({allowed_verdicts})\s*$"
-    )
-    # Comprueba que exista exactamente un veredicto estructurado en una línea propia.
-    if verdict_pattern.search(last_message) is None:
-        # Rechaza menciones narrativas o ejemplos que contengan solo el texto del marcador.
-        return False
-    # Escapa la huella porque se usa dentro de una expresión regular.
-    escaped_fingerprint = re.escape(expected_fingerprint)
-    # Construye el patrón de huella exacta para el estado actual.
-    fingerprint_pattern = re.compile(
-        # Exige una línea propia para reducir coincidencias accidentales en prosa.
-        rf"(?m)^{re.escape(FINGERPRINT_MARKER)}\s*{escaped_fingerprint}\s*$"
-    )
-    # Devuelve verdadero únicamente cuando la huella coincide exactamente.
-    return fingerprint_pattern.search(last_message) is not None
+    # A receipt is bound to the exact current scope and has one value per marker.
+    verdicts = receipt_values(last_message, VERDICT_MARKER)
+    return (len(verdicts) == 1 and verdicts[0] in VERDICT_VALUES and bool(expected_fingerprint)
+            and receipt_values(last_message, FINGERPRINT_MARKER) == [expected_fingerprint])
 
 # Determina si existe superficie ejecutable cambiada suficiente para aplicar el gate.
 def has_changed_surface(context: dict) -> bool:
@@ -234,19 +218,23 @@ def stop_result(event: dict, cwd: str, snapshot: Path | None) -> dict:
         return {"systemMessage": "Sabas: clasificador no disponible. Revisión NOT_VERIFIED; no se ha emitido PASS."}
     scope = context.get("change_scope")
     status = scope.get("status") if isinstance(scope, dict) else None
-    if status == "NO_CHANGES":
+    if context.get("git_available") is False:
+        return {"systemMessage": "Sabas: sin repositorio Git verificable. Revisión NOT_VERIFIED."}
+    truncated = context.get("truncated") is True
+    if status == "NO_CHANGES" and not truncated:
         if snapshot is not None and not baseline:
             return {"systemMessage": "Sabas: no hay base del inicio del turno. Los commits previos al cierre quedan NOT_VERIFIED."}
-        return {}
+        return {"systemMessage": "Sabas: no hay cambios en el ámbito del turno. Revisión NOT_VERIFIED."}
     risk = extract_risk(context)
-    if risk not in REVIEW_RISKS or not has_changed_surface(context):
+    if not truncated and (risk not in REVIEW_RISKS or not has_changed_surface(context)):
         return {}
     fingerprint = str(context.get("gate_fingerprint") or "")
-    # Without a verified scope, a single explicit BLOCKED can report failure, never success.
-    if status == "NOT_VERIFIED":
-        verdicts = re.findall(r"(?m)^SABAS_SECURITY_VERDICT:[ \t]*([^\r\n]*)", last_message)
-        if [item.strip() for item in verdicts] == ["BLOCKED"]:
-            return {"systemMessage": "Sabas: revisión BLOCKED sin huella porque el alcance sigue NOT_VERIFIED."}
+    # Partial or unknown scope permits a matching report of failure only.
+    if truncated or status == "NOT_VERIFIED":
+        expected = [fingerprint] if fingerprint else []
+        if (receipt_values(last_message, VERDICT_MARKER) == ["BLOCKED"]
+                and receipt_values(last_message, FINGERPRINT_MARKER) == expected):
+            return {"systemMessage": "Sabas: revisión BLOCKED. El alcance sigue NOT_VERIFIED."}
     elif has_valid_security_receipt(last_message, fingerprint):
         return {}
     # Do not keep the conversation open in a loop; report the missing receipt visibly.
@@ -259,6 +247,8 @@ def stop_result(event: dict, cwd: str, snapshot: Path | None) -> dict:
             f"Usa --base {base} con security_context.py para incluir los commits del turno. " if base else ""
         ) + "Ejecuta los controles aplicables; emite veredicto y la huella exacta del ámbito revisado."
     )
+    if truncated:
+        detail = "La cobertura del clasificador es parcial. Revisa las omisiones; comunica BLOCKED si persisten. " + detail
     return {"decision": "block", "reason": f"Sabas pide revisar el ámbito {risk}. {detail}"}
 
 

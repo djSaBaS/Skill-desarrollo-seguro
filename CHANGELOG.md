@@ -6,6 +6,7 @@
 - Amplía las señales de ejecución, AJAX público y superficies de compilación o código versionado.
 - Expone cobertura parcial del clasificador y sus motivos, incluso en riesgo bajo.
 - Identifica el origen y archivo de las señales sin mezclar ejemplos documentales con código.
+- El hook rechaza recibos ambiguos, avisa sin bloquear fuera de Git y pide revisión si la cobertura es parcial.
 
 ## V0.6.14 — Corrección de instalación en macOS
 

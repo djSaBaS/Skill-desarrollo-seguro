@@ -15,10 +15,13 @@ para revisar el diff neto, incluso cuando el árbol está limpio. Si no
 cambia, se conserva el ámbito de cambios pendientes. Sin base válida,
 no acredita el historial commiteado.
 
-Si el ámbito no se pudo verificar, `BLOCKED` sin huella comunica que
-la revisión no se pudo completar; no concede un PASS. Si falta el
-clasificador o no hay recibo válido tras un recordatorio, el hook emite
-un aviso sin crear ciclos de cierre.
+El recibo admite un solo veredicto y, cuando existe, una sola huella del
+ámbito. Un turno sin cambios o fuera de Git solo recibe un aviso
+`NOT_VERIFIED`. En Git, la cobertura parcial (`truncated=true`) solicita
+revisión aunque el riesgo observado sea bajo o el estado sea `NO_CHANGES`.
+Un único `BLOCKED` con la huella disponible comunica que el ámbito sigue
+sin verificarse. Si falta el clasificador o el recibo tras un recordatorio,
+el hook avisa y evita ciclos de cierre.
 
 El hook es **un recordatorio**, no una barrera de seguridad. La huella
 identifica el estado y ámbito revisados, no demuestra que se ejecutaron

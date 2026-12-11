@@ -553,9 +553,11 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
     changed_files: list[str] = []
     gate_fingerprint = None
     reviewed_base = None
+    git_available = False
     omissions: set[str] = set()
     try:
         repo_root = resolve_repo_root(repo)
+        git_available = True
         head = resolve_commit(repo_root, "HEAD", unborn_ok=True)
         requested_base = resolve_commit(repo_root, base) if base is not None else None
         reviewed_base = (requested_base or head).decode("ascii") or None
@@ -599,6 +601,7 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
         "stack": stack,
         "changed_files": changed_files,
         "change_scope": {"kind": scope, "status": status, "base_commit": reviewed_base},
+        "git_available": git_available,
         "gate_fingerprint": gate_fingerprint,
         "truncated": bool(omissions),
         "truncation_reason": ",".join(sorted(omissions)) or None,

@@ -1,5 +1,6 @@
 """Test the real hook CLI with synthetic lifecycle events and inert files."""
 import json
+import importlib.util
 import os
 from pathlib import Path
 import shutil
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / "scripts/SabasSecureStopHook.py"
@@ -56,7 +58,9 @@ class StopTurnTest(unittest.TestCase):
         self.assertIn("--base " + self.initial, first["reason"])
         self.assertIn("NOT_VERIFIED", self.hook("Stop", active=True)["systemMessage"])
         self.hook("UserPromptSubmit", turn="turn-2")
-        self.assertEqual(self.hook("Stop", turn="turn-2"), {})
+        clean = self.hook("Stop", turn="turn-2")
+        self.assertIn("NOT_VERIFIED", clean["systemMessage"])
+        self.assertNotIn("decision", clean)
 
     def test_missing_classifier_and_missing_start_are_visible(self):
         self.assertIn("NOT_VERIFIED", self.hook("Stop")["systemMessage"])
@@ -66,12 +70,37 @@ class StopTurnTest(unittest.TestCase):
     def test_not_verified_grants_no_pass(self):
         outside = self.root / "no-git"
         outside.mkdir()
-        self.assertEqual(self.hook("Stop", "SABAS_SECURITY_VERDICT: PASS", cwd=outside)["decision"], "block")
+        passing = self.hook("Stop", "SABAS_SECURITY_VERDICT: PASS", cwd=outside)
+        self.assertNotIn("decision", passing)
+        self.assertIn("NOT_VERIFIED", passing["systemMessage"])
         status = self.hook("Stop", "SABAS_SECURITY_VERDICT: BLOCKED", cwd=outside)
         self.assertNotIn("decision", status)
         self.assertIn("NOT_VERIFIED", status["systemMessage"])
         mixed = self.hook("Stop", "SABAS_SECURITY_VERDICT: BLOCKED\nSABAS_SECURITY_VERDICT: PASS", cwd=outside)
-        self.assertEqual(mixed["decision"], "block")
+        self.assertNotIn("decision", mixed)
+        self.assertIn("NOT_VERIFIED", mixed["systemMessage"])
+
+    def test_truncation_requests_review_for_low_risk_and_without_changes(self):
+        (self.repo / "example.py").write_text("# harmless fixture\n" * 4_000, encoding="utf-8")
+        self.assertEqual(self.hook("Stop")["decision"], "block")
+        spec = importlib.util.spec_from_file_location("stop_hook_fixture", HOOK)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        context = {"change_scope": {"status": "NO_CHANGES"}, "git_available": True, "truncated": True}
+        with patch.object(module, "classify_repository", return_value=context):
+            self.assertEqual(module.stop_result({}, str(self.repo), None)["decision"], "block")
+
+    def test_multiple_verdicts_are_rejected_for_a_real_scope(self):
+        (self.repo / "auth.py").write_text("# harmless fixture\n", encoding="utf-8")
+        report = json.loads(subprocess.check_output([sys.executable, "-B", str(CLASSIFIER),
+                                                     "--repo", str(self.repo)], env=self.env))
+        fingerprint = report["gate_fingerprint"]
+        receipt = f"SABAS_SECURITY_VERDICT: PASS\nSABAS_SECURITY_FINGERPRINT: {fingerprint}"
+        self.assertEqual(self.hook("Stop", receipt), {})
+        for value in ("BLOCKED", "PASS", "INVALID"):
+            with self.subTest(value=value):
+                result = self.hook("Stop", receipt + f"\nSABAS_SECURITY_VERDICT: {value}")
+                self.assertEqual(result["decision"], "block")
 
 
 if __name__ == "__main__":
