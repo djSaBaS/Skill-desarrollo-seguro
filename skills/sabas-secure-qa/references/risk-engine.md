@@ -84,6 +84,8 @@ Default mode: `RELEASE` for a release task, otherwise `DEEP` with release-grade 
 
 The JSON classifier reports `truncated` and `truncation_reason` when Git supplies binary evidence, an untracked source cannot be read safely in full, or the content budget is exhausted. Untracked sources have a 50,000-byte read window and files above 200,000 bytes are omitted. The aggregate 200,000-byte budget covers additions and removals. The observed risk stays independent of coverage. Review the omitted scope before claiming completion. The fingerprint identifies the change.
 
+`risk.signals` lists the source (`path` or `content`), pattern and file without including the matched text. Content signals also identify the operation. Ordinary documentation and vendored dependencies are excluded from both signal sources.
+
 When several signals exist, prefer the highest level. Never average a critical signal down.
 
 Use impact questions:

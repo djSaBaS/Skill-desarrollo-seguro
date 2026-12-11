@@ -82,6 +82,20 @@ CRITICAL_RISK_PATTERNS = {
     "financial": re.compile(r"payment|checkout|balance|credit|invoice|refund|charge", re.IGNORECASE),
     "crypto": re.compile(r"encrypt|decrypt|cipher|private[_-]?key|signing[_-]?key|cryptograph", re.IGNORECASE),
 }
+# Content needs operational cues where path keywords overlap with everyday syntax.
+CONTENT_HIGH_RISK_PATTERNS = {
+    **HIGH_RISK_PATTERNS,
+    "authorization": re.compile(
+        r"permission|capabilit|authoriz|tenant|ownership|\badmin\b|\b(?:grant|assign|revoke|set|check)_?role\b", re.I
+    ),
+    "files": re.compile(r"\b(?:upload|download|attachment)\w*|\b(?:import|export)(?:[_A-Z]\w*|\s*\()"),
+}
+CONTENT_CRITICAL_RISK_PATTERNS = {
+    **CRITICAL_RISK_PATTERNS,
+    "financial": re.compile(r"payment|checkout|credit|invoice|refund|charge|\bbalance(?:_(?:due|total)|\s*\()", re.I),
+}
+# Secret filenames are path signals. Literal values use a separate content rule.
+CONTENT_CRITICAL_RISK_PATTERNS.pop("secret_files")
 # Define señales críticas que solo se evalúan sobre contenido añadido para evitar falsos positivos por nombres de archivo.
 DIFF_CRITICAL_RISK_PATTERNS = {
     # Detecta asignaciones literales que parecen contener material de credencial sin conservar el valor detectado.
@@ -366,6 +380,9 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
         return {"score": 0, "risk": "R0", "mode": "FAST", "reasons": ["documentation-only change"], "signals": []}
     # Recorre las rutas para detectar superficies críticas.
     for path in relevant_files:
+        # Documentation does not contribute path or content signals in mixed diffs.
+        if is_nonoperational_doc(path):
+            continue
         # Evalúa cada patrón crítico contra la ruta.
         for label, pattern in CRITICAL_RISK_PATTERNS.items():
             # Incrementa riesgo cuando el patrón aparece.
@@ -374,6 +391,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
                 score = max(score, 4)
                 # Registra una razón sin revelar contenido del archivo.
                 reasons.append(f"critical surface in path: {label} ({path})")
+                signals.append({"origin": "path", "pattern": label, "file": path})
         # Evalúa cada patrón alto contra la ruta.
         for label, pattern in HIGH_RISK_PATTERNS.items():
             # Detecta la señal relevante.
@@ -382,69 +400,55 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
                 score = max(score, 3)
                 # Registra la superficie.
                 reasons.append(f"high-risk surface in path: {label} ({path})")
+                signals.append({"origin": "path", "pattern": label, "file": path})
         # Eleva cambios en lockfiles/manifiestos a R2 por supply chain.
         if is_dependency_file(path):
             # Marca riesgo moderado como mínimo.
             score = max(score, 2)
             # Registra supply chain.
             reasons.append(f"dependency/supply-chain file changed: {path}")
+            signals.append({"origin": "path", "pattern": "dependency", "file": path})
         # La configuración de distribución puede modificar un límite de confianza.
         if Path(path).name.lower() in EDGE_FILES:
             score = max(score, 3)
             reasons.append(f"edge/serving configuration changed: {path}")
+            signals.append({"origin": "path", "pattern": "edge", "file": path})
         # No trate cambios en controles operativos de agentes como simple texto.
         agent_reason = agent_surface(path)
         if agent_reason:
             score = max(score, 3)
             reasons.append(f"agent_surface: {agent_reason} ({path})")
+            signals.append({"origin": "path", "pattern": "agent_surface", "file": path})
         # Eleva SQL/migraciones a R3 porque pueden afectar controles de datos.
         if Path(path).suffix.lower() == ".sql" or "migration" in path.lower():
             # Marca alto riesgo.
             score = max(score, 3)
             # Registra el motivo.
             reasons.append(f"database schema/query surface changed: {path}")
+            signals.append({"origin": "path", "pattern": "database", "file": path})
         # Marca código ordinario como R1 si no había señales superiores.
         if is_executable_file(path):
             # Garantiza al menos R1.
             score = max(score, 1)
-    # Evalúa patrones críticos en líneas añadidas del diff sin incluir esas líneas en la salida.
-    for label, pattern in CRITICAL_RISK_PATTERNS.items():
-        # Comprueba el patrón sobre el texto añadido.
-        if pattern.search(added_diff):
-            # Eleva a R4.
-            score = max(score, 4)
-            # Registra únicamente el tipo de señal.
-            reasons.append(f"critical pattern added in diff: {label}")
-    # Evalúa patrones de alto riesgo en líneas añadidas.
-    for label, pattern in HIGH_RISK_PATTERNS.items():
-        # Comprueba la señal.
-        if pattern.search(added_diff):
-            # Eleva a R3 como mínimo.
-            score = max(score, 3)
-            # Registra el tipo de señal.
-            reasons.append(f"high-risk pattern added in diff: {label}")
-    # Evalúa señales críticas específicas de contenido añadido, como credenciales literales.
-    for label, pattern in DIFF_CRITICAL_RISK_PATTERNS.items():
-        # Comprueba el patrón sin añadir el valor coincidente a la salida.
-        if pattern.search(added_diff):
-            # Eleva a R4 para forzar un gate RELEASE.
-            score = max(score, 4)
-            # Registra únicamente la clase de señal detectada.
-            reasons.append(f"critical content pattern added in diff: {label}")
-    # Evalúa superficies de alto riesgo específicas del contenido añadido.
-    for label, pattern in DIFF_HIGH_RISK_PATTERNS.items():
-        # Comprueba la señal sin conservar el fragmento de código.
-        if pattern.search(added_diff):
-            # Eleva a R3 para exigir revisión profunda.
-            score = max(score, 3)
-            # Registra únicamente la categoría del riesgo.
-            reasons.append(f"high-risk content pattern added in diff: {label}")
+    # Compatibility for callers supplying a text diff attributable to a single file.
+    if changes is None:
+        changes = [FileDiff(relevant_files[0], added_diff, "")] if len(relevant_files) == 1 else []
+    content_rules = (
+        (4, "critical pattern", CONTENT_CRITICAL_RISK_PATTERNS),
+        (3, "high-risk pattern", CONTENT_HIGH_RISK_PATTERNS),
+        (4, "critical content pattern", DIFF_CRITICAL_RISK_PATTERNS),
+        (3, "high-risk content pattern", DIFF_HIGH_RISK_PATTERNS),
+    )
     # Compara ambos lados por fichero y capa: un control de otro archivo no compensa su retirada.
-    for change in changes or []:
-        if change.path not in relevant_files or (Path(change.path).suffix.lower() in DOC_SUFFIXES
-                                                 and not is_executable_file(change.path)
-                                                 and not agent_surface(change.path)):
+    for change in changes:
+        if is_ignored(change.path) or is_nonoperational_doc(change.path):
             continue
+        for level, reason, patterns in content_rules:
+            for label, pattern in patterns.items():
+                if pattern.search(change.added):
+                    score = max(score, level)
+                    reasons.append(f"{reason} added in diff: {label}")
+                    signals.append({"origin": "content", "pattern": label, "file": change.path, "change": "added"})
         for name, pattern in SECURITY_CONTROLS.items():
             added = bool(pattern.search(change.added))
             removed = bool(pattern.search(change.removed))
@@ -562,8 +566,7 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
             status = "CHANGES"
             # Route the observed diff through the existing risk rules.
             changes, omissions = limit_content(changes)
-            added_diff = "\n".join(change.added for change in changes)
-            risk = classify_risk(changed_files, added_diff, changes=changes)
+            risk = classify_risk(changed_files, "", changes=changes)
             # Issue a fingerprint only for an observable change in this scope.
             gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
         else:

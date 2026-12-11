@@ -194,6 +194,34 @@ class ExecutableSurfaceCases(unittest.TestCase):
             self.assertEqual(classifier.classify_risk(["vendor/example.js", "node_modules/example.js"], "")["risk"], "R0")
 
 
+class SignalCases(unittest.TestCase):
+    """Distinguish common UI and language syntax from security surfaces."""
+
+    def test_benign_content_and_documentation_in_mixed_change(self):
+        classifier = load_classifier(SCRIPT)
+        paths = ["page.jsx", "sample.py", "README.md", "docs/payment.md", "vendor/example.js"]
+        snippets = ['<div role="button" textWrap="balance" />', "import math", "// eval(", "// eval(", "// eval("]
+        changes = [classifier.FileDiff(path, text, "") for path, text in zip(paths, snippets)]
+        result = classifier.classify_risk(paths, "\n".join(snippets), changes=changes)
+        self.assertEqual(result["risk"], "R1")
+        self.assertEqual(result["signals"], [])
+
+    def test_content_and_path_signals_keep_provenance(self):
+        classifier = load_classifier(SCRIPT)
+        markers = {
+            "importData(": "files", "export_records(": "files", "grant_role(": "authorization",
+            "require_access(": "authorization", "invoice_total": "financial", "graphql(": "api_surface",
+            "webhook(": "external_effects", "trusted_proxy": "rate_limiting",
+        }
+        for marker, pattern in markers.items():
+            with self.subTest(marker=marker):
+                result = classifier.classify_risk(["example.js"], "// " + marker)
+                self.assertIn({"origin": "content", "pattern": pattern, "file": "example.js", "change": "added"},
+                              result["signals"])
+        result = classifier.classify_risk(["api/routes.js"], "")
+        self.assertIn({"origin": "path", "pattern": "api_surface", "file": "api/routes.js"}, result["signals"])
+
+
 class TruncationCases(unittest.TestCase):
     """Keep limited evidence distinguishable from a fully inspected scope."""
 

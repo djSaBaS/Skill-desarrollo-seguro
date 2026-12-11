@@ -5,6 +5,7 @@
 - Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
 - Amplía las señales de ejecución, AJAX público y superficies de compilación o código versionado.
 - Expone cobertura parcial del clasificador y sus motivos, incluso en riesgo bajo.
+- Identifica el origen y archivo de las señales sin mezclar ejemplos documentales con código.
 
 ## V0.6.14 — Corrección de instalación en macOS
 
