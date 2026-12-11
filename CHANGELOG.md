@@ -1,5 +1,9 @@
 # Changelog
 
+## V0.6.15 — En preparación
+
+- Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
+
 ## V0.6.14 — Corrección de instalación en macOS
 
 - Normaliza la ruta temporal de la autoprueba del diagnóstico de Codex.

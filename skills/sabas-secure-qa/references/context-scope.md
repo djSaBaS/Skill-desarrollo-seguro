@@ -3,6 +3,12 @@
 El script solo lee el repositorio y emite metadatos. No ejecuta el código,
 no demuestra vulnerabilidades y no sustituye a pruebas ni escáneres.
 
+Las señales de control se comparan por fichero y capa. Una coincidencia
+en ambos lados indica modificación y una coincidencia solo en el lado
+anterior indica retirada. Ambas requieren revisar el control efectivo.
+El informe identifica la categoría, el fichero y el tipo de cambio, sin
+copiar líneas eliminadas.
+
 ```bash
 python scripts/security_context.py --repo /ruta/del/proyecto
 python scripts/security_context.py --repo /ruta/del/proyecto --base SHA_COMPLETO_APROBADO

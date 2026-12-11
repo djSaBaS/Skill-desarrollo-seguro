@@ -106,6 +106,53 @@ class ContextCases(unittest.TestCase):
         self.assertIn("high-risk content pattern added in diff: php_request_input", data["risk"]["reasons"])
 
 
+class ControlDeletionCases(unittest.TestCase):
+    """Keep the text inert while exercising all Git layers."""
+
+    def test_removed_controls_in_every_git_layer(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-removed-") as directory:
+            repo = Path(directory)
+            init(repo)
+            markers = ("current_user_can", "check_admin_referer", "wp_verify_nonce",
+                       "password_verify", "password_hash", "verify_csrf",
+                       "$_SESSION", "authorize", "require_owner", "require_tenant",
+                       "require_authentication", "authorization_middleware")
+            for index, marker in enumerate(markers):
+                (repo / f"control{index}.php").write_text(f"// {marker}(synthetic_marker)\n", encoding="utf-8")
+            git(repo, "add", "--", ".")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "controls")
+            base = git(repo, "rev-parse", "HEAD")
+            for index in range(len(markers)):
+                (repo / f"control{index}.php").write_text("// retired\n", encoding="utf-8")
+            for layer in ("worktree", "staged", "committed"):
+                with self.subTest(layer=layer):
+                    if layer != "worktree":
+                        git(repo, "add", "--", ".")
+                    if layer == "committed":
+                        git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "retired")
+                    data = classifier.build_context(repo, base=base if layer == "committed" else None)
+                    self.assertIn(data["risk"]["risk"], {"R3", "R4"})
+                    signals = data["risk"]["signals"]
+                    self.assertEqual({s["file"] for s in signals if s.get("change") == "removed"},
+                                     {f"control{i}.php" for i in range(len(markers))})
+                    self.assertNotIn("synthetic_marker", json.dumps(data))
+
+    def test_distinguishes_added_and_modified_controls(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-modified-") as directory:
+            repo = Path(directory)
+            init(repo)
+            target = repo / "page.php"
+            target.write_text("// current_user_can(previous)\n", encoding="utf-8")
+            git(repo, "add", "--", ".")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "control")
+            target.write_text("// current_user_can(current)\n// password_verify(fixture)\n", encoding="utf-8")
+            signals = classifier.build_context(repo)["risk"]["signals"]
+            self.assertIn(("current_user_can", "modified"), {(s["pattern"], s.get("change")) for s in signals})
+            self.assertIn(("password_verify", "added"), {(s["pattern"], s.get("change")) for s in signals})
+
+
 if __name__ == "__main__":
     # Optional observation mode compares revisions with the exact same fixtures.
     parser = argparse.ArgumentParser()

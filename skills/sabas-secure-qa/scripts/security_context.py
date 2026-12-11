@@ -18,7 +18,7 @@ import subprocess
 # Importa Path para manejar rutas sin concatenaciones frágiles.
 from pathlib import Path
 # Importa Any para tipar estructuras JSON heterogéneas.
-from typing import Any
+from typing import Any, NamedTuple
 
 # Define extensiones que normalmente representan código ejecutable o configuración relevante.
 CODE_SUFFIXES = {".php", ".phtml", ".inc", ".ino", ".cpp", ".h", ".py", ".js", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
@@ -86,11 +86,33 @@ DIFF_HIGH_RISK_PATTERNS = {
     # Detecta sinks DOM habituales que requieren revisión contextual de XSS.
     "dom_sink": re.compile(r"innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML", re.IGNORECASE),
 }
+# Son señales de controles, no prueba de que el chequeo se ejecutaba.
+SECURITY_CONTROLS = {
+    name: re.compile(r"\b" + name + r"\s*\(")
+    for name in ("current_user_can", "check_admin_referer", "wp_verify_nonce", "password_verify", "password_hash")
+}
+# Las familias genéricas cubren convenciones frecuentes sin interpretar flujo de control.
+SECURITY_CONTROLS.update({
+    "csrf": re.compile(r"\b(?:verify|validate|check|require)[_-]?csrf\w*\s*\(|\bcsrf[_-]?(?:protect|middleware)\b", re.I),
+    "session": re.compile(r"\$_SESSION\b|\b(?:session\.(?:get|has)|(?:require|verify|validate|check)_?session)\s*\(", re.I),
+    "authorization": re.compile(r"\b(?:authori[sz]e|(?:require|check|verify|enforce)_?(?:permission|access|authori[sz]ation)\w*)\s*\(", re.I),
+    "ownership": re.compile(r"\b(?:(?:require|check|verify|enforce)_?owner\w*|is_?owner)\s*\(|\bowner_id\s*(?:===?|!==?|<>|=\s*:)", re.I),
+    "tenant": re.compile(r"\b(?:(?:require|check|verify|enforce)_?tenant\w*|same_?tenant)\s*\(|\btenant_id\s*(?:===?|!==?|<>|=\s*:)", re.I),
+    "auth_middleware": re.compile(r"\b(?:(?:auth(?:entication|ori[sz]ation)?_?middleware|middleware_?auth\w*)|(?:require|verify|check)_?auth(?:entication)?)\b", re.I),
+})
 # Define herramientas habituales cuya presencia mejora la cobertura del gate.
 TOOLS = ["git", "php", "composer", "node", "npm", "python", "python3", "semgrep", "gitleaks", "trivy", "osv-scanner", "pip-audit", "docker"]
 
 class GitEvidenceError(Exception):
     """Missing or failed Git evidence must not look like a clean diff."""
+
+
+class FileDiff(NamedTuple):
+    """Keep content scoped to one file and one Git layer."""
+
+    path: str
+    added: str
+    removed: str
 
 
 def read_git(cwd: Path, *args: str, allow_missing: bool = False) -> bytes:
@@ -132,16 +154,47 @@ def resolve_commit(repo_root: Path, revision: str, *, unborn_ok: bool = False) -
     return raw
 
 
-def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], str]:
+def read_layer(repo_root: Path, layer: tuple[str, ...]) -> list[FileDiff]:
+    """Pair Git's NUL-delimited raw paths with patches from the same command."""
+    # Avoid decoding quoted diff paths or mixing the results of two Git processes.
+    raw = read_git(repo_root, "diff", *DIFF_SAFETY, "--no-color", "--raw", "--patch",
+                   "-z", "--unified=0", *layer, "--")
+    if not raw:
+        return []
+    metadata, separator, patch = raw.partition(b"\0\0")
+    records = metadata.split(b"\0")
+    # Renames are disabled: each record has one path and one patch.
+    patches = re.split(rb"(?m)^diff --git ", patch)
+    if (not separator or len(records) % 2 or patches[0] or len(patches) - 1 != len(records) // 2
+            or any(not item.startswith(b":") for item in records[::2])):
+        raise GitEvidenceError("Git patch could not be associated with paths")
+    result = []
+    for name, file_patch in zip(records[1::2], patches[1:]):
+        added, removed = [], []
+        in_hunk = False
+        # Inside a hunk even a line beginning with three plus signs is actual content.
+        for line in file_patch.split(b"\n"):
+            if line.startswith(b"@@ "):
+                in_hunk = True
+            elif in_hunk and line.startswith(b"+"):
+                added.append(line[1:])
+            elif in_hunk and line.startswith(b"-"):
+                removed.append(line[1:])
+        result.append(FileDiff(os.fsdecode(name), b"\n".join(added).decode("utf-8", errors="replace"),
+                               b"\n".join(removed).decode("utf-8", errors="replace")))
+    return result
+
+
+def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], list[FileDiff]]:
     # Two independent diffs retain staged content even when the worktree undoes it.
     layers = [("--cached", base_commit.decode("ascii")) if base_commit else ("--cached",), ()]
     untracked = read_git_paths(repo_root, "ls-files", "-z", "--others", "--exclude-standard")
     changed = set(untracked)
-    added_lines = []
+    content = []
     for layer in layers:
-        changed.update(read_git_paths(repo_root, "diff", *DIFF_SAFETY, "--name-only", "-z", *layer, "--"))
-        patch = read_git(repo_root, "diff", *DIFF_SAFETY, "--unified=0", *layer, "--").decode("utf-8", errors="replace")
-        added_lines.extend(line[1:] for line in patch.splitlines() if line.startswith("+") and not line.startswith("+++ "))
+        patch = read_layer(repo_root, layer)
+        changed.update(item.path for item in patch)
+        content.extend(patch)
     for clean_path in untracked:
         if is_ignored(clean_path) or Path(clean_path).suffix.lower() not in CODE_SUFFIXES:
             continue
@@ -154,8 +207,8 @@ def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], str
             continue
         if candidate.is_file() and candidate.stat().st_size <= 200_000:
             with candidate.open("rb") as stream:
-                added_lines.append(stream.read(50_000).decode("utf-8", errors="replace"))
-    return sorted(changed), "\n".join(added_lines)[:200_000]
+                content.append(FileDiff(clean_path, stream.read(50_000).decode("utf-8", errors="replace"), ""))
+    return sorted(changed), content
 
 # Detecta tecnologías mediante archivos de configuración y rutas características.
 def detect_stack(repo_root: Path) -> list[str]:
@@ -227,12 +280,13 @@ def agent_surface(path: str) -> str | None:
     return None
 
 
-# Clasifica riesgo usando rutas y líneas añadidas sin emitir contenido sensible.
-def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
+# Clasifica riesgo usando rutas, adiciones y controles eliminados sin emitir contenido sensible.
+def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[FileDiff] | None = None) -> dict[str, Any]:
     # Filtra dependencias y salidas generadas del análisis principal.
     relevant_files = [path for path in changed_files if not is_ignored(path)]
     # Inicializa razones de riesgo explicables.
     reasons: list[str] = []
+    signals: list[dict[str, str]] = []
     # Inicializa score en cero para cambios sin impacto ejecutable.
     score = 0
     # Determina si todos los cambios parecen documentales.
@@ -246,7 +300,7 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
     # Devuelve R0 de forma temprana cuando todo es documentación.
     if docs_only:
         # Construye el resultado mínimo para documentación.
-        return {"score": 0, "risk": "R0", "mode": "FAST", "reasons": ["documentation-only change"]}
+        return {"score": 0, "risk": "R0", "mode": "FAST", "reasons": ["documentation-only change"], "signals": []}
     # Recorre las rutas para detectar superficies críticas.
     for path in relevant_files:
         # Evalúa cada patrón crítico contra la ruta.
@@ -322,6 +376,20 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
             score = max(score, 3)
             # Registra únicamente la categoría del riesgo.
             reasons.append(f"high-risk content pattern added in diff: {label}")
+    # Compara ambos lados por fichero y capa: un control de otro archivo no compensa su retirada.
+    for change in changes or []:
+        if change.path not in relevant_files or (Path(change.path).suffix.lower() in DOC_SUFFIXES
+                                                 and not agent_surface(change.path)):
+            continue
+        for name, pattern in SECURITY_CONTROLS.items():
+            added = bool(pattern.search(change.added))
+            removed = bool(pattern.search(change.removed))
+            if added or removed:
+                # La coincidencia en ambos lados señala modificación, sin asumir equivalencia.
+                operation = "modified" if added and removed else "removed" if removed else "added"
+                signals.append({"origin": "content", "pattern": name, "file": change.path, "change": operation})
+                score = max(score, 3)
+                reasons.append(f"security control {operation}: {name} ({change.path})")
     # Si hay código pero no se detectó nada, usa R1.
     if relevant_files and score == 0:
         # Clasifica el cambio como bajo riesgo por defecto.
@@ -333,7 +401,7 @@ def classify_risk(changed_files: list[str], added_diff: str) -> dict[str, Any]:
     # Elimina razones duplicadas conservando orden.
     unique_reasons = list(dict.fromkeys(reasons))
     # Devuelve el resultado estructurado.
-    return {"score": score, "risk": risk, "mode": mode, "reasons": unique_reasons}
+    return {"score": score, "risk": risk, "mode": mode, "reasons": unique_reasons, "signals": signals}
 
 # Calcula una huella estable del estado actual del cambio sin incluir contenido sensible en la salida.
 def calculate_gate_fingerprint(repo_root: Path, changed_files: list[str], head_commit: bytes, requested_base: bytes | None) -> str:
@@ -422,13 +490,14 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
         head = resolve_commit(repo_root, "HEAD", unborn_ok=True)
         requested_base = resolve_commit(repo_root, base) if base is not None else None
         reviewed_base = (requested_base or head).decode("ascii") or None
-        changed_files, added_diff = collect_changes(repo_root, requested_base or head)
+        changed_files, changes = collect_changes(repo_root, requested_base or head)
         # Classify only when this scope contains observable changes.
         if changed_files:
             # Distinguish an inspected diff from a frozen tree with no diff.
             status = "CHANGES"
             # Route the observed diff through the existing risk rules.
-            risk = classify_risk(changed_files, added_diff)
+            added_diff = "\n".join(change.added for change in changes)[:200_000]
+            risk = classify_risk(changed_files, added_diff, changes=changes)
             # Issue a fingerprint only for an observable change in this scope.
             gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
         else:
