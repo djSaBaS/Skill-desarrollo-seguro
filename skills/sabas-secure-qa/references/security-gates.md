@@ -14,6 +14,10 @@ The following block `PASS` when introduced or directly affected by the current c
 - Security regression tests failing.
 - Existing relevant tests failing because of the change.
 
+After two consecutive unsuccessful attempts to resolve the same blocker,
+report `BLOCKED` with the affected control, the two attempts and observed
+results, and the unresolved prerequisite or failure.
+
 ## Five control-family gates
 
 Use `five-security-controls.md` and the same evidence standards as the

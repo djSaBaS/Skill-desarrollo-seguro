@@ -258,6 +258,11 @@ For implementation/remediation tasks:
 8. Preserve real server secrets only in private, untracked `.env` outside the public document root; stage safe `.env.example` key names, not values.
 9. Avoid broad refactors unless necessary for a safe fix.
 
+If the same blocker persists after two consecutive remediation attempts,
+stop retrying that blocker and report `BLOCKED`. Record the unresolved
+control, both attempts and their observed results, and the reason it
+cannot be closed. Preserve the evidence for the next review.
+
 ## Phase 10 — Add regression proof
 
 For each fixed Critical/High and whenever practical for Medium:
