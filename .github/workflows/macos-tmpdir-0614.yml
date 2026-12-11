@@ -4,33 +4,34 @@ on:
     branches: [test/macos-tmpdir-0614]
     paths: [.github/workflows/macos-tmpdir-0614.yml]
 permissions:
-  contents: read
+  actions: read
 jobs:
   verify:
     runs-on: macos-15
     timeout-minutes: 8
     steps:
-      - name: Checkout the exact patch, not the test branch
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-        with:
-          ref: 4556c72a9d06789fb9957185fecb478385d21693
-          persist-credentials: false
-      - name: Test bundle and Codex installation with symbolic TMPDIR
+      - name: Download the exact attested ZIP from main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 48726838654 -R djSaBaS/Skill-desarrollo-seguro -n sabas-candidate-8f48274c112972630c06523ca23558b3fcd9fd2e -D "$RUNNER_TEMP/sabas-0614"
+          cd "$RUNNER_TEMP/sabas-0614"
+          echo 'e2c1911d18828672892aaaba73b3754b13c1e802fb4a5389a7dde3129f065dde  sabas-candidate.zip' | shasum -a 256 -c
+      - name: Verify install and uninstall with a symbolic TMPDIR
         shell: bash
         run: |
           set -euo pipefail
           sw_vers
           test "$(uname -m)" = arm64
-          test "$(git rev-parse HEAD)" = "4556c72a9d06789fb9957185fecb478385d21693"
-          work="$(mktemp -d "$RUNNER_TEMP/sabas.XXXXXX")"
+          work="$RUNNER_TEMP/sabas-0614"
           mkdir "$work/physical" "$work/home"
           ln -s "$work/physical" "$work/linked"
-          git archive --format=zip --prefix=sabas-candidate/ --output="$work/sabas-candidate.zip" HEAD
-          shasum -a 256 "$work/sabas-candidate.zip"
           unzip -q "$work/sabas-candidate.zip" -d "$work"
           cd "$work/sabas-candidate"
           shasum -a 256 -c MANIFEST.sha256 >/dev/null
-          # The subprocesses must inherit a genuinely symbolic temp path.
+          # Make both Python and PowerShell inherit the symbolic temporary path.
           export TMPDIR="$work/linked" TMP="$work/linked" TEMP="$work/linked"
           test -L "$TMPDIR"
           export HOME="$work/home" CODEX_HOME="$work/home/.codex"
