@@ -1,0 +1,42 @@
+name: macOS TMPDIR regression (one-off)
+on:
+  push:
+    branches: [test/macos-tmpdir-0614]
+    paths: [.github/workflows/macos-tmpdir-0614.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - name: Checkout the exact patch, not the test branch
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 4556c72a9d06789fb9957185fecb478385d21693
+          persist-credentials: false
+      - name: Test bundle and Codex installation with symbolic TMPDIR
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          test "$(uname -m)" = arm64
+          test "$(git rev-parse HEAD)" = "4556c72a9d06789fb9957185fecb478385d21693"
+          work="$(mktemp -d "$RUNNER_TEMP/sabas.XXXXXX")"
+          mkdir "$work/physical" "$work/home"
+          ln -s "$work/physical" "$work/linked"
+          git archive --format=zip --prefix=sabas-candidate/ --output="$work/sabas-candidate.zip" HEAD
+          shasum -a 256 "$work/sabas-candidate.zip"
+          unzip -q "$work/sabas-candidate.zip" -d "$work"
+          cd "$work/sabas-candidate"
+          shasum -a 256 -c MANIFEST.sha256 >/dev/null
+          # The subprocesses must inherit a genuinely symbolic temp path.
+          export TMPDIR="$work/linked" TMP="$work/linked" TEMP="$work/linked"
+          test -L "$TMPDIR"
+          export HOME="$work/home" CODEX_HOME="$work/home/.codex"
+          pwsh -NoLogo -NoProfile -File ./scripts/Test-SabasSecureDev.ps1
+          pwsh -NoLogo -NoProfile -File ./scripts/Setup-SabasSecureDev.ps1 -Target Codex -Components Security
+          skill="$HOME/.agents/skills/sabas-secure-qa/SKILL.md"
+          test -f "$skill"
+          pwsh -NoLogo -NoProfile -File ./scripts/Uninstall-SabasSecureDev.ps1 -Target Codex -Components Security
+          test ! -e "$skill"
