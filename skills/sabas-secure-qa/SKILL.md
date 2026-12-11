@@ -140,8 +140,8 @@ Modes:
 
 - `FAST`: R0/R1 low-risk change. Diff-focused checks and relevant tests.
 - `STANDARD`: R2 normal application change. Static review + dependency/secret checks when relevant + tests.
-- `DEEP`: R3 high-risk change. Threat-model check + focused security skills + stronger negative tests + dynamic QA when safe.
-- `RELEASE`: R4 or explicit release/preproduction review. Full applicable gates, broader dependency/supply-chain review, threat-model validation and authorized dynamic testing.
+- `DEEP`: R3/R4. Check the threat model, focus the security review, run strong applicable negative tests and use authorized dynamic QA. R4 is maximum criticality and requires strict evidence on the affected boundary.
+- `RELEASE`: explicitly requested release or launch validation. Use the classifier with `--release` and an approved scope. Run full applicable gates, dependency and supply-chain review, threat-model validation and authorized dynamic testing.
 
 Never downgrade a mode merely to save time. Escalate automatically when the changed behavior touches a higher-risk surface.
 
@@ -248,7 +248,7 @@ For implementation/remediation tasks:
 3. Keep output encoding contextual.
 4. Keep authorization server-side and resource-specific.
 5. Parameterize data access.
-6. Avoid adding suppressions unless the finding is disproven or has a recorded risk acceptance.
+6. Only suppress disproven findings or non-blocking findings covered by a current, traceable risk acceptance. An acceptance never clears a blocker.
 7. For a real exposed secret, redact it from reports, remove it from code, determine whether Git history contains it, and state that rotation/revocation is required when exposure was possible.
 8. Preserve real server secrets only in private, untracked `.env` outside the public document root; stage safe `.env.example` key names, not values.
 9. Avoid broad refactors unless necessary for a safe fix.

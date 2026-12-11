@@ -364,7 +364,8 @@ def agent_surface(path: str) -> str | None:
 
 
 # Clasifica riesgo usando rutas, adiciones y controles eliminados sin emitir contenido sensible.
-def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[FileDiff] | None = None) -> dict[str, Any]:
+def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[FileDiff] | None = None,
+                  release: bool = False) -> dict[str, Any]:
     # Filtra dependencias y salidas generadas del análisis principal.
     relevant_files = [path for path in changed_files if not is_ignored(path)]
     # Inicializa razones de riesgo explicables.
@@ -377,7 +378,8 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
     # Devuelve R0 de forma temprana cuando todo es documentación.
     if docs_only:
         # Construye el resultado mínimo para documentación.
-        return {"score": 0, "risk": "R0", "mode": "FAST", "reasons": ["documentation-only change"], "signals": []}
+        return {"score": 0, "risk": "R0", "mode": "RELEASE" if release else "FAST",
+                "reasons": ["documentation-only change"], "signals": []}
     # Recorre las rutas para detectar superficies críticas.
     for path in relevant_files:
         # Documentation does not contribute path or content signals in mixed diffs.
@@ -465,7 +467,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
     # Mapea score numérico a etiqueta R0-R4.
     risk = f"R{score}"
     # Selecciona el modo recomendado por el motor de riesgo.
-    mode = {0: "FAST", 1: "FAST", 2: "STANDARD", 3: "DEEP", 4: "RELEASE"}[score]
+    mode = "RELEASE" if release else {0: "FAST", 1: "FAST", 2: "STANDARD", 3: "DEEP", 4: "DEEP"}[score]
     # Elimina razones duplicadas conservando orden.
     unique_reasons = list(dict.fromkeys(reasons))
     # Devuelve el resultado estructurado.
@@ -547,7 +549,7 @@ def detect_tools() -> dict[str, bool]:
     return {tool: shutil.which(tool) is not None for tool in TOOLS}
 
 # Construye el inventario completo del repositorio.
-def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
+def build_context(repo: Path, base: str | None = None, *, release: bool = False) -> dict[str, Any]:
     repo_root = repo.resolve()
     scope = "BASE_TO_WORKTREE" if base is not None else "WORKTREE"
     changed_files: list[str] = []
@@ -568,7 +570,7 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
             status = "CHANGES"
             # Route the observed diff through the existing risk rules.
             changes, omissions = limit_content(changes)
-            risk = classify_risk(changed_files, "", changes=changes)
+            risk = classify_risk(changed_files, "", changes=changes, release=release)
             # Issue a fingerprint only for an observable change in this scope.
             gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
         else:
@@ -617,6 +619,8 @@ def main() -> int:
     # Añade la ruta del repositorio como argumento opcional.
     parser.add_argument("--repo", default=".", help="Repository or project directory to inspect.")
     parser.add_argument("--base", help="Compare the approved Git revision with the index and worktree; includes committed changes.")
+    # Reserve release routing for an explicitly requested launch review.
+    parser.add_argument("--release", action="store_true", help="Select RELEASE mode for an explicitly requested release review.")
     # Procesa argumentos.
     args = parser.parse_args()
     # Convierte la ruta recibida a Path.
@@ -628,7 +632,7 @@ def main() -> int:
         # Devuelve código de error de uso.
         return 2
     # Construye el contexto.
-    context = build_context(repo, base=args.base)
+    context = build_context(repo, base=args.base, release=args.release)
     # Imprime JSON legible y estable para Codex.
     print(json.dumps(context, ensure_ascii=True, indent=2, sort_keys=True))
     # Indica ejecución correcta.

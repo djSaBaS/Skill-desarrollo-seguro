@@ -106,9 +106,17 @@ def debt_status(data, today):
             if entry["blocking"]:
                 raise ValueError("an exception cannot waive a blocking control")
             token(entry.get("approval_ref"))
+            # Keep scope referential and validate the rationale without emitting it.
+            token(entry.get("scope"))
+            reason = entry.get("reason")
+            if not isinstance(reason, str) or not reason.strip():
+                raise ValueError("an exception requires a reason")
+            severity = entry.get("severity")
+            if not isinstance(severity, str) or severity.lower() not in ("critical", "high", "medium", "low"):
+                raise ValueError("invalid exception severity")
             accepted = day(entry.get("accepted_on"))
             due = day(entry.get("expires_on"))
-            if not accepted <= today or due <= accepted:
+            if accepted > today or not 1 <= (due - accepted).days <= 90:
                 raise ValueError("invalid exception dates")
             # Expiry takes effect on the recorded date.
             state = "expired_exceptions" if due <= today else "active_exceptions"

@@ -5,14 +5,13 @@ Este registro evita silenciar hallazgos sin trazabilidad. Una aceptación no con
 ## Reglas
 
 - No incluir secretos ni datos sensibles.
-- Cada excepción debe tener ID estable, alcance exacto, motivo, compensaciones y fecha de expiración.
-- `Critical` requiere una decisión explícita del usuario/responsable y nunca debe asumirse por el agente.
-- `High` debe tener justificación y expiración concreta.
-- Una excepción expirada vuelve a estar abierta.
+- Cada excepción debe tener ID estable, alcance exacto, motivo, severidad, responsable, aprobación trazable y fechas de aceptación y expiración.
+- Una excepción no puede levantar un bloqueo. El plazo es de 1 a 90 días.
+- Una excepción caducada permanece en el historial como inactiva. La renovación requiere una revisión explícita.
 - Los `nosec`, suppressions, allowlists o exclusiones de scanner deberían referenciar el ID de este registro cuando sea posible.
 
 ## Riesgos aceptados
 
-| ID | Finding | Severidad | Alcance exacto | Motivo | Control compensatorio | Aprobado por | Fecha | Expira | Estado |
-|---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | |
+| ID | Finding | Severidad | Alcance exacto | Motivo | Responsable | Control compensatorio | Referencia de aprobación | Aceptada el | Expira el | Estado |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | | | |

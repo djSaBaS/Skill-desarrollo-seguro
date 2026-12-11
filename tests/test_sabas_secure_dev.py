@@ -418,7 +418,9 @@ def main() -> int:
     # Exige que los ficheros .env de producción se clasifiquen como superficie crítica.
     prod_env_risk = context_module.classify_risk(["config/.env.production"], "")
     # La configuración sensible de producción necesita modo RELEASE.
-    assert prod_env_risk["risk"] == "R4" and prod_env_risk["mode"] == "RELEASE"
+    assert prod_env_risk["risk"] == "R4" and prod_env_risk["mode"] == "DEEP"
+    release_risk = context_module.classify_risk(["config/.env.production"], "", release=True)
+    assert release_risk["risk"] == "R4" and release_risk["mode"] == "RELEASE"
     # Comprueba que el .env.example sin valores no dispara una alerta de fichero secreto.
     example_env_risk = context_module.classify_risk(["config/.env.example"], "")
     # Evita falsos positivos sobre plantillas sin credenciales.

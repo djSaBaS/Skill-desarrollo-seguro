@@ -194,6 +194,18 @@ class ExecutableSurfaceCases(unittest.TestCase):
             self.assertEqual(classifier.classify_risk(["vendor/example.js", "node_modules/example.js"], "")["risk"], "R0")
 
 
+class ReviewModeCases(unittest.TestCase):
+    """Keep critical routing independent from an explicit release request."""
+
+    def test_release_is_explicit_and_does_not_change_risk(self):
+        classifier = load_classifier(SCRIPT)
+        ordinary = classifier.classify_risk(["config/.env.production"], "")
+        self.assertEqual((ordinary["risk"], ordinary["mode"]), ("R4", "DEEP"))
+        for path, risk in (("config/.env.production", "R4"), ("guide.md", "R0")):
+            explicit = classifier.classify_risk([path], "", release=True)
+            self.assertEqual((explicit["risk"], explicit["mode"]), (risk, "RELEASE"))
+
+
 class SignalCases(unittest.TestCase):
     """Distinguish common UI and language syntax from security surfaces."""
 

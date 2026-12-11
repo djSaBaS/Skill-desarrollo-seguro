@@ -21,7 +21,7 @@ class HistoryTest(unittest.TestCase):
         self.exception = {
             "id": "SD-001", "owner": "team", "evidence": "note-1", "blocking": False,
             "state": "exception", "approval_ref": "approved-1", "accepted_on": "2026-12-02",
-            "expires_on": "2026-12-09",
+            "expires_on": "2026-12-09", "scope": "app", "reason": "Synthetic review", "severity": "medium",
         }
 
     def run_report(self, entries=None, debt=None):
@@ -31,10 +31,24 @@ class HistoryTest(unittest.TestCase):
         result = self.run_report(debt=[self.exception])
         self.assertEqual(result["snapshots"][0]["blocking_unresolved"], ["SEC-01"])
         self.assertEqual(result["debt"]["expired_exceptions"], ["SD-001"])
+        self.assertEqual(result["debt"]["active_exceptions"], [])
         self.assertEqual(result["release_approval"], "NOT_GRANTED")
         self.exception["blocking"] = True
         with self.assertRaises(ValueError):
             self.run_report(debt=[self.exception])
+
+    def test_exception_requires_metadata_and_a_bounded_duration(self):
+        for field in ("scope", "reason", "severity", "owner", "accepted_on", "expires_on"):
+            with self.subTest(field=field):
+                entry = {key: value for key, value in self.exception.items() if key != field}
+                with self.assertRaises(ValueError):
+                    self.run_report(debt=[entry])
+        for invalid in ({"reason": " "}, {"severity": "unknown"}, {"expires_on": "2027-03-03"}):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    self.run_report(debt=[self.exception | invalid])
+        boundary = self.exception | {"expires_on": "2027-03-02"}
+        self.assertEqual(self.run_report(debt=[boundary])["debt"]["active_exceptions"], ["SD-001"])
 
     def test_only_equivalent_reviews_have_delta(self):
         after = copy.deepcopy(self.row)

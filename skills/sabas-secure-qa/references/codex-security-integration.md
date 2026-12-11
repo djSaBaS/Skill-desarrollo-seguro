@@ -31,7 +31,7 @@ Si la revisión de cambios oficial está disponible y el diff toca lógica ejecu
 
 Prefiere la revisión oficial de cambios sobre el diff actual, además de las comprobaciones específicas del stack. Valida manualmente cualquier finding antes de bloquear o corregir.
 
-### R4 / RELEASE
+### R4 — DEEP estricto y RELEASE explícito
 
 Cuando esté disponible y el alcance lo permita:
 

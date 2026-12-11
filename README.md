@@ -104,7 +104,7 @@ comprobaciones. Estar instalada no obliga a activar una skill.
 | R1 | FAST | Estilo visual sin datos, permisos ni cambio de interacción |
 | R2 | STANDARD | Dependencia o actualización del lockfile sin elevar permisos |
 | R3 | DEEP | Login, permisos, webhooks ordinarios o aislamiento entre cuentas |
-| R4 | RELEASE | Cobros o reembolsos, material de claves o ejecución de código |
+| R4 | DEEP con controles estrictos | Cobros o reembolsos, material de claves o ejecución de código |
 
 La tabla no sustituye al análisis del alcance. Las señales dan una
 profundidad recomendada, no confirman fallos. Sin alcance verificable no
@@ -117,7 +117,7 @@ flowchart TD
     B -->|R0 / R1| C[FAST]
     B -->|R2| D[STANDARD]
     B -->|R3| E[DEEP]
-    B -->|R4| F[RELEASE]
+    B -->|R4| F[DEEP estricto]
     C & D & E & F --> G[Controles y pruebas dirigidas]
     G --> H[Corrección, regresión y retest]
     H --> I[Veredicto y huella del cambio]

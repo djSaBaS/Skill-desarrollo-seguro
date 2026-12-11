@@ -60,7 +60,7 @@ Escalate when any of these are touched:
 
 Default mode: `DEEP`.
 
-## R4 — Critical/release-sensitive
+## R4 — Maximum criticality
 
 Escalate when any of these apply:
 
@@ -74,11 +74,13 @@ Escalate when any of these apply:
 - unsafe deserialization or code evaluation paths;
 - public upload leading to executable/content delivery risk;
 - broad auth middleware/router changes affecting many endpoints;
-- production release/preproduction audit;
 - security tooling/CI gate disabled or weakened;
 - change exposes high-volume or highly sensitive data.
 
-Default mode: `RELEASE` for a release task, otherwise `DEEP` with release-grade gates on the affected surface.
+Default mode: `DEEP` with strict controls on the affected surface. Use
+`security_context.py --release --base <approved-base>` only on an explicit
+release or launch-validation request. RELEASE mode leaves the observed risk
+level unchanged. A missing or empty scope still needs explicit evidence.
 
 ## Scoring tie-breaker
 
