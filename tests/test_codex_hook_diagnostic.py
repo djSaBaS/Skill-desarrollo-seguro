@@ -1,6 +1,8 @@
 """Prueba el diagnóstico mediante un app-server sintético, sin modelo ni red."""
 import importlib.util
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -17,7 +19,8 @@ class DiagnosticTests(unittest.TestCase):
     def setUp(self):
         # Prepara un perfil ficticio y un runtime idéntico al bundle.
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        # Usa la ruta física que devolverá os.getcwd() al proceso hijo.
+        self.root = Path(self.temp.name).resolve()
         self.home = self.root / "profile"
         self.cwd = self.root / "repository"
         self.cwd.mkdir()
@@ -92,6 +95,21 @@ class DiagnosticTests(unittest.TestCase):
             diagnostic.query([sys.executable, "-B", str(server)], self.home, self.cwd),
             {"data": []},
         )
+
+    @unittest.skipUnless(os.name == "posix", "El caso cubre enlaces simbólicos en POSIX")
+    def test_rpc_accepts_symlinked_temporary_directory(self):
+        # Crea el alias dentro del espacio temporal desechable de la prueba.
+        alias = self.root / "tmp-alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        # Fuerza a un intérprete nuevo a elegir el alias como ruta temporal.
+        env = dict(os.environ, TMPDIR=str(alias), TMP=str(alias), TEMP=str(alias))
+        # Ejecuta solo la autoprueba afectada, sin recursión ni red.
+        result = subprocess.run(
+            [sys.executable, "-B", str(Path(__file__).resolve()),
+             "DiagnosticTests.test_only_read_only_rpc_methods"],
+            env=env, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,11 @@
 # Changelog
 
-## V0.6.13 — Sin publicar
+## V0.6.14 — Corrección de instalación en macOS
+
+- Normaliza la ruta temporal de la autoprueba del diagnóstico de Codex.
+- Cubre TMPDIR simbólico sin alterar el runtime del hook ni sus permisos.
+
+## V0.6.13
 
 - Añade aviso local de releases estables, opt-in, con caché semanal compartida,
   bloqueo de procesos, recibos por destino y aplazamiento reversible.
