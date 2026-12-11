@@ -125,6 +125,7 @@ class FileDiff(NamedTuple):
     path: str
     added: str
     removed: str
+    omission: str | None = None
 
 
 def read_git(cwd: Path, *args: str, allow_missing: bool = False) -> bytes:
@@ -184,16 +185,20 @@ def read_layer(repo_root: Path, layer: tuple[str, ...]) -> list[FileDiff]:
     for name, file_patch in zip(records[1::2], patches[1:]):
         added, removed = [], []
         in_hunk = False
+        omission = None
         # Inside a hunk even a line beginning with three plus signs is actual content.
         for line in file_patch.split(b"\n"):
             if line.startswith(b"@@ "):
                 in_hunk = True
+            elif not in_hunk and line.startswith((b"Binary files ", b"GIT binary patch")):
+                # Git supplied metadata for the file without textual evidence.
+                omission = "non_text_diff"
             elif in_hunk and line.startswith(b"+"):
                 added.append(line[1:])
             elif in_hunk and line.startswith(b"-"):
                 removed.append(line[1:])
         result.append(FileDiff(os.fsdecode(name), b"\n".join(added).decode("utf-8", errors="replace"),
-                               b"\n".join(removed).decode("utf-8", errors="replace")))
+                               b"\n".join(removed).decode("utf-8", errors="replace"), omission))
     return result
 
 
@@ -217,11 +222,52 @@ def collect_changes(repo_root: Path, base_commit: bytes) -> tuple[list[str], lis
         if relative.is_absolute() or ".." in relative.parts or candidate.is_symlink() or any(
             (repo_root / parent).is_symlink() for parent in relative.parents if parent != Path(".")
         ):
+            content.append(FileDiff(clean_path, "", "", "untracked_unsafe_path"))
             continue
-        if candidate.is_file() and candidate.stat().st_size <= 200_000:
-            with candidate.open("rb") as stream:
-                content.append(FileDiff(clean_path, stream.read(50_000).decode("utf-8", errors="replace"), ""))
+        if not candidate.is_file():
+            content.append(FileDiff(clean_path, "", "", "untracked_nonregular"))
+            continue
+        if candidate.stat().st_size > 200_000:
+            content.append(FileDiff(clean_path, "", "", "untracked_size_limit"))
+            continue
+        with candidate.open("rb") as stream:
+            # Read one extra byte to distinguish exact coverage from a clipped file.
+            raw = stream.read(50_001)
+        omission = "untracked_read_limit" if len(raw) > 50_000 else None
+        if b"\0" in raw:
+            content.append(FileDiff(clean_path, "", "", "non_text_diff"))
+        else:
+            content.append(FileDiff(clean_path, raw[:50_000].decode("utf-8", errors="replace"), "", omission))
     return sorted(changed), content
+
+
+def is_nonoperational_doc(path: str) -> bool:
+    """Keep instructions, build inputs and dependency manifests in review scope."""
+    return (Path(path).suffix.lower() in DOC_SUFFIXES and not is_executable_file(path)
+            and not is_dependency_file(path) and Path(path).name.lower() not in EDGE_FILES
+            and not agent_surface(path))
+
+
+def limit_content(changes: list[FileDiff]) -> tuple[list[FileDiff], set[str]]:
+    """Apply one byte budget across both sides and all Git layers."""
+    remaining = 200_000
+    bounded = []
+    omissions: set[str] = set()
+    for change in changes:
+        if is_ignored(change.path) or is_nonoperational_doc(change.path):
+            continue
+        if change.omission:
+            omissions.add(change.omission)
+        sides = []
+        for side in (change.added, change.removed):
+            # Stop before a partial UTF-8 character without exceeding the budget.
+            raw = side.encode("utf-8")
+            if len(raw) > remaining:
+                omissions.add("diff_content_limit")
+            sides.append(raw[:remaining].decode("utf-8", errors="ignore"))
+            remaining = max(0, remaining - len(raw))
+        bounded.append(FileDiff(change.path, sides[0], sides[1]))
+    return bounded, omissions
 
 # Detecta tecnologías mediante archivos de configuración y rutas características.
 def detect_stack(repo_root: Path) -> list[str]:
@@ -313,13 +359,7 @@ def classify_risk(changed_files: list[str], added_diff: str, *, changes: list[Fi
     # Inicializa score en cero para cambios sin impacto ejecutable.
     score = 0
     # Determina si todos los cambios parecen documentales.
-    docs_only = bool(relevant_files) and all(
-        Path(path).suffix.lower() in DOC_SUFFIXES and not is_executable_file(path)
-        and not is_dependency_file(path)
-        and Path(path).name.lower() not in EDGE_FILES
-        and not agent_surface(path)
-        for path in relevant_files
-    )
+    docs_only = bool(relevant_files) and all(map(is_nonoperational_doc, relevant_files))
     # Devuelve R0 de forma temprana cuando todo es documentación.
     if docs_only:
         # Construye el resultado mínimo para documentación.
@@ -509,6 +549,7 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
     changed_files: list[str] = []
     gate_fingerprint = None
     reviewed_base = None
+    omissions: set[str] = set()
     try:
         repo_root = resolve_repo_root(repo)
         head = resolve_commit(repo_root, "HEAD", unborn_ok=True)
@@ -520,7 +561,8 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
             # Distinguish an inspected diff from a frozen tree with no diff.
             status = "CHANGES"
             # Route the observed diff through the existing risk rules.
-            added_diff = "\n".join(change.added for change in changes)[:200_000]
+            changes, omissions = limit_content(changes)
+            added_diff = "\n".join(change.added for change in changes)
             risk = classify_risk(changed_files, added_diff, changes=changes)
             # Issue a fingerprint only for an observable change in this scope.
             gate_fingerprint = calculate_gate_fingerprint(repo_root, changed_files, head, requested_base)
@@ -555,6 +597,8 @@ def build_context(repo: Path, base: str | None = None) -> dict[str, Any]:
         "changed_files": changed_files,
         "change_scope": {"kind": scope, "status": status, "base_commit": reviewed_base},
         "gate_fingerprint": gate_fingerprint,
+        "truncated": bool(omissions),
+        "truncation_reason": ",".join(sorted(omissions)) or None,
         "risk": risk,
         "tools": tools,
         "security_files": security_files,

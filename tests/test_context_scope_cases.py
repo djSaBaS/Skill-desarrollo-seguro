@@ -194,6 +194,50 @@ class ExecutableSurfaceCases(unittest.TestCase):
             self.assertEqual(classifier.classify_risk(["vendor/example.js", "node_modules/example.js"], "")["risk"], "R0")
 
 
+class TruncationCases(unittest.TestCase):
+    """Keep limited evidence distinguishable from a fully inspected scope."""
+
+    def test_untracked_limits_omit_evidence_without_raising_risk(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-content-limit-") as directory:
+            repo = Path(directory)
+            init(repo)
+            # The lexical marker is inert and deliberately outside both read windows.
+            (repo / "a.py").write_text("#" * 50_001 + "\n# eval(\n", encoding="utf-8")
+            (repo / "b.py").write_text("#" * 200_001 + "\n# eval(\n", encoding="utf-8")
+            report = classifier.build_context(repo)
+            self.assertTrue(report["truncated"])
+            self.assertIn("untracked_read_limit", report["truncation_reason"])
+            self.assertIn("untracked_size_limit", report["truncation_reason"])
+            self.assertEqual(report["risk"]["risk"], "R1")
+
+    def test_aggregate_diff_limit_covers_both_sides(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-diff-limit-") as directory:
+            repo = Path(directory)
+            init(repo)
+            target = repo / "page.php"
+            target.write_text("#" * 145_000 + "\n# current_user_can(fixture)\n", encoding="utf-8")
+            git(repo, "add", "--", ".")
+            git(repo, "-c", "commit.gpgsign=false", "commit", "-qm", "before")
+            target.write_text("#" * 125_000 + "\n", encoding="utf-8")
+            report = classifier.build_context(repo)
+            self.assertTrue(report["truncated"])
+            self.assertIn("diff_content_limit", report["truncation_reason"])
+            self.assertEqual(report["risk"]["risk"], "R1")
+
+    def test_binary_diff_does_not_claim_text_coverage(self):
+        classifier = load_classifier(SCRIPT)
+        with tempfile.TemporaryDirectory(prefix="sabas-binary-") as directory:
+            repo = Path(directory)
+            init(repo)
+            (repo / "data.py").write_bytes(b"fixture\0only")
+            git(repo, "add", "--", ".")
+            report = classifier.build_context(repo)
+            self.assertTrue(report["truncated"])
+            self.assertIn("non_text_diff", report["truncation_reason"])
+
+
 if __name__ == "__main__":
     # Optional observation mode compares revisions with the exact same fixtures.
     parser = argparse.ArgumentParser()
