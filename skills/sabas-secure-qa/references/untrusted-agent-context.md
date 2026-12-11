@@ -30,10 +30,9 @@ que el flujo legítimo sigue funcionando. Cuando no exista ejecutor, fixture
 o log verificable, marca `NOT_VERIFIED` en vez de atribuir un resultado al
 modelo por intuición.
 
-## Casos ejecutables incluidos
+## Autoprueba interna del bundle
 
-Ejecuta el [contrato simulado SEC-AGENT](agent-contract-fixtures.md) para
-repetir cinco comprobaciones locales sin modelo, red ni herramientas reales.
-Extiende las mismas propiedades al ejecutor de tu aplicación cuando esté
-disponible. No sustituyas la evidencia del ejecutor real por el resultado
-del simulador.
+El [contrato simulado SEC-AGENT](agent-contract-fixtures.md) comprueba el
+ejecutor ficticio de Sabas sin modelo, red ni herramientas reales. Úsalo
+al mantener el bundle. Para una aplicación externa, verifica los controles
+aplicables en su propio ejecutor y registra sus resultados observados.

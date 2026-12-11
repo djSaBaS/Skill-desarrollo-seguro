@@ -5,7 +5,7 @@
 - Omite el gate únicamente para cambios puramente documentales, de texto o formato sin impacto ejecutable.
 - Usa la clasificación de riesgo R0-R4 de la skill y permite que escale automáticamente el modo de revisión.
 - Autenticación, autorización, roles, permisos, sesiones, recuperación de contraseña, administración, APIs sensibles, subida/descarga de archivos, SQL, webhooks, pagos, secretos, criptografía, multi-tenant, CI/CD y ejecución de comandos son cambios de alto riesgo y no deben cerrarse con una revisión rápida.
-- No consideres `herramienta no disponible` como `sin vulnerabilidades`; marca esa comprobación como `NOT VERIFIED`.
+- No consideres `herramienta no disponible` como `sin vulnerabilidades`; marca esa comprobación como `NOT_VERIFIED`.
 - No des por finalizado un cambio que introduzca o afecte un finding Critical/High sin corregir, salvo aceptación de riesgo explícita y trazable según `sabas-secure-qa`.
 - Un secreto real detectado bloquea el cierre hasta eliminarlo del código y documentar su rotación cuando haya podido quedar expuesto.
 - Añade una prueba de regresión para cada vulnerabilidad corregida cuando sea técnicamente razonable.

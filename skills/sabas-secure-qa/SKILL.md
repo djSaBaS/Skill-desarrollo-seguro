@@ -5,7 +5,7 @@ license: MIT
 compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.14"
+  version: "0.6.15"
   category: secure-development
 ---
 
@@ -56,8 +56,10 @@ For each required check, record the command (or precise manual step), environmen
 scope, sanitized result and control status. When a prerequisite is missing,
 keep the control `NOT_VERIFIED`; a weaker substitute does not clear a required
 gate. If a relevant change invalidates evidence, rerun the affected check.
-For SEC-AGENT, run the bundled synthetic authorization contract where
-applicable, and record separately any observations from the real integration.
+For SEC-AGENT, use the synthetic authorization contract as a bundle self-test
+when maintaining Sabas. It is not required in downstream repositories and
+does not validate their applications. Record evidence from each downstream
+authorization boundary separately.
 
 Use only the stack profiles that match the affected surface:
 [WordPress](references/profiles/wordpress.md), [Laravel](references/profiles/laravel.md)
