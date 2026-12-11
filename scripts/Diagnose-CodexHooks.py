@@ -157,7 +157,7 @@ def query(command, home, cwd):
             process.stdin.flush()
         # Espera el handshake antes de consultar el catálogo.
         send({"id": 1, "method": "initialize", "params": {
-            "clientInfo": {"name": "sabas-hook-diagnostic", "title": "Sabas hook diagnostic", "version": "0.6.14"}
+            "clientInfo": {"name": "sabas-hook-diagnostic", "title": "Sabas hook diagnostic", "version": "0.6.15"}
         }})
         receive(inbox, 1, deadline)
         send({"method": "initialized"})

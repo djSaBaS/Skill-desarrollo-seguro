@@ -1,3 +1,9 @@
 [
-  {"id": "SD-001", "owner": "backend", "state": "open", "blocking": false, "evidence": "private-review-001"}
+  {"id": "SD-001", "owner": "backend", "state": "open", "blocking": false, "evidence": "private-review-001"},
+  {
+    "id": "SD-002", "owner": "backend", "state": "exception", "blocking": false,
+    "evidence": "private-review-002", "approval_ref": "decision-002",
+    "scope": "optional-report", "reason": "Manual review covers the optional automation.",
+    "severity": "low", "accepted_on": "2026-01-15", "expires_on": "2026-02-14"
+  }
 ]

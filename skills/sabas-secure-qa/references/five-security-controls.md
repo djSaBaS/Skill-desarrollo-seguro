@@ -17,14 +17,14 @@ governs validation, hashing, cryptography, CSRF and CORS.
 ## Shared evaluation contract
 
 For each applicable family report: `control ID`, affected routes/resources,
-the trust boundary, `PASS | FAIL | NOT VERIFIED | NOT APPLICABLE`, a specific
+the trust boundary, `PASS | FAIL | NOT_VERIFIED | NOT APPLICABLE`, a specific
 code/config/test evidence pointer, negative tests and their actual result,
 severity, and remediation/owner. A described test is not an executed test.
 
 A family may be marked `PASS` only after applicable requirements are backed
 by code inspection plus the strongest practical test/runtime evidence.
 Never substitute an LLM claim, lint result or `SABAS_SECURITY_FINGERPRINT`
-for runtime proof. Unavailable staging or credentials -> `NOT VERIFIED`;
+for runtime proof. Unavailable staging or credentials -> `NOT_VERIFIED`;
 do not open, quote, copy, upload or expose real `.env` contents to inspect
 them. For a sensitive production release, see `security-gates.md`.
 
@@ -103,7 +103,7 @@ them. For a sensitive production release, see `security-gates.md`.
    verify startup fails safely when a mandatory credential is unavailable.
 7. Inspect production `.env` only via approved operational checks; the
    agent must not request or print raw credentials. Mark controls
-   `NOT VERIFIED` if runtime access/evidence is missing.
+   `NOT_VERIFIED` if runtime access/evidence is missing.
 
 ### Negative verification
 
@@ -255,7 +255,7 @@ them. For a sensitive production release, see `security-gates.md`.
   exposed production secret, reachable cross-user data access, unbounded
   exposed auth abuse and bypassable protected sessions are usually
   Critical/High depending on impact.
-- `NOT VERIFIED` means the required test/config/runtime evidence could not
+- `NOT_VERIFIED` means the required test/config/runtime evidence could not
   be obtained without unsafe access. It is **not** a `PASS`.
 - `NOT APPLICABLE` needs an explanation based on the actual architecture.
 - When modifying these security-sensitive surfaces, use DEEP or RELEASE

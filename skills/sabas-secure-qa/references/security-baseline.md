@@ -142,11 +142,11 @@ or sessions, follow `five-security-controls.md` and its negative tests:
   lifecycle where used.
 
 The presence of a configuration flag or a line in the baseline is not a
-passed verification. Report missing runtime evidence as NOT VERIFIED.
+passed verification. Report missing runtime evidence as NOT_VERIFIED.
 
 ## 16. Security verification discipline
 
 - Every security control needs evidence: code path, automated test, runtime observation or scanner result.
 - Validate scanner findings before severity/gating.
 - Security fixes should add regression proof where practical.
-- Record unknowns as `NOT VERIFIED` rather than converting uncertainty into PASS.
+- Record unknowns as `NOT_VERIFIED` rather than converting uncertainty into PASS.

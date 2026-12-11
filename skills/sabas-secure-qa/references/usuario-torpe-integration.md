@@ -51,4 +51,4 @@ Do not let the implementation agent patch code in the middle of the torpe audit.
 
 ## No safe environment
 
-If the user has not confirmed a controlled environment, continue static/code review and report dynamic coverage as `NOT VERIFIED`. Do not block all useful work merely because the dynamic phase is waiting for its safety gate.
+If the user has not confirmed a controlled environment, continue static/code review and report dynamic coverage as `NOT_VERIFIED`. Do not block all useful work merely because the dynamic phase is waiting for its safety gate.

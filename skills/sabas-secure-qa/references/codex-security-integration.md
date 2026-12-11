@@ -15,7 +15,7 @@ Capacidades relevantes documentadas por OpenAI:
 - escaneo profundo para revisiones de mayor profundidad;
 - triage y remediación de findings.
 
-La extensión IDE puede no exponer plugins aunque las skills personales de este bundle sí estén disponibles. Si la capa oficial no está accesible en la superficie actual, registra `NOT AVAILABLE` y continúa con las demás capas. No conviertas su ausencia en un `BLOCKED` por sí sola salvo que una política del repositorio lo exija expresamente.
+La extensión IDE puede no exponer plugins aunque las skills personales de este bundle sí estén disponibles. Si la capa oficial no está accesible en la superficie actual, registra `NOT_VERIFIED` y continúa con las demás capas. No conviertas su ausencia en un `BLOCKED` por sí sola salvo que una política del repositorio lo exija expresamente.
 
 ## Routing recomendado
 
@@ -31,7 +31,7 @@ Si la revisión de cambios oficial está disponible y el diff toca lógica ejecu
 
 Prefiere la revisión oficial de cambios sobre el diff actual, además de las comprobaciones específicas del stack. Valida manualmente cualquier finding antes de bloquear o corregir.
 
-### R4 / RELEASE
+### R4 — DEEP estricto y RELEASE explícito
 
 Cuando esté disponible y el alcance lo permita:
 
@@ -50,6 +50,6 @@ Cuando esté disponible y el alcance lo permita:
 
 ## Tratamiento del resultado
 
-Cada finding oficial debe pasar por el mismo sistema de `CONFIRMED`, `HIGH-CONFIDENCE`, `POTENTIAL`, `FALSE-POSITIVE` o `NOT-VERIFIED` del orquestador.
+Cada finding oficial debe pasar por el mismo sistema de `CONFIRMED`, `HIGH-CONFIDENCE`, `POTENTIAL`, `FALSE-POSITIVE` o `NOT_VERIFIED` del orquestador.
 
 Un informe limpio de Codex Security no demuestra ausencia de vulnerabilidades. Registra la capa como ejecutada y continúa con las comprobaciones obligatorias del modo seleccionado.

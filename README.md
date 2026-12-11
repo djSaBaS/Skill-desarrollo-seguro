@@ -56,7 +56,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.6.14 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.6.15 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
@@ -65,7 +65,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.6.14**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.6.15**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
 referencia del stack afectado. El inventario y los resultados de mantenimiento
@@ -104,7 +104,7 @@ comprobaciones. Estar instalada no obliga a activar una skill.
 | R1 | FAST | Estilo visual sin datos, permisos ni cambio de interacción |
 | R2 | STANDARD | Dependencia o actualización del lockfile sin elevar permisos |
 | R3 | DEEP | Login, permisos, webhooks ordinarios o aislamiento entre cuentas |
-| R4 | RELEASE | Cobros o reembolsos, material de claves o ejecución de código |
+| R4 | DEEP con controles estrictos | Cobros o reembolsos, material de claves o ejecución de código |
 
 La tabla no sustituye al análisis del alcance. Las señales dan una
 profundidad recomendada, no confirman fallos. Sin alcance verificable no
@@ -117,7 +117,7 @@ flowchart TD
     B -->|R0 / R1| C[FAST]
     B -->|R2| D[STANDARD]
     B -->|R3| E[DEEP]
-    B -->|R4| F[RELEASE]
+    B -->|R4| F[DEEP estricto]
     C & D & E & F --> G[Controles y pruebas dirigidas]
     G --> H[Corrección, regresión y retest]
     H --> I[Veredicto y huella del cambio]
@@ -134,6 +134,8 @@ flowchart TD
 ### Seguridad de agentes (SEC-AGENT)
 
 Consulta [los controles y casos reproducibles](skills/sabas-secure-qa/references/untrusted-agent-context.md).
+La autoprueba SEC-AGENT pertenece al bundle. Cada proyecto obtiene su
+evidencia en su propia frontera de autorización.
 
 | Riesgo | Regla |
 |---|---|

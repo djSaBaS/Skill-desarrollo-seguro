@@ -1,5 +1,17 @@
 # Changelog
 
+## V0.6.15 — En preparación
+
+- Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
+- Amplía las señales de ejecución, AJAX público y superficies de compilación o código versionado.
+- Expone cobertura parcial del clasificador y sus motivos, incluso en riesgo bajo.
+- Identifica el origen y archivo de las señales sin mezclar ejemplos documentales con código.
+- El hook rechaza recibos ambiguos, avisa sin bloquear fuera de Git y pide revisión si la cobertura es parcial.
+- Reserva RELEASE para peticiones explícitas y limita las excepciones trazables a 90 días sin eximir bloqueos.
+- Hace explícita la activación para Arduino, C++ y CMake y unifica el estado NOT_VERIFIED.
+- Define el cierre BLOCKED si el mismo control sigue bloqueado tras dos intentos consecutivos.
+- Limita la autoprueba SEC-AGENT a la verificación interna del bundle.
+
 ## V0.6.14 — Corrección de instalación en macOS
 
 - Normaliza la ruta temporal de la autoprueba del diagnóstico de Codex.

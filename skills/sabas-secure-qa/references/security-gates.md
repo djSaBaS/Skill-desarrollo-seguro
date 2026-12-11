@@ -14,6 +14,10 @@ The following block `PASS` when introduced or directly affected by the current c
 - Security regression tests failing.
 - Existing relevant tests failing because of the change.
 
+After two consecutive unsuccessful attempts to resolve the same blocker,
+report `BLOCKED` with the affected control, the two attempts and observed
+results, and the unresolved prerequisite or failure.
+
 ## Five control-family gates
 
 Use `five-security-controls.md` and the same evidence standards as the
@@ -44,8 +48,7 @@ to the changed boundaries. Block an affected change if data can become
 executable/configuration, unverified input grants identity or privilege,
 or a required security assertion/gate is bypassed. For release-critical
 changes, missing evidence of effective upload isolation, login or session
-controls is not a PASS: block until there is verification or an applicable,
-traceable risk decision under the existing policy.
+controls blocks closure until the required verification exists.
 
 ## Edge and release pipeline gates
 
@@ -60,13 +63,13 @@ substituting an origin header, a passing linter, or a package checksum.
 
 For `RELEASE`, also block when:
 
-- a reachable/relevant Critical/High vulnerable dependency remains without a valid acceptance;
+- a reachable/relevant Critical/High vulnerable dependency remains;
 - CI/deployment change grants materially excessive token/workflow permissions;
 - required lockfile or reproducible dependency state is broken without justification;
 - the project handles secrets but obvious secrets scanning is absent and cannot be compensated by another verified check;
 - auth/permission behavior cannot be meaningfully verified and the release depends on the changed behavior;
 - a known High/Critical accepted risk has expired.
-- an applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS release-critical control is unverified without adequate compensating evidence or a traceable risk decision.
+- an applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS release-critical control lacks adequate verified evidence.
 
 ## Risk acceptance
 
@@ -79,22 +82,22 @@ A valid acceptance includes:
 - exact scope;
 - rationale;
 - compensating control if any;
-- who/what decision accepted it;
-- date and expiration.
+- accountable owner and authorized approval reference;
+- acceptance and expiration dates, up to 90 days apart.
 
 Rules:
 
 - Never invent acceptance on the user's behalf.
-- Critical requires explicit user/responsible-party decision.
-- An expired acceptance is invalid. For tracked release debt, use the
-  Release Compliance history helper if installed; it records expired exceptions
-  and does not allow an exception to waive a blocker.
+- An acceptance never waives a blocker.
+- An expired acceptance is inactive. The Release Compliance history helper
+  still reports it in `expired_exceptions`.
+- A period beyond 90 days requires a new explicit review before renewal.
 - Broad statements like "known issue" are not sufficient.
 - A scanner suppression without a traceable reason is not a valid acceptance.
 
-## NOT VERIFIED semantics
+## NOT_VERIFIED semantics
 
-`NOT VERIFIED` is not a failure by itself for normal development when another strong control covers the same risk, but it prevents claiming that specific check passed.
+`NOT_VERIFIED` is not a failure by itself for normal development when another strong control covers the same risk, but it prevents claiming that specific check passed.
 
 For release-critical auth/authorization or destructive external effects, missing verification may itself justify `BLOCKED` until evidence is available.
 
@@ -108,4 +111,4 @@ For ordinary change review:
 
 For `RELEASE`:
 
-- unresolved reachable/relevant pre-existing Critical/High findings are blockers unless explicitly accepted.
+- unresolved reachable/relevant pre-existing Critical/High findings are blockers.

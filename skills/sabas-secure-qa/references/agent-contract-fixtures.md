@@ -1,5 +1,8 @@
 # SEC-AGENT: executable mock authorization contract
 
+This is a self-test for the Sabas bundle. Do not require the script in
+downstream repositories or use its results as evidence for another project.
+
 From the repository root, run:
 
 ```bash

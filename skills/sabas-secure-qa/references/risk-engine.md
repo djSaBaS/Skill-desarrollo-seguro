@@ -60,7 +60,7 @@ Escalate when any of these are touched:
 
 Default mode: `DEEP`.
 
-## R4 — Critical/release-sensitive
+## R4 — Maximum criticality
 
 Escalate when any of these apply:
 
@@ -74,13 +74,19 @@ Escalate when any of these apply:
 - unsafe deserialization or code evaluation paths;
 - public upload leading to executable/content delivery risk;
 - broad auth middleware/router changes affecting many endpoints;
-- production release/preproduction audit;
 - security tooling/CI gate disabled or weakened;
 - change exposes high-volume or highly sensitive data.
 
-Default mode: `RELEASE` for a release task, otherwise `DEEP` with release-grade gates on the affected surface.
+Default mode: `DEEP` with strict controls on the affected surface. Use
+`security_context.py --release --base <approved-base>` only on an explicit
+release or launch-validation request. RELEASE mode leaves the observed risk
+level unchanged. A missing or empty scope still needs explicit evidence.
 
 ## Scoring tie-breaker
+
+The JSON classifier reports `truncated` and `truncation_reason` when Git supplies binary evidence, an untracked source cannot be read safely in full, or the content budget is exhausted. Untracked sources have a 50,000-byte read window and files above 200,000 bytes are omitted. The aggregate 200,000-byte budget covers additions and removals. The observed risk stays independent of coverage. Review the omitted scope before claiming completion. The fingerprint identifies the change.
+
+`risk.signals` lists the source (`path` or `content`), pattern and file without including the matched text. Content signals also identify the operation. Ordinary documentation and vendored dependencies are excluded from both signal sources.
 
 When several signals exist, prefer the highest level. Never average a critical signal down.
 

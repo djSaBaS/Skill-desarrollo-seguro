@@ -1,11 +1,11 @@
 ---
 name: sabas-secure-qa
-description: Secure-by-default gate for code changes and releases. Use whenever Codex, Hermes or Antigravity creates, modifies, refactors or reviews executable code in web/PHP/MySQL/WordPress/JavaScript/TypeScript/Python/API projects, especially auth, permissions, admin, uploads, SQL, secrets, CI/CD or sensitive data. Classify change risk, use the project threat model, coordinate installed defensive security skills and usuario-torpe-qa, validate findings, fix blocking issues, retest and return PASS/PASS WITH WARNINGS/BLOCKED. Do not use for documentation-only changes or unauthorized offensive testing.
+description: Secure-by-default gate for code changes and releases in Codex, Hermes or Antigravity. Use for PHP, MySQL, WordPress, JavaScript, TypeScript, Python, APIs, Arduino, C++ and CMake, or changes to auth, permissions, uploads, SQL, secrets, CI/CD, sensitive data or active agent instructions. Classify risk, use the threat model, verify controls and report PASS, PASS WITH WARNINGS or BLOCKED. Skip ordinary documentation and unauthorized offensive testing.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
+compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.14"
+  version: "0.6.15"
   category: secure-development
 ---
 
@@ -20,6 +20,11 @@ For code-changing tasks, act in a closed loop:
 `understand -> classify risk -> model threats -> develop/review -> verify -> validate findings -> remediate -> regression-test -> re-verify -> verdict`.
 
 Do not claim that code is secure merely because scanners are clean. Do not claim a check passed when the tool or environment required to perform it was unavailable.
+
+Check whether `AGENTS.md`, `AGENTS.override.md`, `.hermes.md` or `SKILL.md`
+governs agent behavior in scope. Active instructions can affect permissions,
+verification and execution, so review them as operational changes even when
+they are written in Markdown.
 
 ## Required references
 
@@ -51,8 +56,10 @@ For each required check, record the command (or precise manual step), environmen
 scope, sanitized result and control status. When a prerequisite is missing,
 keep the control `NOT_VERIFIED`; a weaker substitute does not clear a required
 gate. If a relevant change invalidates evidence, rerun the affected check.
-For SEC-AGENT, run the bundled synthetic authorization contract where
-applicable, and record separately any observations from the real integration.
+For SEC-AGENT, use the synthetic authorization contract as a bundle self-test
+when maintaining Sabas. It is not required in downstream repositories and
+does not validate their applications. Record evidence from each downstream
+authorization boundary separately.
 
 Use only the stack profiles that match the affected surface:
 [WordPress](references/profiles/wordpress.md), [Laravel](references/profiles/laravel.md)
@@ -73,7 +80,7 @@ tests: `SEC-ENV` (.env secret isolation), `SEC-PROD` (production secret
 lifecycle), `SEC-RATE` (IP/account limiting), `SEC-ROW` (server-side
 per-user/per-tenant row isolation) and `SEC-SESS` (idle and absolute
 session expiration). For an explicit RELEASE, evaluate each control as
-PASS/FAIL/NOT VERIFIED/NOT APPLICABLE with an evidence pointer; never
+PASS/FAIL/NOT_VERIFIED/NOT APPLICABLE with an evidence pointer; never
 infer a PASS just because a control appears in this skill.
 
 Treat `.env` values as sensitive: inspect only file presence, location,
@@ -140,8 +147,8 @@ Modes:
 
 - `FAST`: R0/R1 low-risk change. Diff-focused checks and relevant tests.
 - `STANDARD`: R2 normal application change. Static review + dependency/secret checks when relevant + tests.
-- `DEEP`: R3 high-risk change. Threat-model check + focused security skills + stronger negative tests + dynamic QA when safe.
-- `RELEASE`: R4 or explicit release/preproduction review. Full applicable gates, broader dependency/supply-chain review, threat-model validation and authorized dynamic testing.
+- `DEEP`: R3/R4. Check the threat model, focus the security review, run strong applicable negative tests and use authorized dynamic QA. R4 is maximum criticality and requires strict evidence on the affected boundary.
+- `RELEASE`: explicitly requested release or launch validation. Use the classifier with `--release` and an approved scope. Run full applicable gates, dependency and supply-chain review, threat-model validation and authorized dynamic testing.
 
 Never downgrade a mode merely to save time. Escalate automatically when the changed behavior touches a higher-risk surface.
 
@@ -189,7 +196,7 @@ Apply checks in this order when relevant:
 
 Prefer existing project commands. Do not add production dependencies solely to run a scanner.
 
-If a useful security tool is unavailable, mark that check `NOT VERIFIED` and continue with alternative evidence.
+If a useful security tool is unavailable, mark that check `NOT_VERIFIED` and continue with alternative evidence.
 
 ## Phase 6 — usuario-torpe-qa integration
 
@@ -214,7 +221,7 @@ For every candidate finding distinguish:
 - `HIGH-CONFIDENCE`: strong code evidence but runtime reproduction unavailable/unnecessary.
 - `POTENTIAL`: plausible but insufficient evidence; investigate further where reasonable.
 - `FALSE-POSITIVE`: disproven.
-- `NOT-VERIFIED`: required verification could not be executed.
+- `NOT_VERIFIED`: required verification could not be executed.
 
 Also tag origin:
 
@@ -248,10 +255,15 @@ For implementation/remediation tasks:
 3. Keep output encoding contextual.
 4. Keep authorization server-side and resource-specific.
 5. Parameterize data access.
-6. Avoid adding suppressions unless the finding is disproven or has a recorded risk acceptance.
+6. Only suppress disproven findings or non-blocking findings covered by a current, traceable risk acceptance. An acceptance never clears a blocker.
 7. For a real exposed secret, redact it from reports, remove it from code, determine whether Git history contains it, and state that rotation/revocation is required when exposure was possible.
 8. Preserve real server secrets only in private, untracked `.env` outside the public document root; stage safe `.env.example` key names, not values.
 9. Avoid broad refactors unless necessary for a safe fix.
+
+If the same blocker persists after two consecutive remediation attempts,
+stop retrying that blocker and report `BLOCKED`. Record the unresolved
+control, both attempts and their observed results, and the reason it
+cannot be closed. Preserve the evidence for the next review.
 
 ## Phase 10 — Add regression proof
 
@@ -280,7 +292,7 @@ After fixes:
 Return exactly one release verdict and two machine-readable lines so the optional completion hook can match the receipt to the current change state:
 
 - `SABAS_SECURITY_VERDICT: PASS`: applicable gates verified; no unresolved blocking finding.
-- `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`: no blocking finding, but Medium/Low debt or explicitly documented NOT VERIFIED coverage remains.
+- `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`: no blocking finding, but Medium/Low debt or explicitly documented NOT_VERIFIED coverage remains.
 - `SABAS_SECURITY_VERDICT: BLOCKED`: a security/reliability gate remains open.
 - `SABAS_SECURITY_FINGERPRINT: <gate_fingerprint>`: copy the exact SHA-256 returned by the final `security_context.py` run.
 

@@ -19,10 +19,13 @@ python scripts/security_history.py --history SECURITY_HISTORY.json \
 
 Run from the installed Release Compliance skill directory, or use explicit
 paths. Output is local JSON to stdout; the command never mutates records.
-A debt row in state `exception` needs `approval_ref`, `accepted_on` and
-`expires_on`; an exception on a blocker is rejected. State `closed`
-needs `closure_evidence`. Approval references must come from an authorized
-owner; the helper cannot authenticate them.
+A debt row in state `exception` needs `scope` (an opaque scope ID), a
+nonblank `reason`, `severity` (low, medium, high or critical), `owner`,
+`approval_ref`, `accepted_on` and `expires_on`. The duration must be 1–90
+days. From the expiry date onward, valid metadata is reported under
+`expired_exceptions` and excluded from active exceptions. An exception on
+a blocker is rejected. State `closed` needs `closure_evidence`. The reviewer
+must verify the approval reference with the authorized owner.
 
 Only identical scope, catalog, control IDs, applicability and blocking
 classification produce a coverage delta. The numerator is PASS plus FAIL with evidence; NOT_VERIFIED
