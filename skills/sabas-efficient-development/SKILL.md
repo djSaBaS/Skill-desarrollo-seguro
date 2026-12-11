@@ -173,7 +173,7 @@ not line-by-line syntax. Check the full candidate again before a PR.
 ## Output and stop
 
 Keep progress concise. Normally report what changed, affected files/components,
-checks actually executed, unresolved risks/not-verified items and the next
+checks actually executed, unresolved risks/NOT_VERIFIED items and the next
 recommended batch.
 
 Stop when the bounded batch is solved and verified and applicable gates are

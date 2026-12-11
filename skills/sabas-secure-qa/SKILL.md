@@ -1,8 +1,8 @@
 ---
 name: sabas-secure-qa
-description: Secure-by-default gate for code changes and releases. Use whenever Codex, Hermes or Antigravity creates, modifies, refactors or reviews executable code in web/PHP/MySQL/WordPress/JavaScript/TypeScript/Python/API projects, especially auth, permissions, admin, uploads, SQL, secrets, CI/CD or sensitive data. Classify change risk, use the project threat model, coordinate installed defensive security skills and usuario-torpe-qa, validate findings, fix blocking issues, retest and return PASS/PASS WITH WARNINGS/BLOCKED. Do not use for documentation-only changes or unauthorized offensive testing.
+description: Secure-by-default gate for code changes and releases in Codex, Hermes or Antigravity. Use for PHP, MySQL, WordPress, JavaScript, TypeScript, Python, APIs, Arduino, C++ and CMake, or changes to auth, permissions, uploads, SQL, secrets, CI/CD, sensitive data or active agent instructions. Classify risk, use the threat model, verify controls and report PASS, PASS WITH WARNINGS or BLOCKED. Skip ordinary documentation and unauthorized offensive testing.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT VERIFIED.
+compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
   version: "0.6.14"
@@ -20,6 +20,11 @@ For code-changing tasks, act in a closed loop:
 `understand -> classify risk -> model threats -> develop/review -> verify -> validate findings -> remediate -> regression-test -> re-verify -> verdict`.
 
 Do not claim that code is secure merely because scanners are clean. Do not claim a check passed when the tool or environment required to perform it was unavailable.
+
+Check whether `AGENTS.md`, `AGENTS.override.md`, `.hermes.md` or `SKILL.md`
+governs agent behavior in scope. Active instructions can affect permissions,
+verification and execution, so review them as operational changes even when
+they are written in Markdown.
 
 ## Required references
 
@@ -73,7 +78,7 @@ tests: `SEC-ENV` (.env secret isolation), `SEC-PROD` (production secret
 lifecycle), `SEC-RATE` (IP/account limiting), `SEC-ROW` (server-side
 per-user/per-tenant row isolation) and `SEC-SESS` (idle and absolute
 session expiration). For an explicit RELEASE, evaluate each control as
-PASS/FAIL/NOT VERIFIED/NOT APPLICABLE with an evidence pointer; never
+PASS/FAIL/NOT_VERIFIED/NOT APPLICABLE with an evidence pointer; never
 infer a PASS just because a control appears in this skill.
 
 Treat `.env` values as sensitive: inspect only file presence, location,
@@ -189,7 +194,7 @@ Apply checks in this order when relevant:
 
 Prefer existing project commands. Do not add production dependencies solely to run a scanner.
 
-If a useful security tool is unavailable, mark that check `NOT VERIFIED` and continue with alternative evidence.
+If a useful security tool is unavailable, mark that check `NOT_VERIFIED` and continue with alternative evidence.
 
 ## Phase 6 — usuario-torpe-qa integration
 
@@ -214,7 +219,7 @@ For every candidate finding distinguish:
 - `HIGH-CONFIDENCE`: strong code evidence but runtime reproduction unavailable/unnecessary.
 - `POTENTIAL`: plausible but insufficient evidence; investigate further where reasonable.
 - `FALSE-POSITIVE`: disproven.
-- `NOT-VERIFIED`: required verification could not be executed.
+- `NOT_VERIFIED`: required verification could not be executed.
 
 Also tag origin:
 
@@ -280,7 +285,7 @@ After fixes:
 Return exactly one release verdict and two machine-readable lines so the optional completion hook can match the receipt to the current change state:
 
 - `SABAS_SECURITY_VERDICT: PASS`: applicable gates verified; no unresolved blocking finding.
-- `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`: no blocking finding, but Medium/Low debt or explicitly documented NOT VERIFIED coverage remains.
+- `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`: no blocking finding, but Medium/Low debt or explicitly documented NOT_VERIFIED coverage remains.
 - `SABAS_SECURITY_VERDICT: BLOCKED`: a security/reliability gate remains open.
 - `SABAS_SECURITY_FINGERPRINT: <gate_fingerprint>`: copy the exact SHA-256 returned by the final `security_context.py` run.
 

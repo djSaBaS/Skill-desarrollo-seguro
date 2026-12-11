@@ -91,9 +91,9 @@ Rules:
 - Broad statements like "known issue" are not sufficient.
 - A scanner suppression without a traceable reason is not a valid acceptance.
 
-## NOT VERIFIED semantics
+## NOT_VERIFIED semantics
 
-`NOT VERIFIED` is not a failure by itself for normal development when another strong control covers the same risk, but it prevents claiming that specific check passed.
+`NOT_VERIFIED` is not a failure by itself for normal development when another strong control covers the same risk, but it prevents claiming that specific check passed.
 
 For release-critical auth/authorization or destructive external effects, missing verification may itself justify `BLOCKED` until evidence is available.
 

@@ -8,6 +8,7 @@
 - Identifica el origen y archivo de las señales sin mezclar ejemplos documentales con código.
 - El hook rechaza recibos ambiguos, avisa sin bloquear fuera de Git y pide revisión si la cobertura es parcial.
 - Reserva RELEASE para peticiones explícitas y limita las excepciones trazables a 90 días sin eximir bloqueos.
+- Hace explícita la activación para Arduino, C++ y CMake y unifica el estado NOT_VERIFIED.
 
 ## V0.6.14 — Corrección de instalación en macOS
 

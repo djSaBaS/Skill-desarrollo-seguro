@@ -146,4 +146,4 @@ En `/skills` deben aparecer las skills Sabas instaladas. En `/hooks`, revisa que
 
 Cuando Codex exponga su capa oficial de seguridad, `sabas-secure-qa` puede usarla como evidencia adicional según riesgo. No debe repetir automáticamente un scan completo si ya existe evidencia suficiente para una remediación localizada.
 
-La ausencia de una herramienta nunca equivale a un resultado limpio: cualquier verificación no ejecutada debe quedar como `NOT VERIFIED` cuando sea relevante.
+La ausencia de una herramienta nunca equivale a un resultado limpio: cualquier verificación no ejecutada debe quedar como `NOT_VERIFIED` cuando sea relevante.

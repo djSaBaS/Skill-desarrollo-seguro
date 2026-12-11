@@ -7,7 +7,7 @@ Each material finding should include:
 - `ID`
 - `Title`
 - `Severity`: CRITICAL/HIGH/MEDIUM/LOW/INFO
-- `Confidence`: CONFIRMED/HIGH-CONFIDENCE/POTENTIAL/NOT-VERIFIED
+- `Confidence`: CONFIRMED/HIGH-CONFIDENCE/POTENTIAL/NOT_VERIFIED
 - `Origin`: INTRODUCED/AFFECTED/PRE-EXISTING
 - `Component/endpoint/file`
 - `Security property violated`
@@ -38,7 +38,7 @@ Verdict: PASS | PASS WITH WARNINGS | BLOCKED
 
 ## Verification matrix
 | Check | Status | Evidence |
-| ... | PASS/FAIL/NOT VERIFIED/N/A | ... |
+| ... | PASS/FAIL/NOT_VERIFIED/N/A | ... |
 
 ## Findings
 ...
@@ -53,7 +53,7 @@ Verdict: PASS | PASS WITH WARNINGS | BLOCKED
 ...
 
 ## Dynamic usuario-torpe-qa
-Executed / Not applicable / NOT VERIFIED (reason)
+Executed / Not applicable / NOT_VERIFIED (reason)
 ```
 
 ## Concision

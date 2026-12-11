@@ -20,7 +20,7 @@ Describe los fallos con impacto, el nivel de confianza y si existe riesgo para i
 
 - `<flujo>`
 
-### No ejecutada / NOT VERIFIED
+### No ejecutada / NOT_VERIFIED
 
 - `<flujo y motivo>`
 
