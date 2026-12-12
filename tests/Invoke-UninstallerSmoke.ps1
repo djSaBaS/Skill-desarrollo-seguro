@@ -67,6 +67,51 @@ try {
     if (-not (Test-Path $AdvisorPath)) { throw 'Advisor missing after selective update' }
     & $Uninstaller -Target Codex -Components ModelAdvisor
     if (Test-Path $AdvisorPath) { throw 'Advisor remained after selective uninstall' }
+    # Comprueba el ciclo real de archivos de Copilot sin instalar la CLI ni herramientas externas.
+    $CopilotRoot = Join-Path $HOME '.copilot\skills'
+    # Rechaza una instalación preexistente para no tocar datos ajenos.
+    foreach ($SkillName in @($SkillNames + 'usuario-torpe-qa')) {
+        # Comprueba cada destino antes de instalar.
+        if (Test-Path (Join-Path $CopilotRoot $SkillName)) { throw "Copilot smoke requiere un runner limpio: $SkillName" }
+    }
+    # Ejecuta el ciclo solo tras comprobar que las rutas están libres.
+    try {
+        # Instala los tres grupos estables en la ruta personal oficial.
+        & $Setup -Target Copilot -Components All
+        # Comprueba todas las skills estables y el soporte.
+        foreach ($SkillName in @('sabas-secure-qa', 'sabas-threat-model', 'sabas-security-bootstrap', 'sabas-efficient-development', 'sabas-release-compliance', 'usuario-torpe-qa')) {
+            # Confirma que el archivo principal quedó disponible.
+            if (-not (Test-Path (Join-Path $CopilotRoot "$SkillName\SKILL.md"))) { throw "Skill Copilot ausente: $SkillName" }
+        }
+        # Actualiza selectivamente desde el bundle local validado, sin red.
+        & $Setup -Action Update -Target Copilot -Components Security
+        # Comprueba la dependencia del clasificador instalado.
+        if (-not (Test-Path (Join-Path $CopilotRoot 'sabas-secure-qa\scripts\security_policy.py'))) { throw 'Politica Copilot ausente' }
+        # Retira únicamente el módulo de lanzamiento.
+        & $Uninstaller -Target Copilot -Components Release
+        # Exige que el módulo retirado desaparezca.
+        if (Test-Path (Join-Path $CopilotRoot 'sabas-release-compliance')) { throw 'Lanzamiento Copilot no retirado' }
+        # La desinstalación selectiva no debe retirar seguridad.
+        if (-not (Test-Path (Join-Path $CopilotRoot 'sabas-secure-qa\SKILL.md'))) { throw 'Seguridad Copilot retirada indebidamente' }
+        # Retira los componentes restantes del fixture.
+        & $Uninstaller -Target Copilot -Components All -RemoveBundledUsuarioTorpe
+        # Comprueba retirada completa.
+        foreach ($SkillName in @($SkillNames + 'usuario-torpe-qa')) {
+            # Falla si queda una copia administrada.
+            if (Test-Path (Join-Path $CopilotRoot $SkillName)) { throw "Skill Copilot restante: $SkillName" }
+        }
+        # Registra el resultado específico.
+        Write-Host 'COPILOT_FILES_SMOKE: PASS'
+    }
+    finally {
+        # Elimina exclusivamente los residuos del fixture en el runner efímero.
+        foreach ($SkillName in @($SkillNames + 'usuario-torpe-qa')) {
+            # Resuelve la ruta de cada componente conocido.
+            $FixtureSkill = Join-Path $CopilotRoot $SkillName
+            # Retira solo rutas que estaban libres antes del fixture.
+            if (Test-Path $FixtureSkill) { Remove-Item -LiteralPath $FixtureSkill -Recurse -Force }
+        }
+    }
     # Crea las skills Sabas en Codex y Antigravity.
     foreach ($Root in @($CodexSkillsRoot, $AntigravitySkillsRoot)) {
         # Recorre las skills propias.

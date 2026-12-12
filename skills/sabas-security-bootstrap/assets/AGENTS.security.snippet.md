@@ -9,9 +9,10 @@
 - No des por finalizado un cambio que introduzca o afecte un finding Critical/High sin corregir, salvo aceptación de riesgo explícita y trazable según `sabas-secure-qa`.
 - Un secreto real detectado bloquea el cierre hasta eliminarlo del código y documentar su rotación cuando haya podido quedar expuesto.
 - Añade una prueba de regresión para cada vulnerabilidad corregida cuando sea técnicamente razonable.
-- Si Codex Security oficial está disponible en la superficie actual, úsalo como capa adicional según el modo de riesgo; su ausencia en la extensión IDE no equivale a un fallo por sí sola.
+- Lee la política del proyecto y la fase. No inicies Sonar ni Codex Security durante desarrollo ni pre-PR. Antes de fusionar o publicar exige solo herramientas activadas; las desactivadas no aplican y las activadas sin evidencia bloquean la fusión.
 - Ejecuta `usuario-torpe-qa` para flujos de interfaz relevantes únicamente en local, sandbox o staging autorizado y respetando su confirmación obligatoria.
 - La auditoría de `usuario-torpe-qa` se ejecuta antes de corregir sus hallazgos; después el orquestador puede corregir y repetir las pruebas.
 - Antes de una entrega a producción, ejecuta el modo `RELEASE` de `sabas-secure-qa`.
 - Cuando el gate se haya ejecutado para el cambio actual, vuelve a ejecutar `security_context.py`, termina con exactamente un `SABAS_SECURITY_VERDICT: PASS`, `PASS WITH WARNINGS` o `BLOCKED` y añade `SABAS_SECURITY_FINGERPRINT: <gate_fingerprint>` con la huella recién calculada; si el código cambia después, esa huella queda invalidada y el gate debe reevaluarse.
+- Presenta el veredicto en español (APTO, APTO CON AVISOS o BLOQUEADO), con motivo, hallazgos y resolución. Conserva los marcadores de máquina y sus valores históricos en inglés sin duplicarlos.
 <!-- SABAS-SECURE-DEVELOPMENT:END -->

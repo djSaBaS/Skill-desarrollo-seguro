@@ -9,8 +9,7 @@ description: >-
   Do not trigger on ordinary coding fixes or treat this as a substitute for legal advice.
 license: MIT
 compatibility: >-
-  Agent Skills standard; works with OpenAI Codex, Hermes Agent and
-  Google Antigravity IDE. Legal conclusions require jurisdiction-specific review.
+  Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Legal conclusions require jurisdiction-specific review.
 metadata:
   author: Sabas + OpenAI
   version: "0.3.0"

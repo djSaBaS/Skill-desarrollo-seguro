@@ -328,7 +328,7 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Muestra el encabezado del selector interactivo.
     Write-Host ''
     # Explica las opciones disponibles.
-    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.6.15:'
+    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.7.0:'
     # Muestra la opción Codex.
     Write-Host '  1) Codex'
     # Muestra la opción Hermes.
@@ -362,7 +362,7 @@ $ValidationPython = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } e
 # Detiene si Python 3 no está disponible.
 if ([string]::IsNullOrWhiteSpace($ValidationPython)) {
     # Explica el requisito exacto.
-    throw 'Python 3 is required to install Sabas Secure Development V0.6.15 safely.'
+    throw 'Python 3 is required to install Sabas Secure Development V0.7.0 safely.'
 }
 # Define el validador determinista incluido en la skill principal.
 $BundleValidator = Join-Path $SkillsSource 'sabas-secure-qa\scripts\validate_bundle.py'
@@ -621,7 +621,7 @@ function Install-SabasHermesPlugin {
         Copy-Item -Recurse -Force -Path $HermesPluginSource -Destination $FallbackPluginTarget
         # Registra un diagnóstico mínimo.
         @(
-            'Sabas Secure Development V0.6.15 - Hermes plugin diagnostic',
+            'Sabas Secure Development V0.7.0 - Hermes plugin diagnostic',
             'Hermes integration status: DEGRADED',
             'Reason: Hermes CLI not found in PATH.',
             "Resolved HERMES_HOME: $HermesHome",
@@ -681,7 +681,7 @@ function Install-SabasHermesPlugin {
     # Inicializa el informe detallado de intentos.
     $DiagnosticLines = New-Object System.Collections.Generic.List[string]
     # Registra cabecera y versión sin leer secretos.
-    $DiagnosticLines.Add('Sabas Secure Development V0.6.15 - Hermes plugin diagnostic')
+    $DiagnosticLines.Add('Sabas Secure Development V0.7.0 - Hermes plugin diagnostic')
     # Registra versión detectada.
     $DiagnosticLines.Add("Hermes version: $HermesVersionText")
     # Registra home inicial.
@@ -925,7 +925,7 @@ function Install-SabasHermesPlugin {
     if ($VerifyConfigExitCode -eq 0) { Write-Host 'Hermes verify_on_stop=auto: PASS' }
     else { Write-Warning 'Hermes does not support or could not persist agent.verify_on_stop=auto.' }
     # Define una instrucción global breve que complementa los hooks deterministas.
-    $HermesCodingInstructions = 'For executable changes, use sabas-secure-qa, classify risk R0-R4, never claim unexecuted checks passed, treat confirmed/high-confidence Critical or High findings as blockers, preserve server-side authorization boundaries, and require a current Sabas verdict plus fingerprint for R2+ changes. Run usuario-torpe-qa only in explicitly authorized local/test environments.'
+    $HermesCodingInstructions = 'Para cambios ejecutables usa sabas-secure-qa y la política del proyecto; clasifica R0-R4, no inventes evidencias y bloquea hallazgos críticos o altos confirmados. Durante el desarrollo no inicies Sonar ni Codex Security; exige únicamente herramientas activadas en la fase final. Para R2+ emite veredicto explicado y huella actual. Ejecuta usuario-torpe-qa solo en entornos de prueba autorizados.'
     # Intenta guardar la disciplina de desarrollo mediante la CLI oficial y captura segura.
     $CodingConfigResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.coding_instructions', $HermesCodingInstructions)
     # Conserva el código de salida real.
@@ -1048,6 +1048,6 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'Both')) {
 # Informa del estado de skills externas cuando fueron solicitadas.
 if ($InstallExternalSkills) { Write-Host "External defensive skills: $script:ExternalSkillsStatus" }
 # Confirma la finalización del instalador principal aunque una integración opcional haya quedado degradada.
-Write-Host "Sabas Secure Development V0.6.15 installation complete for target: $Target"
+Write-Host "Sabas Secure Development V0.7.0 installation complete for target: $Target"
 # Recomienda recargar los agentes para refrescar discovery.
 Write-Host 'Restart/reload Codex and/or Hermes so every skill and plugin is rediscovered.'

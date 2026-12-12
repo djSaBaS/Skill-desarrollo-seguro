@@ -265,6 +265,8 @@ def main() -> int:
     run([sys.executable, "-B", str(root / "tests/test_scan_evidence.py")])
     run([sys.executable, "-B", str(root / "tests/test_context_scope_cases.py")])
     run([sys.executable, "-B", str(root / "tests/test_stop_turn_baseline.py")])
+    # Comprueba la política y la puntuación reproducible.
+    run([sys.executable, "-B", str(root / "tests/test_adaptive_policy.py")])
     # Verifica la caché, exclusión mutua y aplazamiento del aviso sin red.
     run([sys.executable, "-B", str(root / "tests/test_update_notice.py")])
     # Comprueba que el diagnóstico solo consulta el catálogo de hooks.

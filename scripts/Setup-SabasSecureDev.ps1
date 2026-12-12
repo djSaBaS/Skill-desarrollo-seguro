@@ -4,7 +4,7 @@ param(
     [ValidateSet('Install', 'Update')]
     [string]$Action = 'Install',
     # Selecciona el agente de destino; si se omite se muestra un menú.
-    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'All')]
+    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'All')]
     [string]$Target,
     # Selecciona grupos independientes; si se omite con menú interactivo se pregunta al usuario.
     [ValidateSet('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'AiThreatModel', 'All')]
@@ -58,9 +58,13 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Ofrece Google Antigravity IDE.
     Write-Host '  3) Google Antigravity IDE'
     # Ofrece todos los destinos.
-    Write-Host '  4) Todos'
+    Write-Host '  4) Todos los destinos anteriores (compatibilidad)'
+    # Ofrece GitHub Copilot como destino independiente.
+    Write-Host '  5) GitHub Copilot'
+    # Ofrece Claude Code como destino independiente.
+    Write-Host '  6) Claude Code'
     # Lee la opción del usuario.
-    $Choice = Read-Host 'Opción [1-4]'
+    $Choice = Read-Host 'Opción [1-6]'
     # Convierte la opción en el nombre estable del destino.
     switch ($Choice) {
         # Selecciona Codex.
@@ -71,6 +75,10 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
         '3' { $Target = 'Antigravity' }
         # Selecciona todos.
         '4' { $Target = 'All' }
+        # Selecciona la ruta de skills personales de Copilot.
+        '5' { $Target = 'Copilot' }
+        # Selecciona la ruta de skills personales de Claude Code.
+        '6' { $Target = 'Claude' }
         # Rechaza cualquier otra opción.
         default { throw 'Invalid target selection.' }
     }
@@ -139,6 +147,11 @@ $HasAiThreatModel = $Components -contains 'AiThreatModel'
 if ((-not $HasSecurity) -and ($InstallExternalSkills -or $UpdateGlobalAgents -or $InstallCompletionHook)) {
     # Evita una configuración engañosa o incompleta.
     throw 'Security integration flags require -Components Security.'
+}
+# Rechaza opciones de hooks ajenos para estos destinos.
+if (($Target -in @('Copilot', 'Claude')) -and ($InstallExternalSkills -or $UpdateGlobalAgents -or $InstallCompletionHook)) {
+    # Evita aceptar parámetros que no se aplicarían.
+    throw 'Copilot y Claude instalan Agent Skills; no admiten los hooks ni flags de Codex/Hermes.'
 }
 # Define únicamente las skills incluidas en los componentes solicitados.
 $SelectedSkillNames = @()
@@ -473,6 +486,23 @@ if (($Target -eq 'Antigravity') -or ($Target -eq 'All')) {
     Install-SabasAntigravity
     # Registra el bundle tras finalizar el destino Antigravity.
     Register-SabasUpdateReceipt -PlatformName 'Antigravity' -SkillsTarget (Join-Path $HOME '.gemini\config\skills')
+}
+
+# Instala exclusivamente skills portables en el destino solicitado.
+if ($Target -in @('Copilot', 'Claude')) {
+    # Resuelve el directorio personal oficial sin tocar otros agentes.
+    $PortableSkillsTarget = if ($Target -eq 'Copilot') { Join-Path $HOME '.copilot\skills' } else { Join-Path $HOME '.claude\skills' }
+    # Reutiliza el flujo con backup y validación previa.
+    foreach ($SkillName in $SelectedSkillNames) {
+        # Instala solo los módulos elegidos.
+        Install-SabasPortableSkill -SkillName $SkillName -SkillsTarget $PortableSkillsTarget -PlatformName $Target
+    }
+    # Respeta la protección de la skill de soporte.
+    if ($HasSecurity) { Install-SabasPortableTorpe -SkillsTarget $PortableSkillsTarget -PlatformName $Target }
+    # Registra el recibo de actualización sin consultar la red.
+    Register-SabasUpdateReceipt -PlatformName $Target -SkillsTarget $PortableSkillsTarget
+    # Explica el límite de esta integración.
+    Write-Host "Skills [$Target]: $PortableSkillsTarget (sin hooks de Codex/Hermes)."
 }
 
 # Informa de la operación completada.

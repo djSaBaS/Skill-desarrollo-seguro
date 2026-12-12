@@ -4,6 +4,10 @@
 
 Usa Codex Security como una capa adicional de alta calidad cuando esté disponible. No sustituye las comprobaciones deterministas de secretos, dependencias, tests, baseline manual ni `usuario-torpe-qa`.
 
+## Condición obligatoria de ejecución
+
+Esta referencia solo se usa en pre_merge o release explícito y si Codex Security está activado en la política. En desarrollo/pre_pr no se invoca ni se exige. Si está desactivado, NO APLICA. Si está activado pero la herramienta o evidencia no está disponible en fase final, NO VERIFICADO y BLOQUEADO para fusionar. Las recomendaciones R0-R4 siguientes solo se aplican después de comprobar estas condiciones.
+
 ## Detección
 
 Antes de intentar usar esta capa, comprueba si la sesión expone las skills/comandos del plugin oficial Codex Security. No inventes disponibilidad.
@@ -15,7 +19,7 @@ Capacidades relevantes documentadas por OpenAI:
 - escaneo profundo para revisiones de mayor profundidad;
 - triage y remediación de findings.
 
-La extensión IDE puede no exponer plugins aunque las skills personales de este bundle sí estén disponibles. Si la capa oficial no está accesible en la superficie actual, registra `NOT_VERIFIED` y continúa con las demás capas. No conviertas su ausencia en un `BLOCKED` por sí sola salvo que una política del repositorio lo exija expresamente.
+La extensión IDE puede no exponer plugins aunque las skills personales de este bundle sí estén disponibles. Si la capa oficial no está accesible en la superficie actual, registra `NOT_VERIFIED`. Si está activada y es fase final, bloquea la fusión hasta obtener evidencia verificable desde una superficie compatible.
 
 ## Routing recomendado
 
