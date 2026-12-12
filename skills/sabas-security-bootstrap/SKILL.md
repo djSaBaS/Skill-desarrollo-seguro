@@ -20,7 +20,7 @@ Prepare a repository so secure behavior is repeatable and visible to Codex, deve
 1. Read active project instructions and inspect the stack.
 2. Run the `sabas-secure-qa/scripts/security_context.py` inventory if available.
 3. Do not install or configure every scanner indiscriminately.
-4. Create `.sabas-security.yml` from `assets/.sabas-security.yml` when absent, adapting only values known from the repository.
+4. Si falta el perfil, aplica la configuración inicial descrita en `sabas-secure-qa/references/adaptive-policy.md`. No crees ni migres `.sabas-security.yml` sin confirmar las opciones. Conserva la configuración existente.
 5. Create `SECURITY-THREAT-MODEL.md` via `sabas-threat-model` for R3/R4 projects or applications with auth/users/admin/data persistence.
 6. Create `SECURITY-RISK-ACCEPTANCE.md` from `assets/SECURITY-RISK-ACCEPTANCE.md` when the project needs formal suppressions/exceptions.
 7. Add a concise project `AGENTS.md` security section only when it does not conflict with existing guidance. Preserve existing content.
