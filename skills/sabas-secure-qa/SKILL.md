@@ -1,8 +1,8 @@
 ---
 name: sabas-secure-qa
-description: Secure-by-default gate for code changes and releases in Codex, Hermes or Antigravity. Use for PHP, MySQL, WordPress, JavaScript, TypeScript, Python, APIs, Arduino, C++ and CMake, or changes to auth, permissions, uploads, SQL, secrets, CI/CD, sensitive data or active agent instructions. Classify risk, use the threat model, verify controls and report PASS, PASS WITH WARNINGS or BLOCKED. Skip ordinary documentation and unauthorized offensive testing.
+description: Secure-by-default gate for code changes and releases in GitHub Copilot, Claude Code, Codex, Hermes or Antigravity. Use for PHP, MySQL, WordPress, JavaScript, TypeScript, Python, APIs, Arduino, C++ and CMake, or changes to auth, permissions, uploads, SQL, secrets, CI/CD, sensitive data or active agent instructions. Classify risk, use the threat model, verify controls and report PASS, PASS WITH WARNINGS or BLOCKED. Skip ordinary documentation and unauthorized offensive testing.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners and skills are optional; missing coverage must be reported as NOT_VERIFIED.
+compatibility: GitHub Copilot, Claude Code, OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners follow the configured policy and stage; missing required coverage is NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
   version: "0.6.15"
@@ -42,7 +42,7 @@ Read additionally when applicable:
 
 - `references/local-skill-routing.md` when other local skills are present.
 - `references/external-skill-routing.md` when external cybersecurity skills are installed.
-- `references/codex-security-integration.md` when the official Codex Security plugin/capabilities are visible in the current surface.
+- `references/codex-security-integration.md` only in the final phase when Codex Security is explicitly enabled.
 - `references/hermes-security-integration.md` when running under Hermes or reviewing its native gate behavior.
 - `references/five-security-controls.md` whenever changing/reviewing secrets, `.env`, production configuration, IP/identity throttling, row-level authorization or sessions; also for applicable controls during RELEASE.
 - `references/usuario-torpe-integration.md` for UI/dynamic testing.
@@ -109,6 +109,18 @@ Read [SEC-AGENT](references/untrusted-agent-context.md) for changes involving ag
 6. If the task is audit-only, do not modify code unless the user subsequently requests remediation.
 7. If the task creates or modifies code, remediation of blocking findings is in scope unless explicitly excluded.
 
+## Política de ejecución por fase (prioritaria)
+
+Antes de modificar código, lee la política efectiva con `scripts/security_policy.py` y la referencia [política adaptable](references/adaptive-policy.md). Si falta configuración, pregunta las dos opciones solo en una sesión interactiva de desarrollo; en una revisión automática informa del estado sin escribir. En consultas informativas no hagas auditorías ni emitas recibos.
+
+- `development` (por defecto, incluso para hooks de cierre de turno): revisión manual y pruebas dirigidas; no inicies Sonar ni Codex Security. Escala la revisión local según R0-R4 y protege siempre las fronteras críticas. No conviertas una revisión de turno en RELEASE.
+- `pre_pr` (solicitud de apertura de PR): revisa el diff completo frente a la base real, controles de perfil y pruebas pertinentes. No inicies Sonar ni Codex Security.
+- `pre_merge` (fusión real de cualquier PR a cualquier rama) o `release` (publicación final explícita): utiliza la base y el HEAD reales, verifica todos los controles obligatorios y exclusivamente las herramientas externas activadas. No confundas cerrar un PR sin fusionar con fusionarlo. Reutiliza evidencia verificable del mismo ámbito, SHA y política. Si una herramienta requerida no está disponible, falla o no aporta evidencia suficiente, bloquea la fusión y explica la solución. No simules resultados de Codex Security desde Copilot o Claude.
+- Herramienta desactivada: NO APLICA; activada antes de la fase final: PENDIENTE DE FASE; activada y sin evidencia final: NO VERIFICADO. No confundas estos estados.
+- Si no hay política confirmada o es inválida, no autorices la fusión. No interpretes la falta de configuración como desactivación de herramientas.
+- El modo estricto conserva los controles heredados y respeta esta separación por fases. Los controles críticos prevalecen sobre perfil, puntuación y ahorro de recursos.
+- Para un cambio real, presenta la fase, perfil, herramientas consideradas, puntuación si existe evidencia y veredicto explicado. Un recibo de desarrollo no autoriza fusionar.
+
 ## Phase 1 — Build deterministic context
 
 Prefer running `scripts/security_context.py --repo <repository>` from this skill directory when Python is available.
@@ -173,7 +185,7 @@ If these local skills are available, use the minimal applicable set and read the
 
 Use external skills only when their narrow specialty matches the risk. Follow `references/external-skill-routing.md`.
 
-When the official Codex Security layer is available in Codex, use it according to `references/codex-security-integration.md`: prefer change review for R2/R3 diffs and repository/deep scanning for high-risk RELEASE work when appropriate. Treat it as additional evidence, not as a substitute for deterministic tests, secret/SCA checks or dynamic QA.
+En desarrollo y pre-PR no solicites Sonar ni Codex Security. En pre-merge/release aplica exclusivamente las herramientas activadas y la evidencia correspondiente al ámbito; consulta `references/codex-security-integration.md` solo si aplica.
 
 Do not invoke exploitation/evasion/post-exploitation skills merely because they exist.
 
@@ -185,14 +197,14 @@ Apply checks in this order when relevant:
 2. Existing unit/integration/end-to-end tests affected by the change.
 3. Secret detection and review of accidentally committed sensitive material.
 4. SAST/security linting using existing tools or selected skills.
-5. Official Codex Security change review when available and justified by the risk/mode.
+5. Sonar y Codex Security únicamente si la política efectiva los exige en pre-merge/release.
 6. SCA/dependency audit from lockfiles and manifests.
 7. Manual security review against `references/security-baseline.md`.
    For applicable SEC-ENV/SEC-PROD/SEC-RATE/SEC-ROW/SEC-SESS controls, follow `references/five-security-controls.md` and record code/config evidence. For SEC-EDGE and SEC-BUILD, record effective configuration or deployed artifact evidence separately from source review.
 8. Targeted negative/security tests derived from the threat model. For SEC-FILE, SEC-AUTH and SEC-GEN, record behavior at the affected boundary, not just a source-code or lint result.
 9. Dynamic browser/API validation in a controlled environment.
 10. DAST only against explicitly authorized local/staging targets.
-11. Release-only checks such as SBOM/build/CI/supply-chain controls and, when available, broader Codex Security repository/deep scanning for high-risk components.
+11. Controles de publicación aplicables (SBOM/build/CI/cadena de suministro); análisis externo más amplio solo en fase final y si está activado.
 
 Prefer existing project commands. Do not add production dependencies solely to run a scanner.
 

@@ -8,6 +8,7 @@
 - Confirm server-side authorization and resource ownership for sensitive actions.
 - Do not close introduced/affected confirmed or high-confidence Critical/High findings without remediation or explicit documented risk acceptance.
 - Run `usuario-torpe-qa` only in an explicitly authorized local/sandbox/staging environment and keep its audit separate from remediation.
+- En desarrollo y pre-PR no ejecutes Sonar ni Codex Security; en pre-merge o release exige solo las herramientas activadas en la política.
 - For R2+ changes, immediately before final output rerun `security_context.py` and include exactly one `SABAS_SECURITY_VERDICT` line plus the current `SABAS_SECURITY_FINGERPRINT`.
-<!-- SABAS-SECURE-DEVELOPMENT:END -->
 - Presenta el veredicto en español (APTO, APTO CON AVISOS o BLOQUEADO), con motivo, hallazgos y resolución. Conserva los marcadores de máquina y sus valores históricos en inglés sin duplicarlos.
+<!-- SABAS-SECURE-DEVELOPMENT:END -->
