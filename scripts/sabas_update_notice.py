@@ -30,7 +30,7 @@ MAX_RESPONSE = 65536
 HTTP_TIMEOUT = 2
 STARTUP_TIMEOUT = 4
 # Identifica destinos y directorios de skills propias, no módulos externos.
-TARGETS = ("Codex", "Hermes", "Antigravity")
+TARGETS = ("Codex", "Hermes", "Antigravity", "Copilot", "Claude")
 SKILLS = (
     "sabas-secure-qa", "sabas-threat-model", "sabas-security-bootstrap",
     "sabas-efficient-development", "sabas-release-compliance",

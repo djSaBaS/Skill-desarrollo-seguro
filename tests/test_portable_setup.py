@@ -199,3 +199,12 @@ assert (ai / "assets/AGENT-THREATS.md").is_file()
 assert "allow_implicit_invocation: false" in (ai / "agents/openai.yaml").read_text(encoding="utf-8")
 assert not (root / "skills/sabas-ai-threat-model").exists()
 assert all("'AiThreatModel'" in script for script in (setup, updater, uninstaller))
+
+# Exige rutas personales de los nuevos destinos en instalación y desinstalación.
+for destination in (".copilot\\skills", ".claude\\skills"):
+    # Comprueba simetría y evita instalaciones imposibles de retirar.
+    assert destination in setup and destination in uninstaller
+# Verifica actualización explícita por destino.
+for destination in ("Copilot", "Claude"):
+    # Conserva la selección desde el actualizador.
+    assert destination in setup and destination in updater and destination in uninstaller

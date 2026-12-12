@@ -1,0 +1,12 @@
+<!-- SABAS-SECURE-DEVELOPMENT:START -->
+# Desarrollo seguro con Sabas
+
+Responde en español. Aplica la skill sabas-secure-qa únicamente a cambios ejecutables o revisiones de seguridad. Antes de editar, comprueba el perfil en .sabas-security.yml y consulta security_policy.py si necesitas resolver la política. Si falta, pregunta tipo de proyecto y herramientas una vez; no cambies el perfil sin confirmación. En consultas informativas no hagas auditorías.
+
+- Desarrollo: revisión focalizada de secretos, inyecciones, entradas, dependencias, errores y pruebas relevantes. No ejecutes ni exijas Sonar o Codex Security.
+- Apertura de PR: revisa el diff completo, pruebas y controles del perfil. Sin Sonar ni Codex Security.
+- Fusión de PR (cualquier destino) o publicación explícita: comprueba la política y evidencias del SHA y base reales; exige únicamente herramientas activadas. No autorices la fusión si falta evidencia obligatoria.
+- Conserva los controles críticos independientemente del perfil. No inventes resultados ni uses la puntuación como autorización.
+- Presenta APTO, APTO CON AVISOS o BLOQUEADO con explicación, perfil, fase, herramientas y nota calculada cuando exista un ámbito evaluado; conserva los marcadores históricos en inglés.
+- Reutiliza evidencias válidas. Trabaja por lotes pequeños, sin lanzar auditorías globales ni subagentes por defecto. No instales ni envíes código a servicios externos sin autorización.
+<!-- SABAS-SECURE-DEVELOPMENT:END -->

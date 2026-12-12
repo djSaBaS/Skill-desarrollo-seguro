@@ -10,6 +10,8 @@ from pathlib import Path
 PROFILES = ("personal", "internal", "public")
 STAGES = ("development", "pre_pr", "pre_merge", "release")
 TOOLS = ("sonar", "codex_security")
+# Reserva controles internos para que una herramienta no pueda sustituirlos.
+RESERVED_NAMES = set(TOOLS) | {"secrets", "inputs", "dependencies", "errors", "tests", "architecture"}
 CONFIG_NAME = ".sabas-security.yml"
 MAX_CONFIG_BYTES = 65536
 
@@ -125,7 +127,7 @@ def validate_config(data):
         raise ValueError("Herramientas adicionales inválidas.")
     # Impide nombres duplicados o equivalentes a herramientas reservadas.
     if len(set(name.lower() for name in additional)) != len(additional) or any(
-        name.lower() in TOOLS for name in additional
+        name.lower() in RESERVED_NAMES for name in additional
     ):
         raise ValueError("Herramientas adicionales duplicadas o reservadas.")
 
