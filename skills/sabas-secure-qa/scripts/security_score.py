@@ -1,7 +1,12 @@
 """Calcula el cumplimiento del perfil sin sustituir el gate de seguridad."""
 import argparse
 import json
+# Importa sys para mantener limpio el paquete distribuible.
+import sys
 from pathlib import Path
+
+# Evita crear __pycache__ al ejecutar el evaluador desde una skill instalada.
+sys.dont_write_bytecode = True
 
 from security_context import build_context, read_git, GitEvidenceError
 from security_policy import STAGES, unique_object
@@ -134,6 +139,12 @@ def evaluate(context, report):
         # Evalúa el resto desde el informe.
         else:
             state, reason = evidence_state(results, name)
+        # Una herramienta requerida no se puede excluir del denominador.
+        if external_state == "required" and state == "not_applicable":
+            # Registra el intento de exclusión como falta de evidencia.
+            state = "not_verified"
+            # Conserva el motivo original para facilitar la revisión.
+            reason = f"Herramienta activada: {reason}"
         # Una herramienta requerida no puede declararse no aplicable.
         if external_state == "required" and state != "pass":
             blockers.append(f"{name}: {reason}")

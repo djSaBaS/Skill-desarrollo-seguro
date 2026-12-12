@@ -23,6 +23,9 @@ from typing import Any, NamedTuple
 # Importa la política portable desde la carpeta de la skill.
 import sys
 
+# Evita generar bytecode dentro del paquete distribuible al invocar el clasificador sin -B.
+sys.dont_write_bytecode = True
+
 # Permite cargar el módulo también desde importlib en pruebas existentes.
 if str(Path(__file__).resolve().parent) not in sys.path:
     # Añade únicamente la carpeta instalada del clasificador.

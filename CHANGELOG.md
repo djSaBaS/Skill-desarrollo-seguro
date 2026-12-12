@@ -9,6 +9,8 @@
 - Añade puntuación ponderada por perfil, vinculada a la huella y política, sin sustituir el gate ni certificar por sí sola resultados de terceros.
 - Añade destinos personales Copilot y Claude para instalación, actualización, retirada y recibos. Mantiene el significado anterior de All.
 - Documenta las instrucciones ligeras de Copilot y las rutas de skills de proyecto; no instala herramientas ni hooks externos sin autorización.
+- Evita generar bytecode dentro del paquete al ejecutar los scripts nuevos sin -B; prueba regresión real del manifiesto.
+- Añade pruebas del ciclo de instalación, actualización selectiva y desinstalación de Copilot en el runner Windows existente; mantiene el peso de herramientas obligatorias si se intenta excluirlas.
 - Añade pruebas de perfiles, migración, fases, normalización, bloqueos y compatibilidad. Verificación real de clientes Copilot/Claude y evidencia externa pendiente.
 
 ## V0.6.15 — En preparación

@@ -1,5 +1,9 @@
 """Pruebas deterministas de perfiles, fases y compatibilidad."""
 import sys
+# Importa módulos para comprobar las entradas CLI en una copia limpia.
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -120,6 +124,48 @@ class AdaptivePolicyTest(unittest.TestCase):
         report["criteria"]["architecture"]["status"] = "not_applicable"
         # Exige revisión del control.
         self.assertEqual(evaluate(context, report)["verdict"], "blocked")
+
+    def test_required_tool_cannot_inflate_score(self):
+        # Prepara un perfil público con ambas herramientas seleccionadas.
+        context, report = self.report(self.policy("public", True, True))
+        # Intenta excluir una comprobación que la política exige.
+        report["criteria"]["codex_security"]["status"] = "not_applicable"
+        # Evalúa sin eliminar el peso de Codex Security.
+        result = evaluate(context, report)
+        # Conserva el denominador completo y el bloqueo.
+        self.assertEqual(result["applicable_weight"], 100)
+        # Verifica que la puntuación no se infla.
+        self.assertEqual(result["score"], 8.2)
+        # Comprueba el veredicto bloqueante.
+        self.assertEqual(result["verdict"], "blocked")
+
+    def test_cli_does_not_pollute_bundle(self):
+        # Copia únicamente los scripts ejecutables a un directorio aislado.
+        scripts = self.repo / "portable-scripts"
+        # Crea el directorio de prueba.
+        scripts.mkdir()
+        # Localiza la copia original de la skill.
+        source = Path(__file__).resolve().parents[1] / "skills/sabas-secure-qa/scripts"
+        # Prepara cada dependencia directa de las interfaces CLI.
+        for name in ("security_context.py", "security_policy.py", "security_score.py"):
+            # Conserva los bytes originales.
+            shutil.copyfile(source / name, scripts / name)
+        # Simula un Python lanzado sin -B ni variables que impidan el bytecode.
+        environment = dict(os.environ)
+        # Elimina la protección heredada del entorno de pruebas.
+        environment.pop("PYTHONDONTWRITEBYTECODE", None)
+        # Fuerza el uso de la ruta habitual de caché si hubiera imports.
+        environment.pop("PYTHONPYCACHEPREFIX", None)
+        # Ejecuta el clasificador y evaluador sin opciones globales de Python.
+        for name, arguments in (("security_context.py", ["--repo", str(self.repo)]),
+                                ("security_score.py", ["--help"])):
+            # Exige una ejecución correcta y acotada.
+            subprocess.run([sys.executable, str(scripts / name), *arguments],
+                           env=environment, capture_output=True, check=True, timeout=30)
+        # El manifiesto debe seguir describiendo exactamente los archivos originales.
+        self.assertFalse(list(scripts.rglob("*.pyc")))
+        # Comprueba también que no se creó el directorio de caché.
+        self.assertFalse((scripts / "__pycache__").exists())
 
     def test_core_and_policy_binding(self):
         # Usa un proyecto personal con riesgo alto.

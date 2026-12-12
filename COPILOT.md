@@ -17,9 +17,15 @@ Actualización: `./scripts/Update-SabasSecureDev.ps1 -Target Copilot -Components
 
 ## Copilot cloud agent y uso compartido del equipo
 
-Las skills personales de tu PC no se transfieren automáticamente al agente en la nube. Copia las carpetas completas seleccionadas del bundle verificado (incluidos scripts y referencias) a `.github/skills/<nombre>/` en el repositorio de destino. No sobrescribas skills existentes sin revisar diferencias. Para Claude en equipo usa `.claude/skills/<nombre>/`. No dupliques las mismas skills en varias rutas si el asistente ya las descubre. Conserva los nombres de las carpetas y licencia.
+Las skills personales de tu PC no se transfieren automáticamente al agente en la nube. Copia las carpetas completas seleccionadas del bundle verificado (incluidos scripts y referencias) a `.github/skills/<nombre>/` en el repositorio de destino. No sobrescribas skills existentes sin revisar diferencias. Para Claude en equipo usa `.claude/skills/<nombre>/`. No dupliques las mismas skills en varias rutas si el asistente ya las descubre. Copilot también reconoce el árbol personal `~/.agents/skills/` compartido con Codex: si ya tienes Sabas allí, actualiza esa copia al mismo bundle o desactiva la ubicación duplicada mediante la configuración del cliente tras revisar su descubrimiento. No borres la copia de Codex automáticamente. Conserva los nombres de las carpetas y licencia.
 
 Integra el bloque de `templates/copilot-instructions.md.snippet` en `.github/copilot-instructions.md` sin borrar instrucciones existentes. Para Claude puedes añadir el bloque equivalente a CLAUDE.md. No se modifica automáticamente ningún repositorio del usuario. Mantén la instrucción global breve: las referencias se cargan solo cuando corresponden. Copilot Code Review puede no disponer de terminal, herramientas externas ni capacidad de persistir configuración; en ese caso informa de la limitación sin inventar comprobaciones.
+
+## Comprobación tras instalar
+
+Abre una sesión nueva de Copilot en modo agente. Busca `/sabas-secure-qa` en el menú de comandos o consulta **Chat: Open Customizations → Skills** de VS Code. Comprueba que se descubre una sola versión efectiva. Invócala primero de forma explícita con un cambio pequeño en un proyecto de prueba y después prueba la selección automática. Revisa la actividad de herramientas: desarrollo y pre-PR no deben iniciar Sonar ni Codex Security. Para comprobar un bloqueo de fusión usa exclusivamente evidencias sintéticas o un PR de prueba, sin fusionar un PR real.
+
+Consulta [Agent Skills en VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) y [referencia de ubicaciones de GitHub](https://docs.github.com/en/copilot/reference/customization-cheat-sheet).
 
 ## Uso diario recomendado
 
