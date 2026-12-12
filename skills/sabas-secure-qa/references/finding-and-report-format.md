@@ -59,3 +59,7 @@ Executed / Not applicable / NOT_VERIFIED (reason)
 ## Concision
 
 For ordinary code changes, keep the user-facing report compact and link/reference detailed artifacts if the repository workflow stores them. For `RELEASE`, provide enough evidence to support the gate decision.
+
+### Presentación del veredicto
+
+Presenta primero el resultado en español: **APTO** (`pass`), **APTO CON AVISOS** (`pass_with_warning`) o **BLOQUEADO** (`blocked`). Añade una o dos frases con la causa, los hallazgos principales y, si hay bloqueos, cómo resolverlos. No traduzcas ni dupliques las líneas de máquina `SABAS_SECURITY_VERDICT` y `SABAS_SECURITY_FINGERPRINT`: conserva exactamente los valores históricos `PASS`, `PASS WITH WARNINGS` y `BLOCKED`. No emitas un recibo si no se ha evaluado un ámbito real. Una comprobación no verificada nunca se presenta como superada.

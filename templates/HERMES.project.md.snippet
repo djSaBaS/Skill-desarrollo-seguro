@@ -10,3 +10,4 @@
 - Run `usuario-torpe-qa` only in an explicitly authorized local/sandbox/staging environment and keep its audit separate from remediation.
 - For R2+ changes, immediately before final output rerun `security_context.py` and include exactly one `SABAS_SECURITY_VERDICT` line plus the current `SABAS_SECURITY_FINGERPRINT`.
 <!-- SABAS-SECURE-DEVELOPMENT:END -->
+- Presenta el veredicto en español (APTO, APTO CON AVISOS o BLOQUEADO), con motivo, hallazgos y resolución. Conserva los marcadores de máquina y sus valores históricos en inglés sin duplicarlos.

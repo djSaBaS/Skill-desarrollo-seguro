@@ -15,3 +15,4 @@
 - Antes de una entrega a producción, ejecuta el modo `RELEASE` de `sabas-secure-qa`.
 - Cuando el gate se haya ejecutado para el cambio actual, vuelve a ejecutar `security_context.py`, termina con exactamente un `SABAS_SECURITY_VERDICT: PASS`, `PASS WITH WARNINGS` o `BLOCKED` y añade `SABAS_SECURITY_FINGERPRINT: <gate_fingerprint>` con la huella recién calculada; si el código cambia después, esa huella queda invalidada y el gate debe reevaluarse.
 <!-- SABAS-SECURE-DEVELOPMENT:END -->
+- Presenta el veredicto en español (APTO, APTO CON AVISOS o BLOQUEADO), con motivo, hallazgos y resolución. Conserva los marcadores de máquina y sus valores históricos en inglés sin duplicarlos.

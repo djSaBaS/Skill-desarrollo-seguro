@@ -299,3 +299,7 @@ Return exactly one release verdict and two machine-readable lines so the optiona
 Do not emit either marker unless the security gate was actually evaluated for the current executable change. Never reuse a fingerprint from an earlier state, earlier turn or earlier diff.
 
 A `PASS` is not a guarantee of absolute security; it means the applicable controls were executed successfully with the available evidence for the fingerprinted change state.
+
+### Presentación del veredicto
+
+Presenta primero el resultado en español: **APTO** (`pass`), **APTO CON AVISOS** (`pass_with_warning`) o **BLOQUEADO** (`blocked`). Añade una o dos frases con la causa, los hallazgos principales y, si hay bloqueos, cómo resolverlos. No traduzcas ni dupliques las líneas de máquina `SABAS_SECURITY_VERDICT` y `SABAS_SECURITY_FINGERPRINT`: conserva exactamente los valores históricos `PASS`, `PASS WITH WARNINGS` y `BLOCKED`. No emitas un recibo si no se ha evaluado un ámbito real. Una comprobación no verificada nunca se presenta como superada.
