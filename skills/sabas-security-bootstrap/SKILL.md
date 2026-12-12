@@ -1,8 +1,8 @@
 ---
 name: sabas-security-bootstrap
-description: Bootstrap secure development controls in a repository for Codex or Hermes. Use when preparing a new/existing project to be secure-by-default, setting up project security files, CI security gates, SAST/SCA/secret scanning, release checks, or integrating Sabas Secure QA into a repo. Detect the actual stack first, create minimal relevant configuration, and avoid adding production dependencies solely for scanning.
+description: Bootstrap secure development controls in a repository for Agent Skills-compatible assistants. Use when preparing a new/existing project to be secure-by-default, setting up project security files, CI security gates, SAST/SCA/secret scanning, release checks, or integrating Sabas Secure QA into a repo. Detect the actual stack first, create minimal relevant configuration, and avoid adding production dependencies solely for scanning.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE or Hermes Agent. CI/tool setup may require network access and user authorization for external services.
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. CI/tool setup may require network access and user authorization.
 metadata:
   author: Sabas + OpenAI
   version: "0.5.4"
@@ -13,7 +13,7 @@ metadata:
 
 ## Goal
 
-Prepare a repository so secure behavior is repeatable and visible to Codex, developers and CI.
+Prepare a repository so secure behavior is repeatable and visible to compatible assistants, developers and CI.
 
 ## Workflow
 

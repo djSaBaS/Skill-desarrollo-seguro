@@ -2,6 +2,7 @@
 name: sabas-model-advisor
 description: Asesor opcional y sin red para comparar configuraciones de modelos cuando el usuario pide una recomendación explícita. No inicia sesiones, no sustituye controles ni cambia el modelo.
 license: MIT
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. No network or model switching required.
 metadata:
   version: "0.1.0"
 ---
