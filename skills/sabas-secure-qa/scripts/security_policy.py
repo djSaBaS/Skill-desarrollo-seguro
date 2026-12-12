@@ -1,5 +1,6 @@
 """Configuración y política de Sabas; sin dependencias externas."""
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -142,6 +143,8 @@ def resolve_policy(repo, stage="development"):
     profile, strict = "public", True
     # No infiere herramientas activadas por su mera instalación.
     selected = {}
+    # Inicializa una representación estable incluso para la política heredada.
+    data = {"version": 1}
     # No confunde un enlace roto con una ausencia.
     if path.exists() or path.is_symlink():
         # Carga y valida la configuración.
@@ -165,8 +168,11 @@ def resolve_policy(repo, stage="development"):
         ("not_applicable" if status == "configured" else "not_configured")
         for name in sorted(set(TOOLS) | set(selected))
     }
+    # Vincula la evaluación a toda la configuración, sin publicar sus valores.
+    policy_fingerprint = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False,
+                                                  separators=(",", ":")).encode("utf-8")).hexdigest()
     # Devuelve exclusivamente metadatos de política.
-    return {"status": status, "profile": profile, "strict": strict,
+    return {"policy_fingerprint": policy_fingerprint, "status": status, "profile": profile, "strict": strict,
             "stage": stage, "external_tools": external,
             "merge_policy_ready": status == "configured"}
 

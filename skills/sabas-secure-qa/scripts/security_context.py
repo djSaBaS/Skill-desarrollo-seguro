@@ -607,6 +607,11 @@ def build_context(repo: Path, base: str | None = None, *, release: bool = False,
     # Impide considerar una configuración inválida como autorización.
     except (ValueError, OSError):
         policy = {"status": "invalid", "stage": effective_stage, "merge_policy_ready": False}
+    # Vincula los recibos nuevos a la configuración confirmada y a la fase.
+    if gate_fingerprint and policy.get("status") == "configured":
+        # Una política modificada invalida el recibo anterior.
+        gate_fingerprint = hashlib.sha256((gate_fingerprint + ":" + policy["policy_fingerprint"]
+                                           + ":" + effective_stage).encode("ascii")).hexdigest()
     # Detecta stack y herramientas sin ejecutarlas.
     stack = detect_stack(repo_root)
     tools = detect_tools()

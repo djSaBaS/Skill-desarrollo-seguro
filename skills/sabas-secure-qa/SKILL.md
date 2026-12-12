@@ -315,3 +315,7 @@ A `PASS` is not a guarantee of absolute security; it means the applicable contro
 ### Presentación del veredicto
 
 Presenta primero el resultado en español: **APTO** (`pass`), **APTO CON AVISOS** (`pass_with_warning`) o **BLOQUEADO** (`blocked`). Añade una o dos frases con la causa, los hallazgos principales y, si hay bloqueos, cómo resolverlos. No traduzcas ni dupliques las líneas de máquina `SABAS_SECURITY_VERDICT` y `SABAS_SECURITY_FINGERPRINT`: conserva exactamente los valores históricos `PASS`, `PASS WITH WARNINGS` y `BLOCKED`. No emitas un recibo si no se ha evaluado un ámbito real. Una comprobación no verificada nunca se presenta como superada.
+
+## Puntuación verificable
+
+Usa `scripts/security_score.py --repo <raíz> --base <base> --stage <fase> --evidence <informe.json>` cuando exista un ámbito evaluado. El informe se vincula a `gate_fingerprint`, `policy_fingerprint` y fase; consulta `references/adaptive-score.md`. El cálculo es determinista a partir de estados y evidencias declarados, no certifica por sí mismo la veracidad de un informe externo. Verifica los resultados originales antes de registrar PASS. No emitas nota para preguntas informativas ni un ámbito desconocido.
