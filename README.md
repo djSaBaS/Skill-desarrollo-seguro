@@ -1,6 +1,6 @@
 # 🛡️ Skill de desarrollo seguro
 
-**Desarrollo seguro y eficiente con IA para OpenAI Codex, Hermes Agent y Google Antigravity IDE.**
+**Desarrollo seguro y eficiente con IA para GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent y Google Antigravity IDE.**
 
 Un conjunto de Agent Skills que acota el trabajo del agente, analiza amenazas, aplica QA según el riesgo y pide evidencias antes de entregar.
 
@@ -16,11 +16,25 @@ Un conjunto de Agent Skills que acota el trabajo del agente, analiza amenazas, a
 
 La seguridad es condición para dar un cambio por terminado. La capa de eficiencia evita trabajo duplicado, pero no puede saltarse controles obligatorios.
 
+## Perfiles de seguridad
+
+La primera vez que uses Sabas para desarrollar código, el asistente pide tipo de proyecto (personal, interno o público) y herramientas externas (Sonar, Codex Security, ninguna u otras). Guarda la selección confirmada en `.sabas-security.yml`; puedes pedir «cambia mi perfil». La política estricta mantiene la profundidad anterior sin adelantar análisis externos. No se instala nada sin autorización.
+
+| Momento | Controles |
+| --- | --- |
+| Desarrollo | Revisión focalizada, mínimos de seguridad y pruebas pertinentes. Sin Sonar ni Codex Security. |
+| Apertura de PR | Diff completo y controles de perfil/riesgo. Sin Sonar ni Codex Security. |
+| Fusión o publicación explícita | Evidencias de la base y SHA reales; herramientas externas únicamente si están activadas. |
+
+Los veredictos visibles son **APTO**, **APTO CON AVISOS** y **BLOQUEADO**, con motivo y hallazgos. Los marcadores históricos en inglés se mantienen para los hooks. La nota ponderada depende del perfil y de los controles aplicables; los bloqueos prevalecen sobre cualquier puntuación.
+
+Consulta la [política adaptable](skills/sabas-secure-qa/references/adaptive-policy.md) y la [tabla de puntuación](skills/sabas-secure-qa/references/adaptive-score.md).
+
 ## Inicio rápido
 
 Necesitas Python 3, Git para clonar y al menos uno de los agentes compatibles.
 El CI valida Windows PowerShell 5.1 y Linux con PowerShell 7 (Python 3.12).
-macOS y Claude Code todavía no están verificados. En Linux inicia `pwsh`
+El comportamiento en sesiones reales de Copilot y Claude Code, así como macOS, requiere verificación específica. En Linux inicia `pwsh`
 y ejecuta los mismos comandos PowerShell. Consulta [INSTALL.md](INSTALL.md#requisitos).
 
 ```powershell
@@ -35,6 +49,16 @@ cd Skill-desarrollo-seguro/scripts
 El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`, `Eficiencia`, `Lanzamiento` o `Personalizado`.
 
 ### Instalación directa
+
+Para GitHub Copilot (modo agente de VS Code y CLI):
+
+```powershell
+# Instala los tres módulos estables en la ruta personal de Copilot.
+./Setup-SabasSecureDev.ps1 -Target Copilot -Components All
+```
+
+Para Claude Code sustituye Copilot por Claude. Consulta [COPILOT.md](COPILOT.md) para el agente en la nube, instrucciones por repositorio y límites de verificación.
+
 
 ```powershell
 # Codex, con bloque global de AGENTS.md y Stop Hook
@@ -56,7 +80,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.6.15 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.7.0 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
@@ -65,7 +89,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.6.15**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.7.0**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
 referencia del stack afectado. El inventario y los resultados de mantenimiento
@@ -223,7 +247,7 @@ Ejecuta estos comandos desde `scripts`.
 
 ## Documentación
 
-- [Instalación](INSTALL.md)
+- [Instalación](INSTALL.md) y [GitHub Copilot / Claude Code](COPILOT.md)
 - [Política de seguridad](SECURITY.md) y [arquitectura](SECURITY-ARCHITECTURE.md)
 - [Antigravity](ANTIGRAVITY.md) y [VS Code](VSCODE.md)
 - [Skills externas](EXTERNAL-SKILLS.md) y [terceros](THIRD_PARTY.md)

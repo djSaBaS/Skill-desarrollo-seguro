@@ -2,10 +2,10 @@
 name: sabas-secure-qa
 description: Secure-by-default gate for code changes and releases in GitHub Copilot, Claude Code, Codex, Hermes or Antigravity. Use for PHP, MySQL, WordPress, JavaScript, TypeScript, Python, APIs, Arduino, C++ and CMake, or changes to auth, permissions, uploads, SQL, secrets, CI/CD, sensitive data or active agent instructions. Classify risk, use the threat model, verify controls and report PASS, PASS WITH WARNINGS or BLOCKED. Skip ordinary documentation and unauthorized offensive testing.
 license: MIT
-compatibility: GitHub Copilot, Claude Code, OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE (Agent Skills; no native completion hook). Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners follow the configured policy and stage; missing required coverage is NOT_VERIFIED.
+compatibility: Agent Skills for GitHub Copilot, Claude Code, OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE. Native completion hooks are optional and only provided for Codex/Hermes. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners follow the configured policy and stage; missing required coverage is NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.6.15"
+  version: "0.7.0"
   category: secure-development
 ---
 

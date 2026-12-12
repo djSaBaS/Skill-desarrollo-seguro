@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.7.0 — En preparación: perfiles adaptables y Copilot
+
+- Conserva los marcadores históricos en inglés y presenta el veredicto explicado en español.
+- Incorpora perfiles personal, interno y público, más política estricta, configuración explícita v2 y migración de valores v1.
+- Separa desarrollo, apertura de PR, fusión y publicación explícita; Sonar y Codex Security no se solicitan durante desarrollo ni pre-PR.
+- Las herramientas desactivadas no aplican; las activadas sin evidencia final bloquean la fusión.
+- Añade puntuación ponderada por perfil, vinculada a la huella y política, sin sustituir el gate ni certificar por sí sola resultados de terceros.
+- Añade destinos personales Copilot y Claude para instalación, actualización, retirada y recibos. Mantiene el significado anterior de All.
+- Documenta las instrucciones ligeras de Copilot y las rutas de skills de proyecto; no instala herramientas ni hooks externos sin autorización.
+- Añade pruebas de perfiles, migración, fases, normalización, bloqueos y compatibilidad. Verificación real de clientes Copilot/Claude y evidencia externa pendiente.
+
 ## V0.6.15 — En preparación
 
 - Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
