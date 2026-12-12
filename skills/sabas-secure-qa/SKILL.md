@@ -119,7 +119,7 @@ Antes de modificar código, lee la política efectiva con `scripts/security_poli
 - Herramienta desactivada: NO APLICA; activada antes de la fase final: PENDIENTE DE FASE; activada y sin evidencia final: NO VERIFICADO. No confundas estos estados.
 - Si no hay política confirmada o es inválida, no autorices la fusión. No interpretes la falta de configuración como desactivación de herramientas.
 - El modo estricto conserva los controles heredados y respeta esta separación por fases. Los controles críticos prevalecen sobre perfil, puntuación y ahorro de recursos.
-- Para un cambio real, presenta la fase, perfil, herramientas consideradas, puntuación si existe evidencia y veredicto explicado. Un recibo de desarrollo no autoriza fusionar.
+- Para un cambio real, presenta la fase, perfil, herramientas consideradas, puntuación si existe evidencia y veredicto explicado. Un recibo de desarrollo no autoriza fusionar. Distingue la recomendación local `merge_recommendation` del estado de protección del servidor. No afirmes que GitHub impide una fusión sin consultar las reglas efectivas de la rama y los checks del SHA actual. No cambies rulesets, permisos, bypass ni protecciones sin autorización específica.
 
 ## Phase 1 — Build deterministic context
 
@@ -318,4 +318,4 @@ Presenta primero el resultado en español: **APTO** (`pass`), **APTO CON AVISOS*
 
 ## Puntuación verificable
 
-Usa `scripts/security_score.py --repo <raíz> --base <base> --stage <fase> --evidence <informe.json>` cuando exista un ámbito evaluado. El informe se vincula a `gate_fingerprint`, `policy_fingerprint` y fase; consulta `references/adaptive-score.md`. El cálculo es determinista a partir de estados y evidencias declarados, no certifica por sí mismo la veracidad de un informe externo. Verifica los resultados originales antes de registrar PASS. No emitas nota para preguntas informativas ni un ámbito desconocido.
+Usa `scripts/security_score.py --repo <raíz> --base <base> --stage <fase> --evidence <informe.json>` cuando exista un ámbito evaluado. El informe se vincula a `gate_fingerprint`, `policy_fingerprint` y fase; consulta `references/adaptive-score.md`. El cálculo es determinista a partir de estados y referencias de evidencia declarados, no certifica por sí mismo la veracidad de un informe externo. Registra referencias separadas de la explicación; una comprobación obligatoria no se excluye por falta de superficie sin demostrar su ausencia. Verifica los resultados originales antes de registrar PASS. No emitas nota para preguntas informativas ni un ámbito desconocido.

@@ -59,7 +59,7 @@ def evidence_state(results, name):
     """Valida un estado y su explicación."""
     # Una comprobación ausente nunca se da por superada.
     if name not in results:
-        return "not_verified", "Sin evidencia registrada."
+        return "not_verified", "Sin evidencia registrada.", []
     # Obtiene el resultado declarado.
     item = results[name]
     # Exige estado reconocido y evidencia o justificación no vacía.
@@ -70,8 +70,23 @@ def evidence_state(results, name):
     # Exige explicación para todos los estados.
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 2000:
         raise ValueError(f"Falta evidencia o motivo: {name}")
-    # Devuelve datos normalizados.
-    return item["status"], reason.strip()
+    # Separa las referencias verificables de la explicación narrativa.
+    evidence = item.get("evidence", [])
+    # Rechaza referencias mal formadas, vacías, duplicadas o desproporcionadas.
+    if not isinstance(evidence, list) or len(evidence) > 20 or any(
+        not isinstance(ref, str) or not ref.strip() or len(ref) > 2000 for ref in evidence
+    ):
+        raise ValueError(f"Referencias de evidencia inválidas: {name}")
+    # Normaliza sin ejecutar ni consultar las referencias declaradas.
+    evidence = [ref.strip() for ref in evidence]
+    # Impide duplicados que aparenten múltiples comprobaciones.
+    if len(set(evidence)) != len(evidence):
+        raise ValueError(f"Referencias de evidencia duplicadas: {name}")
+    # Un aprobado o aviso sin referencia no demuestra una comprobación.
+    if item["status"] in ("pass", "advisory") and not evidence:
+        return "not_verified", f"Falta referencia de evidencia: {reason.strip()}", []
+    # Devuelve datos normalizados; las referencias aún necesitan verificación independiente.
+    return item["status"], reason.strip(), evidence
 
 
 def evaluate(context, report):
@@ -135,26 +150,24 @@ def evaluate(context, report):
         external_state = external.get(name)
         # Excluye herramientas desactivadas o de fases futuras.
         if external_state in ("not_applicable", "deferred"):
-            state, reason = external_state, "No seleccionada." if external_state == "not_applicable" else "Pendiente de fase final."
+            state, reason, evidence = external_state, "No seleccionada." if external_state == "not_applicable" else "Pendiente de fase final.", []
         # Evalúa el resto desde el informe.
         else:
-            state, reason = evidence_state(results, name)
-        # Una herramienta requerida no se puede excluir del denominador.
-        if external_state == "required" and state == "not_applicable":
-            # Registra el intento de exclusión como falta de evidencia.
+            state, reason, evidence = evidence_state(results, name)
+        # Ningún control obligatorio puede desaparecer del denominador, aunque tenga peso cero.
+        if state == "not_applicable" and (name in required or external_state == "required"):
+            # Registra la exclusión incorrecta como falta de evidencia y conserva el motivo.
             state = "not_verified"
-            # Conserva el motivo original para facilitar la revisión.
-            reason = f"Herramienta activada: {reason}"
+            # La ausencia de una superficie debe demostrarse como comprobación superada.
+            reason = f"Control obligatorio: {reason}"
+            # Bloquea el intento de exclusión en cualquier fase.
+            blockers.append(f"{name}: {reason}")
         # Una herramienta requerida no puede declararse no aplicable.
         if external_state == "required" and state != "pass":
             blockers.append(f"{name}: {reason}")
         # Los mínimos no admiten una exclusión manual ni una incidencia de seguridad sin corregir.
         if name in ("secrets", "inputs") and state != "pass":
             blockers.append(f"{name}: {reason}")
-        # Las pruebas exigidas y la arquitectura de alto riesgo no se pueden excluir por falta de evidencia.
-        if state == "not_applicable" and (name == "tests" and name in required or
-                                          name == "architecture" and risk in ("R3", "R4")):
-            blockers.append(f"{name}: control obligatorio; justifica la evidencia, no lo excluyas.")
         # Un fallo en un control obligatorio bloquea independientemente de su peso.
         if name in required and state == "fail":
             blockers.append(f"{name}: {reason}")
@@ -171,7 +184,8 @@ def evaluate(context, report):
             if state == "pass":
                 earned += weight
         # Conserva cada evidencia, incluso si su peso es cero.
-        rows.append({"criterion": name, "status": state, "weight": weight, "reason": reason})
+        rows.append({"criterion": name, "status": state, "weight": weight, "reason": reason,
+                     "required": name in required or external_state == "required", "evidence": evidence})
     # Impide divisiones por cero y notas ficticias.
     if possible == 0:
         raise ValueError("No existen criterios ponderados aplicables.")
@@ -183,12 +197,16 @@ def evaluate(context, report):
     explanation = ("Resuelve los controles bloqueantes antes de continuar." if blockers else
                    "Revisa las mejoras recomendadas." if warnings else
                    "Controles aplicables de esta fase superados según la evidencia registrada.")
-    # Devuelve la salida estable y su equivalente en español.
+    # Limita la recomendación de fusión a la fase explícita pre_merge.
+    merge_recommendation = ("blocked" if blockers else "eligible") if stage == "pre_merge" else "not_evaluated"
+    # Nunca infiere reglas de servidor ni autorización real desde evidencia local.
     return {"profile": profile, "strict": policy["strict"], "stage": stage,
             "score": round(10 * earned / possible, 2), "earned_weight": earned, "applicable_weight": possible,
             "provisional": stage not in ("pre_merge", "release"), "risk": risk,
             "external_tools": external, "criteria": rows, "blockers": blockers,
             "warnings": warnings, "verdict": verdict, "label_es": LABELS[verdict],
+            "merge_recommendation": merge_recommendation, "github_branch_protection": "not_verified",
+            "evidence_verification": "declared_references_only",
             "explanation_es": explanation, "legacy_verdict": MARKERS[verdict],
             "gate_fingerprint": context["gate_fingerprint"], "policy_fingerprint": policy["policy_fingerprint"]}
 
@@ -224,7 +242,10 @@ def main():
     # Los errores de configuración, datos o disco no se convierten en un aprobado.
     except (ValueError, KeyError, TypeError, OSError, GitEvidenceError) as exc:
         # Explica el fallo en español sin emitir recibos.
-        print(json.dumps({"verdict": "blocked", "label_es": "BLOQUEADO", "error": str(exc)}, ensure_ascii=False))
+        print(json.dumps({"verdict": "blocked", "label_es": "BLOQUEADO", "error": str(exc),
+                          "merge_recommendation": "blocked" if args.stage == "pre_merge" else "not_evaluated",
+                          "github_branch_protection": "not_verified",
+                          "evidence_verification": "not_verified"}, ensure_ascii=False))
         # Indica que no existe nota verificable.
         return 2
     # Diferencia el resultado bloqueante del éxito.

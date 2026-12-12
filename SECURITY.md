@@ -1,6 +1,6 @@
 # Security policy
 
-Sabas Secure Development is a defensive development workflow for OpenAI Codex, Hermes Agent and Google Antigravity IDE. It reduces risk through layered checks; it does not guarantee that software is vulnerability-free.
+Sabas Secure Development is a defensive development workflow for Agent Skills-compatible assistants including GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. It reduces risk through layered checks; it does not guarantee that software is vulnerability-free.
 
 ## Reporting a vulnerability in this repository
 
@@ -14,6 +14,7 @@ The bundle has different enforcement levels depending on the agent:
 
 - **Codex** can optionally install `sabas_secure_stop.py` as a Stop Hook. Codex correctly warns that hooks may execute outside the sandbox. Review the command before trusting it. The portable setup verifies that the installed hook is byte-identical by SHA-256 to the audited copy shipped in the bundle.
 - **Hermes Agent** can install the native `sabas-secure-development` plugin. Its tool guard is defense in depth, not an operating-system sandbox.
+- **GitHub Copilot and Claude Code** receive Agent Skills only; local file installation does not prove discovery or native enforcement.
 - **Google Antigravity IDE** receives Agent Skills only. This repository does not install Codex hooks, Hermes plugins, MCP servers or additional Antigravity hooks as part of the Antigravity target.
 
 A skill is an instruction layer, not a security boundary. Files, commands and network access available to the underlying agent remain governed by that agent and the operating system.
@@ -65,3 +66,23 @@ The portable Antigravity target does not automatically install those external sk
 A `SABAS_SECURITY_VERDICT: PASS` is scoped to the repository state named by `SABAS_SECURITY_FINGERPRINT`. Any relevant source change invalidates the prior receipt and requires re-evaluation.
 
 A PASS is evidence that the applicable controls completed for that state. It is not proof that no unknown vulnerability exists.
+
+## Recomendación de la skill frente a protección efectiva de GitHub
+
+| Capa | Qué comprueba | Qué impide realmente |
+| --- | --- | --- |
+| Sabas pre_merge | Perfil, fase, huella y evidencia declarada | El asistente no debe fusionar si el resultado bloquea; no restringe GitHub por sí solo. |
+| CI | Pruebas automatizadas del código y del paquete | Comunica resultados de checks; un CI verde no acredita todos los controles de Sabas. |
+| Ruleset/protección de rama | Reglas y checks requeridos por el servidor | GitHub rechaza operaciones que incumplen las reglas efectivas, salvo bypass autorizado. |
+
+El evaluador local no consulta ni altera reglas de GitHub: `github_branch_protection: not_verified`. No lo sustituyas por PASS a partir de un hook, un informe JSON o una ejecución correcta del CI. Para confirmar protección consulta reglas efectivas del repositorio y de la organización para la rama destino, fuente de cada check, excepciones/bypass y SHA actual. Si faltan permisos o datos, conserva NOT_VERIFIED. Un valor `merge_recommendation: eligible` tampoco concede permisos ni ordena fusionar.
+
+### Activación voluntaria por repositorio (administrador)
+
+1. En Settings → Rules → Rulesets, crea un ruleset de ramas con destino explícito (por ejemplo main, ramas de release o los destinos que acuerde el propietario). No apliques indiscriminadamente a ramas de trabajo.
+2. Exige pull request antes de fusionar, prohíbe force pushes y borrado en los destinos protegidos, configura revisión independiente según el equipo y reduce los bypass al mínimo acordado. Para un mantenedor individual, no exijas una aprobación imposible sin acordar antes el flujo.
+3. Exige los checks reales del repositorio por su nombre exacto y origen esperado. En este repositorio existen `Linux bundle validation` y `Windows PowerShell validation`. Estos checks validan el bundle, no la autenticidad de evidencia externa ni todos los controles de seguridad de otros proyectos. Mantén nombres únicos y checks que no se omitan ni reporten éxito por dependencia fallida. No habilites merge queue sin verificar el evento merge_group y los checks correspondientes.
+4. Si necesitas impedir una fusión por política de Sabas, crea adicionalmente un check confiable independiente que valide evidencias originales del SHA/base y política aprobada. Protege la definición del workflow, scripts de validación y cambios de política mediante revisión independiente; un informe autodeclarado o un workflow manipulable desde el PR no es suficiente. No ejecutes código no confiable con credenciales privilegiadas ni uses pull_request_target para ejecutarlo.
+5. Comprueba en una rama de prueba que un PR con check fallido o ausente no se puede fusionar, que uno válido sí cumple las reglas, que un nuevo commit invalida resultados anteriores y que no existe un bypass inesperado. Registra regla, alcance, SHA y resultados. No modifiques reglas de producción para realizar la prueba.
+
+Este procedimiento no activa ninguna regla ni instala nuevos workflows. Las protecciones existentes se conservan; los cambios administrativos requieren autorización independiente. Documentación oficial: [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository), [checks requeridos](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).

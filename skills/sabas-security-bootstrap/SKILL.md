@@ -34,6 +34,7 @@ Prepare a repository so secure behavior is repeatable and visible to compatible 
 15. For release workflows, consider SBOM generation where it adds real supply-chain value.
 16. Do not add production/runtime dependencies just to implement security tooling; keep scanners in dev/CI tooling.
 17. After changes, run the relevant config/test validation and `sabas-secure-qa` on the bootstrap changes themselves.
+18. Distinguish the local pre-merge recommendation from server-side enforcement. Inspect effective target-branch rules and required check names only when authorized; report unknown protection as NOT_VERIFIED. Never create or change rulesets, bypass permissions or branch protection automatically. Propose a separate configuration and verify positive/negative scenarios after explicit approval.
 
 ## Desired end state
 
