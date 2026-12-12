@@ -561,6 +561,8 @@ def detect_tools() -> dict[str, bool]:
 
 # Construye el inventario completo del repositorio.
 def build_context(repo: Path, base: str | None = None, *, release: bool = False, stage: str = "development") -> dict[str, Any]:
+    # Mantiene el alias histórico --release y la nueva fase alineados.
+    release = release or stage == "release"
     repo_root = repo.resolve()
     scope = "BASE_TO_WORKTREE" if base is not None else "WORKTREE"
     changed_files: list[str] = []
@@ -607,6 +609,10 @@ def build_context(repo: Path, base: str | None = None, *, release: bool = False,
     # Impide considerar una configuración inválida como autorización.
     except (ValueError, OSError):
         policy = {"status": "invalid", "stage": effective_stage, "merge_policy_ready": False}
+        # Un cambio con política inválida no puede obtener un recibo favorable.
+        if status == "CHANGES":
+            status = "NOT_VERIFIED"
+            gate_fingerprint = None
     # Vincula los recibos nuevos a la configuración confirmada y a la fase.
     if gate_fingerprint and policy.get("status") == "configured":
         # Una política modificada invalida el recibo anterior.

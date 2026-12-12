@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from security_context import build_context
+from security_context import build_context, read_git, GitEvidenceError
 from security_policy import STAGES, unique_object
 
 CRITERIA = ("secrets", "inputs", "dependencies", "errors", "tests", "architecture", "sonar", "codex_security")
@@ -140,6 +140,10 @@ def evaluate(context, report):
         # Los mínimos no admiten una exclusión manual ni una incidencia de seguridad sin corregir.
         if name in ("secrets", "inputs") and state != "pass":
             blockers.append(f"{name}: {reason}")
+        # Las pruebas exigidas y la arquitectura de alto riesgo no se pueden excluir por falta de evidencia.
+        if state == "not_applicable" and (name == "tests" and name in required or
+                                          name == "architecture" and risk in ("R3", "R4")):
+            blockers.append(f"{name}: control obligatorio; justifica la evidencia, no lo excluyas.")
         # Un fallo en un control obligatorio bloquea independientemente de su peso.
         if name in required and state == "fail":
             blockers.append(f"{name}: {reason}")
@@ -199,12 +203,15 @@ def main():
             raise ValueError("Indica la base real y aprobada del cambio con --base.")
         # Reconstruye el contexto sin confiar en una huella proporcionada por el informe.
         context = build_context(Path(args.repo), base=args.base, stage=args.stage)
+        # La fusión debe evaluar el HEAD confirmado, no una copia con cambios locales.
+        if args.stage == "pre_merge" and read_git(Path(context["repo_root"]), "status", "--porcelain=v1", "--untracked-files=all"):
+            raise ValueError("La fusión exige un árbol limpio y el HEAD real del PR.")
         # Calcula la evaluación de la evidencia declarada.
         result = evaluate(context, read_evidence(args.evidence))
         # Emite JSON legible y estable.
         print(json.dumps(result, ensure_ascii=False, indent=2))
     # Los errores de configuración, datos o disco no se convierten en un aprobado.
-    except (ValueError, KeyError, TypeError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OSError, GitEvidenceError) as exc:
         # Explica el fallo en español sin emitir recibos.
         print(json.dumps({"verdict": "blocked", "label_es": "BLOQUEADO", "error": str(exc)}, ensure_ascii=False))
         # Indica que no existe nota verificable.

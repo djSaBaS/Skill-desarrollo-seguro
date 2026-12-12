@@ -189,7 +189,14 @@ def configure(repo, profile, strict, sonar, codex_security, additional, confirme
     # Obtiene el archivo de configuración.
     path = root / CONFIG_NAME
     # Conserva las opciones de gobierno existentes.
-    data = read_config(path) if path.exists() or path.is_symlink() else {"version": 1}
+    data = read_config(path) if path.exists() or path.is_symlink() else {
+        "version": 1,
+        "project": {"threat_model": "SECURITY-THREAT-MODEL.md", "risk_acceptance": "SECURITY-RISK-ACCEPTANCE.md"},
+        "review": {"risk_mode": "auto", "release_mode": "RELEASE", "reuse_fresh_evidence": True,
+                   "prefer_targeted_verification": True},
+        "security_fixes": {"require_regression_proof_when_practical": True, "require_state_fingerprint": True},
+        "dynamic_testing": {"destructive_tests_allowed": False, "require_authorized_non_production_target": True},
+    }
     # Rechaza configuraciones dañadas en lugar de reemplazarlas.
     validate_config(data)
     # Actualiza exclusivamente los campos de perfil.

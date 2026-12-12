@@ -1,5 +1,4 @@
 """Pruebas deterministas de perfiles, fases y compatibilidad."""
-import json
 import sys
 import tempfile
 import unittest
@@ -101,6 +100,25 @@ class AdaptivePolicyTest(unittest.TestCase):
         # Verifica la nota sin eludir el gate.
         self.assertEqual(evaluate(context, report)["score"], 8.2)
         # Comprueba el veredicto.
+        self.assertEqual(evaluate(context, report)["verdict"], "blocked")
+
+    def test_other_tools_and_critical_exclusions(self):
+        # Rechaza una herramienta que intente sustituir un control interno.
+        with self.assertRaises(ValueError):
+            self.policy("personal", other=["secrets"])
+        # Exige evidencia de herramientas adicionales seleccionadas.
+        context, report = self.report(self.policy("internal", other=["Semgrep"]))
+        # Bloquea si falta la evidencia.
+        self.assertEqual(evaluate(context, report)["verdict"], "blocked")
+        # La herramienta adicional no altera los pesos.
+        report["criteria"]["Semgrep"] = {"status": "pass", "reason": "Informe de prueba"}
+        # Comprueba que se mantiene la nota del perfil.
+        self.assertEqual(evaluate(context, report)["score"], 8.89)
+        # Una exclusión no puede ocultar un control crítico.
+        context, report = self.report(self.policy("personal"), "R4")
+        # Declara no aplicable una arquitectura de riesgo alto.
+        report["criteria"]["architecture"]["status"] = "not_applicable"
+        # Exige revisión del control.
         self.assertEqual(evaluate(context, report)["verdict"], "blocked")
 
     def test_core_and_policy_binding(self):
