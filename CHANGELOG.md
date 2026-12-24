@@ -2,6 +2,7 @@
 
 ## V0.6.15 — En preparación
 
+- `usuario-torpe-qa` 1.1.0 admite auditorías reales de GUIs de escritorio Python, además de web y WordPress, con referencia específica para Tkinter y otros toolkits.
 - Detecta adiciones, modificaciones y retiradas de controles en el índice, el árbol y diffs con base explícita.
 - Amplía las señales de ejecución, AJAX público y superficies de compilación o código versionado.
 - Expone cobertura parcial del clasificador y sus motivos, incluso en riesgo bajo.

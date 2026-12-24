@@ -61,7 +61,7 @@ El instalador pregunta el destino y el grupo de skills: `Completo`, `Seguridad`,
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
 | `sabas-release-compliance` | 0.3.0 | 35 controles legales, de privacidad y técnicos |
-| `usuario-torpe-qa` | 1.0.0 | Va con Seguridad. Se usa para regresión de flujos humanos; el desinstalador solo retira copias gestionadas con el flag explícito. |
+| `usuario-torpe-qa` | 1.1.0 | Va con Seguridad. Prueba flujos humanos web y GUIs de escritorio, incluidas aplicaciones Python; el desinstalador solo retira copias gestionadas con el flag explícito. |
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
