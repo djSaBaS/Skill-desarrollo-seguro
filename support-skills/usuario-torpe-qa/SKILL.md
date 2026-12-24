@@ -2,6 +2,7 @@
 name: usuario-torpe-qa
 description: Prueba aplicaciones web y plugins WordPress simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Úsala para detectar fallos funcionales, validación, recuperación, permisos, UX, AJAX e integridad de datos mediante interacción real con navegador. No usar en producción.
 version: 1.0.0
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser access and explicit authorization for a non-production test environment are required for interactive tests.
 metadata:
   hermes:
     tags: [qa, testing, navegador, wordpress, ux, pruebas-destructivas]

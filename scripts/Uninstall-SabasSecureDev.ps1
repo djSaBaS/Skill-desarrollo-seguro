@@ -1,7 +1,7 @@
 ﻿# Declara opciones conservadoras para retirar Sabas Secure Development de los agentes soportados.
 param(
     # Selecciona el agente; si se omite se muestra un menú.
-    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Both', 'All')]
+    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'Both', 'All')]
     [string]$Target,
     # Permite retirar uno o varios grupos sin desinstalar las skills restantes.
     [ValidateSet('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'AiThreatModel', 'All')]
@@ -72,9 +72,13 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Opción Antigravity.
     Write-Host '  3) Google Antigravity IDE'
     # Opción todos los destinos.
-    Write-Host '  4) Todos'
+    Write-Host '  4) Todos los destinos anteriores (compatibilidad)'
+    # Ofrece GitHub Copilot.
+    Write-Host '  5) GitHub Copilot'
+    # Ofrece Claude Code.
+    Write-Host '  6) Claude Code'
     # Lee elección.
-    $Choice = Read-Host 'Opción [1-4]'
+    $Choice = Read-Host 'Opción [1-6]'
     # Normaliza elección.
     switch ($Choice) {
         # Selecciona Codex.
@@ -85,6 +89,10 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
         '3' { $Target = 'Antigravity' }
         # Selecciona todos.
         '4' { $Target = 'All' }
+        # Selecciona Copilot.
+        '5' { $Target = 'Copilot' }
+        # Selecciona Claude.
+        '6' { $Target = 'Claude' }
         # Rechaza valor inválido.
         default { throw 'Invalid target selection.' }
     }
@@ -435,6 +443,16 @@ if (($Target -eq 'Antigravity') -or ($Target -eq 'All')) {
     Remove-SabasOwnedSkills -SkillsTarget $AntigravitySkillsTarget -PlatformName 'Antigravity'
     # Retira torpe únicamente cuando se pidió y el marcador demuestra propiedad Sabas.
     if ($RemovingSecurity -and $RemoveBundledUsuarioTorpe) { Remove-SabasBundledTorpe -SkillsTarget $AntigravitySkillsTarget -PlatformName 'Antigravity' }
+}
+
+# Retira solo las skills del destino portable seleccionado.
+if ($Target -in @('Copilot', 'Claude')) {
+    # Selecciona la ruta correspondiente.
+    $PortableSkillsTarget = if ($Target -eq 'Copilot') { Join-Path $HOME '.copilot\skills' } else { Join-Path $HOME '.claude\skills' }
+    # Utiliza el backup verificado de la implementación existente.
+    Remove-SabasOwnedSkills -SkillsTarget $PortableSkillsTarget -PlatformName $Target
+    # Retira la skill de soporte únicamente con autorización y marcador.
+    if ($RemovingSecurity -and $RemoveBundledUsuarioTorpe) { Remove-SabasBundledTorpe -SkillsTarget $PortableSkillsTarget -PlatformName $Target }
 }
 
 # Aclara que las skills externas se preservan porque pueden usarse de forma independiente.

@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.6.15** con **Sabas Efficient Development V0.4.1** y soporta:
+Este bundle combina **Sabas Secure Development V0.7.0** con **Sabas Efficient Development V0.4.1** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -37,7 +37,7 @@ Codex CLI es independiente de los hooks, y los otros destinos usan check manual.
   Ejecuta `Uninstall-SabasSecureDev.ps1 -Target Codex -Components Security`
   y comprueba en un nuevo proceso que la copia gestionada desaparece y que
   una skill testigo ajena se conserva.
-- **Claude Code — `NOT_VERIFIED`.** El instalador carece de destino Claude.
+- **Claude Code y GitHub Copilot — `NOT_VERIFIED` en clientes reales.** El instalador incluye los destinos personales `Claude` y `Copilot`; consulta [COPILOT.md](COPILOT.md).
   Para verificar el descubrimiento manual, copia el directorio
   `skills/sabas-secure-qa` del bundle a
   `.claude/skills/sabas-secure-qa` en un repositorio ficticio. Abre Claude
@@ -443,7 +443,7 @@ Consulta [ANTIGRAVITY.md](ANTIGRAVITY.md) para detalles y la diferencia con Anti
 
 ## 9. usuario-torpe-qa
 
-La actualización es conservadora y se aplica en Codex, Hermes y Antigravity:
+La actualización es conservadora y se aplica en Codex, Hermes, Antigravity, Copilot y Claude:
 
 - Una instalación nueva de Sabas registra la identidad de la copia y una huella
   de los archivos que instaló.
@@ -541,3 +541,8 @@ Si también quieres el bundle estable, selecciona `-Components All,ModelAdvisor`
 La opción `All` sin ese nombre no instala el asesor. Actualiza con la misma
 selección; la desinstalación completa sí lo retira. Consulta
 [contrato y ejemplos](optional-skills/sabas-model-advisor/README.md).
+
+
+## Copilot y Claude Code
+
+Usa `Setup-SabasSecureDev.ps1 -Target Copilot -Components All` (o `-Target Claude`). Selecciona esos destinos explícitamente; All conserva los destinos anteriores. La instalación no activa hooks externos ni escáneres. Para uso en repositorios compartidos y cloud agent consulta [COPILOT.md](COPILOT.md). El perfil se configura por proyecto, no por instalación.

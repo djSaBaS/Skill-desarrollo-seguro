@@ -2,7 +2,7 @@
 name: sabas-ai-threat-model
 description: Model trust boundaries and authorization for AI agents, retrieval, memory, tools and delegated agents. Use when explicitly requested for those features; extend the existing project threat model and route evidence to Sabas Secure QA. Do not execute attack simulations or infer safety from model responses.
 license: MIT
-compatibility: Agent Skills-compatible assistants; no runtime dependencies or tool grants.
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. No runtime dependencies or tool grants.
 metadata:
   author: Sabas + OpenAI
   version: "0.1.0"

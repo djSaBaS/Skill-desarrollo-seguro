@@ -133,13 +133,27 @@ def test_observation_and_docs(root: Path) -> None:
 def test_untrusted_boundary_routing(root: Path) -> None:
     # Mantiene una sola referencia para evitar que cada puerta duplique el contrato.
     qa = root / "skills/sabas-secure-qa"
+    # Define la guía que obliga a convertir bloqueos y avisos en acciones.
+    remediation_guide = "verdict-remediation.md"
+    # Comprueba que la guía de remediación está empaquetada.
+    assert (qa / "references" / remediation_guide).is_file()
     guide = "untrusted-input-and-generated-code.md"
     content = (qa / "references" / guide).read_text(encoding="utf-8")
     # Comprueba que instrucciones, gates y README anuncien el recurso distribuido.
     entrypoint = (qa / "SKILL.md").read_text(encoding="utf-8")
+    # Exige que el entrypoint enrute los veredictos no aprobados hacia una solución.
+    assert remediation_guide in entrypoint and "Para llegar a PASS" in entrypoint
     gates = (qa / "references/security-gates.md").read_text(encoding="utf-8")
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert all(guide in document for document in (entrypoint, gates, readme))
+    # Exige que la guía enumere las herramientas locales de seguridad solicitadas.
+    remediation = (qa / "references" / remediation_guide).read_text(encoding="utf-8")
+    # Comprueba los comandos y la sección de salida accionable.
+    for tool in ("gitleaks", "semgrep", "trivy", "osv-scanner", "pip-audit"):
+        # Mantiene cada herramienta visible en el camino de remediación.
+        assert tool in remediation
+    # Impide que un veredicto no aprobado vuelva a quedar sin instrucciones.
+    assert "BLOCKED" in remediation and "PASS WITH WARNINGS" in remediation
     # Cada control debe estar conectado a su sección propia y a la decisión de revisión.
     for control in ("SEC-FILE", "SEC-AUTH", "SEC-GEN"):
         assert f"## {control} " in content and control in entrypoint and control in gates
@@ -265,6 +279,8 @@ def main() -> int:
     run([sys.executable, "-B", str(root / "tests/test_scan_evidence.py")])
     run([sys.executable, "-B", str(root / "tests/test_context_scope_cases.py")])
     run([sys.executable, "-B", str(root / "tests/test_stop_turn_baseline.py")])
+    # Comprueba la política y la puntuación reproducible.
+    run([sys.executable, "-B", str(root / "tests/test_adaptive_policy.py")])
     # Verifica la caché, exclusión mutua y aplazamiento del aviso sin red.
     run([sys.executable, "-B", str(root / "tests/test_update_notice.py")])
     # Comprueba que el diagnóstico solo consulta el catálogo de hooks.

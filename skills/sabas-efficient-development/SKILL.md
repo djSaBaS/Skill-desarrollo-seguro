@@ -8,8 +8,7 @@ description: >-
   resumable checkpoints, and expand only when evidence requires it. Never bypass required security or correctness checks.
 license: MIT
 compatibility: >-
-  Agent Skills open standard; designed for OpenAI Codex, Google Antigravity
-  IDE/CLI, Hermes Agent and ChatGPT Skills.
+  Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. ChatGPT Skills can use the instructions where supported. Tool availability and native hooks depend on the client.
 metadata:
   author: Sabas + OpenAI
   version: "0.4.1"

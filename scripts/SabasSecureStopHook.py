@@ -245,7 +245,7 @@ def stop_result(event: dict, cwd: str, snapshot: Path | None) -> dict:
         if status == "NOT_VERIFIED"
         else (
             f"Usa --base {base} con security_context.py para incluir los commits del turno. " if base else ""
-        ) + "Ejecuta los controles aplicables; emite veredicto y la huella exacta del ámbito revisado."
+        ) + "Revisa en fase development: no inicies Sonar ni Codex Security. Emite veredicto explicado en español y la huella exacta del ámbito revisado."
     )
     if truncated:
         detail = "La cobertura del clasificador es parcial. Revisa las omisiones; comunica BLOCKED si persisten. " + detail

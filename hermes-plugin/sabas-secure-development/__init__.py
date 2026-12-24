@@ -375,7 +375,7 @@ def before_verify(
         # Da instrucciones concretas sin afirmar que ninguna prueba ya haya pasado.
         "message": (
             f"Sabas Secure Gate detectó cambios de riesgo {risk} sin un recibo válido para el estado actual. "
-            "Aplica sabas-secure-qa al cambio, ejecuta las verificaciones aplicables, corrige bloqueantes y vuelve a ejecutar "
+            "Aplica sabas-secure-qa en fase development, sin iniciar Sonar ni Codex Security. Corrige bloqueantes y vuelve a ejecutar "
             "security_context.py inmediatamente antes de terminar. Incluye exactamente una línea SABAS_SECURITY_VERDICT: "
             "PASS, PASS WITH WARNINGS o BLOCKED y una línea SABAS_SECURITY_FINGERPRINT: con el gate_fingerprint recién calculado."
         ),

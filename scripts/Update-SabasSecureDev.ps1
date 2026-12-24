@@ -1,7 +1,7 @@
 # Declara el actualizador remoto de Sabas Secure Development.
 param(
     # Selecciona el agente que se quiere actualizar; si se omite se delega el selector al setup descargado.
-    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'All')]
+    [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'All')]
     [string]$Target,
     # Permite actualizar únicamente Seguridad, Eficiencia o Lanzamiento.
     [ValidateSet('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'AiThreatModel', 'All')]
