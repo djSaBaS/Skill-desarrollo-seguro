@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.7.2** con **Sabas Efficient Development V0.4.1** y soporta:
+Este bundle combina **Sabas Secure Development V0.7.3** con **Sabas Efficient Development V0.4.1** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -173,7 +173,7 @@ contextuales previas a la publicación.
 | Instalar o actualizar | Seguridad, Eficiencia y Lanzamiento. Añade `ModelAdvisor` o `AiThreatModel` por nombre si los quieres. | Seguridad y Eficiencia |
 | Desinstalar | Retira por nombre las cinco skills base y las dos opcionales que encuentre, tras verificar el respaldo. Conserva las externas; el módulo de soporte requiere el opt-in. | Equivale a `All` |
 
-`usuario-torpe-qa` va empaquetada con Seguridad. Si ya hay una copia ajena
+`usuario-torpe-qa` va empaquetada con Seguridad y cubre web, escritorio Python y Android en entornos autorizados. Si ya hay una copia ajena
 o personalizada, el instalador no la reemplaza. Para retirar una copia
 gestionada se requiere seleccionar Seguridad (o `All`), usar
 `-RemoveBundledUsuarioTorpe` y conservar el marcador del bundle.

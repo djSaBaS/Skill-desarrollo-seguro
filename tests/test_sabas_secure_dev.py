@@ -166,6 +166,21 @@ def test_untrusted_boundary_routing(root: Path) -> None:
     assert f"Sabas Secure Development V{version}" in readme
 
 
+# Verifica que la skill de soporte Android esté incluida y enrutable.
+def test_usuario_torpe_android_reference(root: Path) -> None:
+    # Define la raíz de la skill de soporte.
+    support = root / "support-skills" / "usuario-torpe-qa"
+    # Lee el entrypoint y la referencia Android distribuida.
+    entrypoint = (support / "SKILL.md").read_text(encoding="utf-8")
+    android_reference = support / "references" / "android.md"
+    # Exige que el entrypoint enrute al documento específico.
+    assert "references/android.md" in entrypoint
+    # Exige que la referencia exista dentro del bundle.
+    assert android_reference.is_file()
+    # Exige que la referencia preserve la confirmación de entorno controlado.
+    assert "emulador o dispositivo" in android_reference.read_text(encoding="utf-8")
+
+
 # Verifica cobertura del perímetro y que la huella represente también el índice.
 def test_edge_release_and_git_context(root: Path) -> None:
     # Comprueba que las puertas nuevas pasan a formar parte de la skill instalada.

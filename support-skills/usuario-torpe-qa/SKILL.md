@@ -1,11 +1,11 @@
 ---
 name: usuario-torpe-qa
-description: Prueba aplicaciones web, plugins WordPress e interfaces de escritorio Python como Tkinter, Qt, wxPython o Kivy simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Usa interacción real mediante navegador o control nativo de GUI; no usar en producción.
-version: 1.1.0
-compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser or native GUI control and explicit authorization for a non-production test environment are required for interactive tests.
+description: Prueba aplicaciones web, plugins WordPress, interfaces de escritorio Python y aplicaciones Android simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Usa interacción real mediante navegador, control nativo de GUI o emulador/dispositivo Android autorizado; no usar en producción.
+version: 1.2.0
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser, native GUI or Android emulator/device control and explicit authorization for a non-production test environment are required for interactive tests.
 metadata:
   hermes:
-    tags: [qa, testing, navegador, escritorio, python, wordpress, ux, pruebas-destructivas]
+    tags: [qa, testing, navegador, escritorio, python, android, móvil, wordpress, ux, pruebas-destructivas]
     category: software-development
 ---
 
@@ -13,7 +13,7 @@ metadata:
 
 ## Propósito
 
-Ejecuta pruebas exploratorias y reproducibles sobre la interfaz de una aplicación web, un plugin de WordPress o una aplicación de escritorio, incluida una GUI Python hecha con Tkinter, Qt/PySide/PyQt, wxPython, Kivy u otro toolkit. Simula a una persona con pocos conocimientos digitales que no lee, se equivoca, insiste, pulsa repetidamente, introduce datos incorrectos y realiza acciones destructivas accidentales.
+Ejecuta pruebas exploratorias y reproducibles sobre la interfaz de una aplicación web, un plugin de WordPress, una aplicación de escritorio o una aplicación Android nativa. En escritorio incluye una GUI Python hecha con Tkinter, Qt/PySide/PyQt, wxPython, Kivy u otro toolkit. Simula a una persona con pocos conocimientos digitales que no lee, se equivoca, insiste, pulsa repetidamente, introduce datos incorrectos y realiza acciones destructivas accidentales.
 
 El objetivo no es comportarse de forma aleatoria sin criterio. El objetivo es descubrir si la aplicación:
 
@@ -35,6 +35,8 @@ El objetivo no es comportarse de forma aleatoria sin criterio. El objetivo es de
 - un plugin de WordPress o flujo AJAX mediante navegador;
 - una aplicación Python de escritorio, como Tkinter, PySide/PyQt, wxPython o Kivy;
 - una aplicación de escritorio con formularios, menús, tablas, diálogos, archivos o tareas en segundo plano;
+- una aplicación Android nativa ejecutada en un emulador o dispositivo de pruebas dedicado;
+- flujos móviles con permisos del sistema, teclado, orientación, notificaciones, enlaces profundos o recuperación del estado;
 - altas, ediciones, búsquedas o eliminaciones;
 - permisos y roles visibles desde la interfaz;
 - facilidad de uso, prevención de errores o capacidad de recuperación.
@@ -43,7 +45,7 @@ No la uses para revisar únicamente código fuente, hacer pentesting ofensivo, p
 
 ## Principios obligatorios
 
-1. Interactúa realmente con la aplicación mediante navegador en web o mediante una herramienta de control nativo de GUI en escritorio.
+1. Interactúa realmente con la aplicación mediante navegador en web, control nativo de GUI en escritorio o control visible de un emulador/dispositivo Android.
 2. No afirmes que una acción ocurrió si no pudo observarse o verificarse.
 3. Distingue siempre entre hecho observado, resultado esperado e inferencia.
 4. No corrijas automáticamente la entrada antes de enviarla.
@@ -60,18 +62,20 @@ No la uses para revisar únicamente código fuente, hacer pentesting ofensivo, p
 
 Antes de abrir la aplicación o ejecutar cualquier acción, solicita confirmación explícita con este sentido:
 
-> Confirma que la URL, ejecutable o comando de arranque pertenece a un entorno local o de pruebas controlado, que no contiene datos reales y que está permitido crear, modificar y eliminar información o archivos de prueba. Estas pruebas pueden ser destructivas.
+> Confirma que la URL, ejecutable, comando de arranque o paquete Android pertenece a un entorno local o de pruebas controlado, que no contiene datos reales y que está permitido crear, modificar y eliminar información o archivos de prueba. Estas pruebas pueden ser destructivas.
 
 No comiences mientras la confirmación sea ambigua, parcial o indirecta.
 
 Solicita además estos datos cuando no estén disponibles:
 
 - URL inicial o ejecutable/comando de arranque;
+- identificador de paquete/actividad y comando de arranque, si es Android;
 - credenciales o método de acceso;
 - roles que deben probarse;
 - alcance funcional o pantallas prioritarias;
 - tipo de interfaz y toolkit, si es de escritorio;
 - navegador y resolución para web, o sistema operativo, resolución, escala/DPI y ventana objetivo para escritorio;
+- versión de Android, dispositivo/emulador, resolución, densidad, orientación y herramienta de interacción, si es móvil;
 - herramienta de interacción disponible y si se probarán otros tamaños o solo el actual;
 - restricciones conocidas, si existen.
 
@@ -110,7 +114,7 @@ Ejemplo:
 
 Antes de las pruebas caóticas:
 
-1. Registra URL o comando de arranque, fecha, rol, adaptador, resolución y alcance.
+1. Registra URL, comando de arranque o paquete Android, fecha, rol, adaptador, resolución y alcance.
 2. Comprueba que la sesión o ventana corresponde al rol y aplicación esperados.
 3. Identifica las acciones que guardan, publican, envían, exportan, sobrescriben o eliminan.
 4. Realiza un recorrido normal mínimo para conocer el comportamiento base.
@@ -355,6 +359,12 @@ Cuando el objetivo sea una GUI de escritorio, carga `references/python-desktop.m
 
 No exijas una URL ni un navegador para este modo. Exige, en su lugar, un ejecutable o comando reproducible, una ventana identificable y una herramienta capaz de interactuar de verdad con la GUI. Las pruebas unitarias de widgets, inspecciones de código o llamadas directas a handlers pueden complementar la evidencia, pero no sustituyen la interacción visible de esta auditoría.
 
+## Uso con aplicaciones Android
+
+Cuando el objetivo sea una aplicación Android nativa, carga `references/android.md`. Esa referencia define la confirmación específica, el uso de emuladores o dispositivos dedicados, los escenarios móviles y la limpieza de datos de prueba.
+
+No exijas una URL ni un navegador para este modo. Exige un paquete/actividad o comando de arranque reproducible, un emulador o dispositivo Android de pruebas identificable y una herramienta capaz de interactuar de verdad con la pantalla. `adb`, UIAutomator, Appium, Maestro u otra automatización autorizada pueden ayudar a iniciar, observar y repetir acciones, pero no sustituyen la interacción visible ni autorizan a saltarse controles del sistema.
+
 ## Compatibilidad de ejecución
 
 Usa el adaptador visual disponible en Codex, Hermes o el entorno autorizado. Adapta los nombres de acciones sin inventar comandos.
@@ -373,7 +383,15 @@ Para escritorio:
 - conserva capturas y estados antes y después de cada acción relevante;
 - no dependas exclusivamente de pruebas de widgets o de una simulación narrativa.
 
-Si no hay navegador operativo para web ni herramienta de control GUI para escritorio, detente e informa de que la skill no puede ejecutar pruebas reales. No presentes una auditoría simulada como resultado.
+Para Android:
+
+- usa un emulador o dispositivo dedicado, con datos ficticios y una build identificable;
+- conserva la versión de Android, modelo/emulador, resolución, densidad, orientación y paquete probado;
+- interactúa mediante controles visibles, accesibilidad, ratón, teclado y gestos observables;
+- registra solo los `logcat`, crashes, ANR, permisos y estados de red que puedas observar de forma autorizada;
+- no rootees, desbloquees, desactives protecciones ni uses una API interna para fingir acciones del usuario.
+
+Si no hay navegador operativo para web, herramienta de control GUI para escritorio ni emulador/dispositivo Android con control real, detente e informa de que la skill no puede ejecutar pruebas reales. No presentes una auditoría simulada como resultado.
 
 ## Modos
 
