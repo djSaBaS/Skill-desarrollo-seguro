@@ -34,17 +34,41 @@ $InstallStarted = $false
 if ($Target -eq 'Codex') {
     # Usa la ubicación de skills administradas por Codex.
     $SkillsRoot = Join-Path $HOME '.agents\skills'
-    # Define la instalación selectiva de Codex.
-    $SetupArguments = @('-Target', 'Codex', '-Components', 'Release')
-    # Define la retirada selectiva de Codex.
-    $UninstallArguments = @('-Target', 'Codex', '-Components', 'Release')
+    # Define la instalación inicial selectiva de Codex mediante parámetros con nombre.
+    $SetupArguments = @{
+        # Selecciona la operación de instalación inicial.
+        Action = 'Install'
+        # Selecciona el destino Codex.
+        Target = 'Codex'
+        # Limita la instalación al componente Release.
+        Components = @('Release')
+    }
+    # Define la retirada selectiva de Codex mediante parámetros con nombre.
+    $UninstallArguments = @{
+        # Selecciona el destino Codex.
+        Target = 'Codex'
+        # Limita la retirada al componente Release.
+        Components = @('Release')
+    }
 } else {
     # Usa la ubicación oficial de skills de Antigravity.
     $SkillsRoot = Join-Path $HOME '.gemini\config\skills'
-    # Define la instalación selectiva de Antigravity.
-    $SetupArguments = @('-Target', 'Antigravity', '-Components', 'Release')
-    # Define la retirada selectiva de Antigravity.
-    $UninstallArguments = @('-Target', 'Antigravity', '-Components', 'Release')
+    # Define la instalación inicial selectiva de Antigravity mediante parámetros con nombre.
+    $SetupArguments = @{
+        # Selecciona la operación de instalación inicial.
+        Action = 'Install'
+        # Selecciona el destino Antigravity.
+        Target = 'Antigravity'
+        # Limita la instalación al componente Release.
+        Components = @('Release')
+    }
+    # Define la retirada selectiva de Antigravity mediante parámetros con nombre.
+    $UninstallArguments = @{
+        # Selecciona el destino Antigravity.
+        Target = 'Antigravity'
+        # Limita la retirada al componente Release.
+        Components = @('Release')
+    }
 }
 
 # Define la skill que debe aparecer únicamente durante la prueba.
