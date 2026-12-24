@@ -307,6 +307,8 @@ def main() -> int:
     run([sys.executable, "-B", str(root / "optional-skills/sabas-model-advisor/tests/test_advisor.py")])
     test_observation_and_docs(root)
     test_untrusted_boundary_routing(root)
+    # Ejecuta la regresión que verifica que la referencia Android está incluida y enrutable.
+    test_usuario_torpe_android_reference(root)
     test_edge_release_and_git_context(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
