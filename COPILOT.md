@@ -33,7 +33,7 @@ Consulta [Agent Skills en VS Code](https://code.visualstudio.com/docs/agent-cust
 2. Trabaja con normalidad. No solicites Sonar ni Codex Security hasta la fase final.
 3. Pide «Revisa el diff antes de abrir el PR» y proporciona la base real.
 4. Pide «Valida la fusión del PR». Si Codex Security está activado pero Copilot no dispone de él, exige evidencia del mismo SHA desde un entorno compatible; no lo sustituye Copilot.
-5. Revisa el veredicto explicado y conserva los recibos. Los hooks de asistentes no son una protección de rama; para una garantía de servidor configura checks obligatorios en GitHub con autorización independiente.
+5. Revisa el veredicto explicado y conserva los recibos. Si es `BLOCKED` o `PASS WITH WARNINGS`, exige debajo una sección `Para llegar a PASS` con controles, acciones, comandos y evidencia de cierre; no aceptes un bloqueo sin ruta de remediación. Los hooks de asistentes no son una protección de rama; para una garantía de servidor configura checks obligatorios en GitHub con autorización independiente.
 
 Documentación oficial: [Agent Skills de Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [instrucciones de repositorio](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions), [Claude Code](https://code.claude.com/docs/en/skills).
 

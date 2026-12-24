@@ -15,4 +15,5 @@
 - Antes de una entrega a producción, ejecuta el modo `RELEASE` de `sabas-secure-qa`.
 - Cuando el gate se haya ejecutado para el cambio actual, vuelve a ejecutar `security_context.py`, termina con exactamente un `SABAS_SECURITY_VERDICT: PASS`, `PASS WITH WARNINGS` o `BLOCKED` y añade `SABAS_SECURITY_FINGERPRINT: <gate_fingerprint>` con la huella recién calculada; si el código cambia después, esa huella queda invalidada y el gate debe reevaluarse.
 - Presenta el veredicto en español (APTO, APTO CON AVISOS o BLOQUEADO), con motivo, hallazgos y resolución. Conserva los marcadores de máquina y sus valores históricos en inglés sin duplicarlos.
+- Después de `SABAS_SECURITY_VERDICT: BLOCKED` o `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`, añade `Para llegar a PASS` con cada control pendiente, causa, acción concreta, comando/paso, evidencia requerida y condición exacta para emitir `PASS`. Nunca dejes un bloqueo o aviso sin instrucciones ejecutables.
 <!-- SABAS-SECURE-DEVELOPMENT:END -->

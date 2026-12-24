@@ -5,6 +5,7 @@
 - Diagnostica el rechazo del modo diff como fallo del lanzador/plugin cuando la inspección confirma un worktree Git válido.
 - Documenta `CODEX_SECURITY_GIT`, el reinicio requerido del cliente y la prohibición de modificar o simular `.git` para eludir el error.
 - Define el escaneo Standard oficial con cero findings como fallback separado, manteniendo el diff en `NOT_VERIFIED` y el bloqueo cuando la política exige cobertura exacta.
+- Obliga a incluir `Para llegar a PASS` después de `BLOCKED` o `PASS WITH WARNINGS`, con acciones, comandos y evidencia; añade rutas locales para verificar `gitleaks`, `semgrep`, `trivy`, `osv-scanner` y `pip-audit`.
 
 ## V0.7.0 — En preparación: perfiles adaptables y Copilot
 

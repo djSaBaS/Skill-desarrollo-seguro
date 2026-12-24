@@ -925,7 +925,7 @@ function Install-SabasHermesPlugin {
     if ($VerifyConfigExitCode -eq 0) { Write-Host 'Hermes verify_on_stop=auto: PASS' }
     else { Write-Warning 'Hermes does not support or could not persist agent.verify_on_stop=auto.' }
     # Define una instrucción global breve que complementa los hooks deterministas.
-    $HermesCodingInstructions = 'Para cambios ejecutables usa sabas-secure-qa y la política del proyecto; clasifica R0-R4, no inventes evidencias y bloquea hallazgos críticos o altos confirmados. Durante el desarrollo no inicies Sonar ni Codex Security; exige únicamente herramientas activadas en la fase final. Para R2+ emite veredicto explicado y huella actual. Ejecuta usuario-torpe-qa solo en entornos de prueba autorizados.'
+    $HermesCodingInstructions = 'Para cambios ejecutables usa sabas-secure-qa y la política del proyecto; clasifica R0-R4, no inventes evidencias y bloquea hallazgos críticos o altos confirmados. Durante el desarrollo no inicies Sonar ni Codex Security; exige únicamente herramientas activadas en la fase final. Para R2+ emite veredicto explicado y huella actual. Después de BLOCKED o PASS WITH WARNINGS añade siempre Para llegar a PASS con control, causa, acción, comando/paso, evidencia y condición de cierre; si falta gitleaks, semgrep, trivy, osv-scanner o pip-audit enumera cómo instalar/verificar cada herramienta aplicable. Ejecuta usuario-torpe-qa solo en entornos de prueba autorizados.'
     # Intenta guardar la disciplina de desarrollo mediante la CLI oficial y captura segura.
     $CodingConfigResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.coding_instructions', $HermesCodingInstructions)
     # Conserva el código de salida real.

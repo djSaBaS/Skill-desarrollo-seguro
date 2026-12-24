@@ -48,6 +48,7 @@ Read additionally when applicable:
 - `references/usuario-torpe-integration.md` for UI/dynamic testing.
 - `references/threat-model-integration.md` for R3/R4 changes or when `SECURITY-THREAT-MODEL.md` exists.
 - `references/finding-and-report-format.md` whenever producing an audit/release result.
+- `references/verdict-remediation.md` whenever the result is `BLOCKED` or `PASS WITH WARNINGS`, and before presenting the final gate receipt.
 - [`references/iso-development-quality.md`](references/iso-development-quality.md) for the ISO/IEC 27001:2022 and ISO/IEC 5055:2021 development-quality mapping.
 
 For applicable local static scan evidence or release evidence, use
@@ -326,6 +327,14 @@ Return exactly one release verdict and two machine-readable lines so the optiona
 Do not emit either marker unless the security gate was actually evaluated for the current executable change. Never reuse a fingerprint from an earlier state, earlier turn or earlier diff.
 
 A `PASS` is not a guarantee of absolute security; it means the applicable controls were executed successfully with the available evidence for the fingerprinted change state.
+
+### Mandatory route from a non-PASS verdict to PASS
+
+After every `SABAS_SECURITY_VERDICT: BLOCKED` or `SABAS_SECURITY_VERDICT: PASS WITH WARNINGS`, immediately add the section `Para llegar a PASS` below the two machine-readable lines. Do not finish the response with only the marker and a generic explanation.
+
+For every blocker or warning, name the exact control/tool, current state and observed reason, the concrete remediation, the command or manual step, the evidence required to close it and the exact condition that changes the result to `PASS`. If a required local security tool is missing, enumerate it and show its installation, version check and scan command using `references/verdict-remediation.md`; `NOT_VERIFIED` without a next action is an incomplete report.
+
+The route must end with the deterministic closeout: fix or install the listed prerequisites, rerun the affected check, rerun the relevant tests, run `security_context.py` with the same base after the last change, and emit `PASS` only when no applicable blocker, warning or `NOT_VERIFIED` coverage remains. A `PASS WITH WARNINGS` is not a `PASS` and must list how each warning will be eliminated.
 
 ### Presentación del veredicto
 
