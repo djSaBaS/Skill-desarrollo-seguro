@@ -15,6 +15,7 @@
 - Impide excluir controles obligatorios, exige referencias de evidencia para aprobados/avisos y añade regresiones de ámbito, huella, árbol sucio y metadatos.
 - Separa la recomendación local de fusión de la protección efectiva de GitHub; documenta activación voluntaria de rulesets sin modificar permisos o reglas.
 - Añade pruebas de perfiles, migración, fases, normalización, bloqueos y compatibilidad. Verificación real de clientes Copilot/Claude y evidencia externa pendiente.
+- Añade una referencia de desarrollo para ISO/IEC 27001:2022 e ISO/IEC 5055:2021 sin confundir alineación técnica con certificación.
 
 ## V0.6.15 — En preparación
 

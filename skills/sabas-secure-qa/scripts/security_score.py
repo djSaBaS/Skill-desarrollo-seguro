@@ -238,14 +238,16 @@ def main():
         # Calcula la evaluación de la evidencia declarada.
         result = evaluate(context, read_evidence(args.evidence))
         # Emite JSON legible y estable.
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        # Mantiene la salida JSON ASCII para que el CLI sea estable en locales Windows no UTF-8.
+        print(json.dumps(result, ensure_ascii=True, indent=2))
     # Los errores de configuración, datos o disco no se convierten en un aprobado.
     except (ValueError, KeyError, TypeError, OSError, GitEvidenceError) as exc:
         # Explica el fallo en español sin emitir recibos.
+        # Mantiene también los errores JSON ASCII para que los consumidores puedan decodificarlos de forma determinista.
         print(json.dumps({"verdict": "blocked", "label_es": "BLOQUEADO", "error": str(exc),
                           "merge_recommendation": "blocked" if args.stage == "pre_merge" else "not_evaluated",
                           "github_branch_protection": "not_verified",
-                          "evidence_verification": "not_verified"}, ensure_ascii=False))
+                          "evidence_verification": "not_verified"}, ensure_ascii=True))
         # Indica que no existe nota verificable.
         return 2
     # Diferencia el resultado bloqueante del éxito.

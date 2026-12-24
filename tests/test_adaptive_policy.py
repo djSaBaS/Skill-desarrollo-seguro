@@ -295,7 +295,8 @@ class AdaptivePolicyTest(unittest.TestCase):
         def git(*args):
             # Devuelve stdout y falla ante cualquier error.
             return subprocess.run(["git", "-C", str(root), *args], check=True,
-                                  capture_output=True, timeout=30, text=True).stdout.strip()
+                                  capture_output=True, timeout=30, text=True,
+                                  encoding="utf-8", errors="replace").stdout.strip()
         # Inicializa un repositorio local sin red.
         git("init", "-q")
         # Configura una identidad sintética.

@@ -48,6 +48,7 @@ Read additionally when applicable:
 - `references/usuario-torpe-integration.md` for UI/dynamic testing.
 - `references/threat-model-integration.md` for R3/R4 changes or when `SECURITY-THREAT-MODEL.md` exists.
 - `references/finding-and-report-format.md` whenever producing an audit/release result.
+- [`references/iso-development-quality.md`](references/iso-development-quality.md) for the ISO/IEC 27001:2022 and ISO/IEC 5055:2021 development-quality mapping.
 
 For applicable local static scan evidence or release evidence, use
 [executable evidence](references/executable-evidence.md). Select checks by
@@ -71,6 +72,20 @@ code or build uses [PHP](references/profiles/php.md),
 [Arduino](references/profiles/arduino.md).
 For explicitly requested AI boundary modeling, `sabas-ai-threat-model`
 can extend the existing project model when installed.
+
+## ISO/IEC development and quality baseline
+
+For application and web development, apply the mapping in
+`references/iso-development-quality.md` together with the risk engine and
+the applicable stack profile. ISO/IEC 27001:2022 governs a risk-based
+information security management system; ISO/IEC 5055:2021 governs automated
+source-code quality measures. They complement this gate and do not replace
+its tests, threat model, authorization review or evidence requirements.
+
+Do not claim ISO certification or full conformity from a clean test or a
+single scanner. Report missing measurements, unavailable tools and unmapped
+controls as `NOT_VERIFIED`, and identify the evidence needed for an external
+audit.
 
 ## Explicit verification of the five sensitive controls
 

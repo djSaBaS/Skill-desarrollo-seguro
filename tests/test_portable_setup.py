@@ -208,3 +208,13 @@ for destination in (".copilot\\skills", ".claude\\skills"):
 for destination in ("Copilot", "Claude"):
     # Conserva la selección desde el actualizador.
     assert destination in setup and destination in updater and destination in uninstaller
+
+# Exige que el gate distribuya la referencia de calidad y seguridad ISO.
+iso_reference = root / "skills/sabas-secure-qa/references/iso-development-quality.md"
+# Verifica que la skill enlaza y conserva las dos normas solicitadas.
+assert iso_reference.is_file()
+secure_qa = (root / "skills/sabas-secure-qa/SKILL.md").read_text(encoding="utf-8")
+assert "iso-development-quality.md" in secure_qa
+iso_text = iso_reference.read_text(encoding="utf-8")
+assert "ISO/IEC 27001:2022" in iso_text
+assert "ISO/IEC 5055:2021" in iso_text
