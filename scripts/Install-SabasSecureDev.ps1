@@ -13,7 +13,9 @@ param(
     # Instala el hook Stop de Codex cuando Codex está seleccionado.
     [switch]$InstallCompletionHook,
     # Permite reemplazar skills externas existentes de procedencia distinta, conservando backup.
-    [switch]$Force
+    [switch]$Force,
+    # Marca interna usada cuando Update-SabasSecureDev ya validó el bundle antes de instalar varios destinos.
+    [switch]$PrevalidatedBundle
 )
 
 # Activa comprobaciones estrictas para detectar variables o propiedades incorrectas.
@@ -23,6 +25,8 @@ $ErrorActionPreference = 'Stop'
 # Comparte la validacion y escritura de hooks entre todas las operaciones.
 . (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
 . (Join-Path $PSScriptRoot 'SabasSkillFiles.ps1')
+# Carga el ejecutor nativo con timeout para que ninguna llamada Hermes bloquee la instalación.
+. (Join-Path $PSScriptRoot 'SabasNativeProcess.ps1')
 
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -32,6 +36,14 @@ $Timestamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToSt
 $BackupBase = if ([string]::IsNullOrWhiteSpace($env:SABAS_SECURE_BACKUP_ROOT)) { Join-Path $HOME '.sabas-secure-development\backups' } else { $env:SABAS_SECURE_BACKUP_ROOT }
 # Define una ubicación neutral de backups que sirve tanto para Codex como para Hermes.
 $BackupRoot = Join-Path $BackupBase $Timestamp
+# Define el timeout por defecto de las llamadas Hermes.
+$HermesCommandTimeoutSeconds = 30
+# Lee un override local para pruebas y entornos con latencia conocida.
+$HermesTimeoutOverride = $env:SABAS_HERMES_COMMAND_TIMEOUT_SECONDS
+# Inicializa el valor parseado antes de usar TryParse con referencia.
+$ParsedHermesTimeout = 0
+# Acepta únicamente un timeout acotado entre un segundo y cinco minutos.
+if ([int]::TryParse([string]$HermesTimeoutOverride, [ref]$ParsedHermesTimeout) -and ($ParsedHermesTimeout -ge 1) -and ($ParsedHermesTimeout -le 300)) { $HermesCommandTimeoutSeconds = $ParsedHermesTimeout }
 # Valida con el parser de esta misma versión de PowerShell todos los scripts auxiliares antes de modificar agentes.
 $PowerShellScripts = @(Get-ChildItem -Path (Join-Path $PackageRoot 'scripts') -Filter '*.ps1' -File)
 # Recorre cada script PowerShell distribuido.
@@ -222,7 +234,7 @@ function Resolve-SabasHermesHome {
         # Evita que una versión antigua sin `config path` interrumpa la resolución.
         try {
             # Obtiene stdout/stderr sin permitir que stderr informativo rompa Windows PowerShell 5.1.
-            $ConfigPathResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('config', 'path')
+            $ConfigPathResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('config', 'path') -TimeoutSeconds $HermesCommandTimeoutSeconds
             # Expone las líneas capturadas al parser de rutas.
             $ConfigPathOutput = @($ConfigPathResult.Lines)
             # Conserva el código de salida real del proceso Hermes.
@@ -279,7 +291,7 @@ function Resolve-SabasHermesHome {
             # Activa el diagnóstico oficial de discovery.
             $env:HERMES_PLUGINS_DEBUG = '1'
             # Ejecuta discovery capturando stdout/stderr como datos y activando debug solo durante esta llamada.
-            $DiscoveryResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'list') -EnvironmentVariables @{ HERMES_PLUGINS_DEBUG = '1' }
+            $DiscoveryResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'list') -EnvironmentVariables @{ HERMES_PLUGINS_DEBUG = '1' } -TimeoutSeconds $HermesCommandTimeoutSeconds
             # Une y normaliza separadores para comparar rutas Windows/POSIX.
             $DiscoveryText = (((@($DiscoveryResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine).Replace([char]92, [char]47)).ToLowerInvariant()
             # Busca qué home candidato aparece realmente como ruta de plugins escaneada.
@@ -328,7 +340,7 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
     # Muestra el encabezado del selector interactivo.
     Write-Host ''
     # Explica las opciones disponibles.
-    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.7.0:'
+    Write-Host 'Selecciona dónde instalar Sabas Secure Development V0.7.2:'
     # Muestra la opción Codex.
     Write-Host '  1) Codex'
     # Muestra la opción Hermes.
@@ -362,7 +374,7 @@ $ValidationPython = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } e
 # Detiene si Python 3 no está disponible.
 if ([string]::IsNullOrWhiteSpace($ValidationPython)) {
     # Explica el requisito exacto.
-    throw 'Python 3 is required to install Sabas Secure Development V0.7.0 safely.'
+    throw 'Python 3 is required to install Sabas Secure Development V0.7.2 safely.'
 }
 # Define el validador determinista incluido en la skill principal.
 $BundleValidator = Join-Path $SkillsSource 'sabas-secure-qa\scripts\validate_bundle.py'
@@ -600,53 +612,78 @@ function Install-SabasHermesPlugin {
     if (Test-Path $HermesPluginPycache) { Remove-Item -Recurse -Force -Path $HermesPluginPycache }
     # Confirma la validación de sintaxis.
     Write-Host 'Hermes plugin Python syntax: PASS'
-    # Detecta la CLI de Hermes antes de intentar discovery.
-    $HermesCommand = Get-Command hermes -ErrorAction SilentlyContinue
-    # Si no existe CLI, copia al home resuelto y conserva una degradación explícita sin abortar skills.
-    if ($null -eq $HermesCommand) {
+    # Define la copia conservadora que se deja disponible cuando Hermes no puede responder a tiempo.
+    function Install-SabasHermesFallbackPlugin {
+        # Recibe la causa operacional que debe quedar en el diagnóstico.
+        param([Parameter(Mandatory = $true)][string]$Reason)
         # Define el directorio de plugins del home resuelto.
         $FallbackPluginsDirectory = Join-Path $HermesHome 'plugins'
-        # Define el target del plugin.
+        # Define el destino exacto del plugin gestionado.
         $FallbackPluginTarget = Join-Path $FallbackPluginsDirectory 'sabas-secure-development'
-        # Crea el directorio de plugins.
+        # Crea la carpeta de plugins sin tocar otros nombres.
         New-Item -ItemType Directory -Force -Path $FallbackPluginsDirectory | Out-Null
-        # Conserva una versión previa antes de reemplazarla.
+        # Conserva la versión previa antes de sustituirla.
         if (Test-Path $FallbackPluginTarget) {
-            # Guarda backup de la versión previa.
-            Copy-Item -Recurse -Force -Path $FallbackPluginTarget -Destination (Join-Path $BackupRoot 'hermes-plugin-before-cli-missing')
-            # Elimina únicamente el plugin con este nombre.
+            # Guarda una copia recuperable del plugin anterior.
+            Copy-Item -Recurse -Force -Path $FallbackPluginTarget -Destination (Join-Path $BackupRoot 'hermes-plugin-before-degraded-fallback')
+            # Retira únicamente el plugin con nombre gestionado por Sabas.
             Remove-Item -Recurse -Force -Path $FallbackPluginTarget
         }
-        # Copia la versión nueva.
+        # Copia el plugin auditado aunque la CLI no se pueda activar.
         Copy-Item -Recurse -Force -Path $HermesPluginSource -Destination $FallbackPluginTarget
-        # Registra un diagnóstico mínimo.
+        # Conserva una evidencia de la causa sin abrir configuraciones ni secretos.
         @(
-            'Sabas Secure Development V0.7.0 - Hermes plugin diagnostic',
+            'Sabas Secure Development V0.7.2 - Hermes plugin diagnostic',
             'Hermes integration status: DEGRADED',
-            'Reason: Hermes CLI not found in PATH.',
+            "Reason: $Reason",
             "Resolved HERMES_HOME: $HermesHome",
             "Resolution source: $script:HermesHomeResolutionSource",
             "Plugin target: $FallbackPluginTarget"
         ) | Set-Content -Path $HermesDiagnosticFile -Encoding utf8
+        # Devuelve el destino para que el mensaje de soporte sea verificable.
+        return $FallbackPluginTarget
+    }
+    # Detecta la CLI de Hermes antes de intentar discovery.
+    $HermesCommand = Get-Command hermes -ErrorAction SilentlyContinue
+    # Si no existe CLI, copia al home resuelto y conserva una degradación explícita sin abortar skills.
+    if ($null -eq $HermesCommand) {
+        # Copia el plugin con el mismo mecanismo de degradación controlada.
+        $FallbackPluginTarget = Install-SabasHermesFallbackPlugin -Reason 'Hermes CLI not found in PATH.'
         # Avisa sin truncar la instalación de skills externas.
         Write-Warning "Hermes CLI was not found. Plugin files were copied but could not be enabled. Diagnostic: $HermesDiagnosticFile"
         # Devuelve control al instalador principal.
         return
     }
     # Captura la versión tolerando mensajes informativos en stderr.
-    $HermesVersionResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('--version')
+    $HermesVersionResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('--version') -TimeoutSeconds $HermesCommandTimeoutSeconds
     # Conserva el código de salida real.
     $HermesVersionExitCode = [int]$HermesVersionResult.ExitCode
     # Normaliza la versión visible sin depender de su formato exacto.
     $HermesVersionText = ((@($HermesVersionResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join ' ').Trim()
     # Usa un marcador claro cuando una versión antigua no implemente --version correctamente.
     if ($HermesVersionExitCode -ne 0) { $HermesVersionText = 'unknown' }
+    # Evita continuar con más consultas cuando la versión ya ha excedido el límite de tiempo.
+    if ($HermesVersionResult.TimedOut) {
+        # Conserva el plugin físicamente disponible en modo degradado.
+        [void](Install-SabasHermesFallbackPlugin -Reason "hermes --version exceeded the $HermesCommandTimeoutSeconds second timeout.")
+        # Informa del límite alcanzado y abandona solo la integración Hermes.
+        Write-Warning "Hermes --version exceeded the configured timeout. Plugin files were copied in DEGRADED mode. Diagnostic: $HermesDiagnosticFile"
+        return
+    }
     # Recoge la ayuda de plugins sin tratar stderr como una excepción.
-    $PluginsHelpResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', '-h')
+    $PluginsHelpResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', '-h') -TimeoutSeconds $HermesCommandTimeoutSeconds
     # Conserva el código de salida sin exigir una versión concreta.
     $PluginsHelpExitCode = [int]$PluginsHelpResult.ExitCode
     # Normaliza la ayuda para diagnóstico y detección de capacidades.
     $PluginsHelpText = ((@($PluginsHelpResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine)
+    # Evita que una ayuda bloqueada multiplique el tiempo de actualización.
+    if ($PluginsHelpResult.TimedOut) {
+        # Conserva el plugin físicamente disponible en modo degradado.
+        [void](Install-SabasHermesFallbackPlugin -Reason "hermes plugins -h exceeded the $HermesCommandTimeoutSeconds second timeout.")
+        # Informa del límite alcanzado y abandona solo la integración Hermes.
+        Write-Warning "Hermes plugins -h exceeded the configured timeout. Plugin files were copied in DEGRADED mode. Diagnostic: $HermesDiagnosticFile"
+        return
+    }
     # Detecta soporte de enable mediante la ayuda real, con fallback a la CLI conocida por versiones anteriores.
     $SupportsPluginEnable = ($PluginsHelpExitCode -eq 0) -and ($PluginsHelpText -match '(?i)\benable\b')
     # Detecta soporte de list mediante la ayuda real.
@@ -681,7 +718,7 @@ function Install-SabasHermesPlugin {
     # Inicializa el informe detallado de intentos.
     $DiagnosticLines = New-Object System.Collections.Generic.List[string]
     # Registra cabecera y versión sin leer secretos.
-    $DiagnosticLines.Add('Sabas Secure Development V0.7.0 - Hermes plugin diagnostic')
+    $DiagnosticLines.Add('Sabas Secure Development V0.7.2 - Hermes plugin diagnostic')
     # Registra versión detectada.
     $DiagnosticLines.Add("Hermes version: $HermesVersionText")
     # Registra home inicial.
@@ -696,6 +733,8 @@ function Install-SabasHermesPlugin {
     $SuccessfulHome = $null
     # Inicializa la última salida debug para detectar plugins oficiales después.
     $LastPluginDebugText = ''
+    # Recuerda si una llamada Hermes excedió el límite para conservar el plugin y evitar más reintentos.
+    $HermesCommandTimedOut = $false
     # Recorre cada home candidato hasta encontrar el que Hermes descubre de verdad.
     foreach ($CandidateHome in $PluginHomeCandidates) {
         # Define la carpeta de plugins candidata.
@@ -736,11 +775,20 @@ function Install-SabasHermesPlugin {
         # Intenta habilitar primero cuando la CLI anuncia la operación; versiones antiguas pueden ocultar no habilitados en list.
         if ($SupportsPluginEnable) {
             # Ejecuta enable mediante el wrapper compatible con stderr de Windows PowerShell 5.1.
-            $EnableResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'sabas-secure-development')
+            $EnableResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'sabas-secure-development') -TimeoutSeconds $HermesCommandTimeoutSeconds
             # Conserva inmediatamente el código de salida real.
             $EnableExitCode = [int]$EnableResult.ExitCode
             # Normaliza stdout y stderr como texto de diagnóstico.
             $EnableText = ((@($EnableResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine)
+            # Evita probar homes alternativos cuando la propia CLI quedó bloqueada.
+            if ($EnableResult.TimedOut) {
+                # Conserva la copia ya instalada para que pueda recuperarse sin otra espera.
+                $HermesCommandTimedOut = $true
+                # Registra el timeout antes de abandonar este candidato.
+                $DiagnosticLines.Add("plugins enable timed out after $HermesCommandTimeoutSeconds seconds; plugin copy preserved")
+                # Sale del foreach de candidatos sin borrar el plugin gestionado.
+                break
+            }
         }
         # Inicializa list como no soportado.
         $PluginDebugExitCode = 127
@@ -753,7 +801,7 @@ function Install-SabasHermesPlugin {
             # Garantiza restauración incluso si la versión tiene un bug de plugins.
             try {
                 # Ejecuta list con debug temporal sin exponer stderr al motor de errores de PowerShell.
-                $PluginDebugResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'list') -EnvironmentVariables @{ HERMES_PLUGINS_DEBUG = '1' }
+                $PluginDebugResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'list') -EnvironmentVariables @{ HERMES_PLUGINS_DEBUG = '1' } -TimeoutSeconds $HermesCommandTimeoutSeconds
                 # Conserva inmediatamente el código real.
                 $PluginDebugExitCode = [int]$PluginDebugResult.ExitCode
                 # Normaliza stdout y stderr como texto de diagnóstico.
@@ -763,6 +811,15 @@ function Install-SabasHermesPlugin {
                 # Restaura exactamente el entorno previo.
                 if ($null -eq $PreviousPluginsDebug) { Remove-Item Env:HERMES_PLUGINS_DEBUG -ErrorAction SilentlyContinue }
                 else { $env:HERMES_PLUGINS_DEBUG = $PreviousPluginsDebug }
+            }
+            # Evita ejecutar más consultas o candidatos cuando discovery queda bloqueado.
+            if ($PluginDebugResult.TimedOut) {
+                # Conserva la copia del plugin para permitir una activación manual posterior.
+                $HermesCommandTimedOut = $true
+                # Registra el timeout junto con el límite efectivo.
+                $DiagnosticLines.Add("plugins list debug timed out after $HermesCommandTimeoutSeconds seconds; plugin copy preserved")
+                # Sale del foreach de candidatos sin retirar la copia nueva.
+                break
             }
         }
         # Conserva la salida más reciente para detectar security-guidance.
@@ -774,11 +831,20 @@ function Install-SabasHermesPlugin {
         # Ejecuta la salida compacta cuando existe list; releases actuales de Hermes recomiendan esta vista para automatización.
         if ($SupportsPluginList) {
             # Captura la salida exacta sin bundled plugins para que el nombre no dependa del ancho de consola.
-            $PluginPlainResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'list', '--plain', '--no-bundled')
+            $PluginPlainResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'list', '--plain', '--no-bundled') -TimeoutSeconds $HermesCommandTimeoutSeconds
             # Conserva inmediatamente el código real.
             $PluginPlainExitCode = [int]$PluginPlainResult.ExitCode
             # Normaliza ANSI por si una release futura colorea incluso la vista plain.
             $PluginPlainText = ((@($PluginPlainResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine)
+            # Evita que la vista compacta vuelva a bloquear el instalador.
+            if ($PluginPlainResult.TimedOut) {
+                # Conserva la copia del plugin para permitir una activación manual posterior.
+                $HermesCommandTimedOut = $true
+                # Registra el timeout junto con el límite efectivo.
+                $DiagnosticLines.Add("plugins list plain timed out after $HermesCommandTimeoutSeconds seconds; plugin copy preserved")
+                # Sale del foreach de candidatos sin retirar la copia nueva.
+                break
+            }
         }
         # Registra resultados completos para soporte, sin abrir config ni .env.
         $DiagnosticLines.Add("plugins enable exit code: $EnableExitCode")
@@ -811,7 +877,7 @@ function Install-SabasHermesPlugin {
         # Si se ve pero el primer enable falló, reintenta ahora que discovery ha refrescado el catálogo.
         if ($PluginVisible -and $SupportsPluginEnable -and ($EnableExitCode -ne 0)) {
             # Ejecuta un segundo enable tras discovery mediante el mismo wrapper tolerante a stderr.
-            $RetryEnableResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'sabas-secure-development')
+            $RetryEnableResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'sabas-secure-development') -TimeoutSeconds $HermesCommandTimeoutSeconds
             # Conserva el resultado real.
             $RetryEnableExitCode = [int]$RetryEnableResult.ExitCode
             # Registra el reintento.
@@ -820,6 +886,15 @@ function Install-SabasHermesPlugin {
             $DiagnosticLines.Add((( @($RetryEnableResult.Lines) | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine))
             # Sustituye el resultado de enable por el reintento.
             $EnableExitCode = $RetryEnableExitCode
+            # Evita repetir el reintento en otros homes si también quedó bloqueado.
+            if ($RetryEnableResult.TimedOut) {
+                # Marca el estado degradado y conserva la copia ya instalada.
+                $HermesCommandTimedOut = $true
+                # Registra el timeout para soporte.
+                $DiagnosticLines.Add("plugins enable retry timed out after $HermesCommandTimeoutSeconds seconds; plugin copy preserved")
+                # Sale del foreach de candidatos sin retirar la copia nueva.
+                break
+            }
         }
         # Considera activa la integración cuando discovery ve el plugin y enable terminó correctamente.
         if ($PluginVisible -and $SupportsPluginEnable -and ($EnableExitCode -eq 0)) {
@@ -828,8 +903,8 @@ function Install-SabasHermesPlugin {
             # Deja de probar rutas alternativas.
             break
         }
-        # Retira la copia V0.5.4 del candidato fallido para no dejar un plugin huérfano.
-        if (Test-Path $CandidatePluginTarget) { Remove-Item -Recurse -Force -Path $CandidatePluginTarget }
+        # Retira la copia del candidato solo cuando no hubo timeout y la CLI sí respondió.
+        if ((-not $HermesCommandTimedOut) -and (Test-Path $CandidatePluginTarget)) { Remove-Item -Recurse -Force -Path $CandidatePluginTarget }
         # Si el candidato ya contenía una versión previa, la restaura exactamente desde el backup.
         if ($CandidateExistedBefore -and (-not [string]::IsNullOrWhiteSpace([string]$AttemptBackupPath)) -and (Test-Path $AttemptBackupPath)) {
             # Restaura el plugin previo porque este home no fue el usado por Hermes.
@@ -899,6 +974,8 @@ function Install-SabasHermesPlugin {
         }
     }
     # Guarda el diagnóstico de todos los intentos antes de configurar capas adicionales.
+    # Conserva el estado final explícito para automatizaciones y soporte offline.
+    $DiagnosticLines.Add("Hermes integration status: $(if ([string]::IsNullOrWhiteSpace([string]$SuccessfulHome)) { 'DEGRADED' } else { 'ACTIVE' })")
     $DiagnosticLines | Set-Content -Path $HermesDiagnosticFile -Encoding utf8
     # Si algún home funcionó, actualiza el contexto global para skills externas y mensajes finales.
     if (-not [string]::IsNullOrWhiteSpace($SuccessfulHome)) {
@@ -918,7 +995,7 @@ function Install-SabasHermesPlugin {
         Write-Warning "Hermes could not fully enable/discover the Sabas plugin on any safe candidate home. Installation will continue in DEGRADED mode. Diagnostic: $HermesDiagnosticFile"
     }
     # Configura verify_on_stop aunque el plugin quede degradado usando captura segura de stderr.
-    $VerifyConfigResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.verify_on_stop', 'auto')
+    $VerifyConfigResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.verify_on_stop', 'auto') -TimeoutSeconds $HermesCommandTimeoutSeconds
     # Conserva el resultado real.
     $VerifyConfigExitCode = [int]$VerifyConfigResult.ExitCode
     # Informa de éxito o degradación sin truncar el instalador.
@@ -927,7 +1004,7 @@ function Install-SabasHermesPlugin {
     # Define una instrucción global breve que complementa los hooks deterministas.
     $HermesCodingInstructions = 'Para cambios ejecutables usa sabas-secure-qa y la política del proyecto; clasifica R0-R4, no inventes evidencias y bloquea hallazgos críticos o altos confirmados. Durante el desarrollo no inicies Sonar ni Codex Security; exige únicamente herramientas activadas en la fase final. Para R2+ emite veredicto explicado y huella actual. Después de BLOCKED o PASS WITH WARNINGS añade siempre Para llegar a PASS con control, causa, acción, comando/paso, evidencia y condición de cierre; si falta gitleaks, semgrep, trivy, osv-scanner o pip-audit enumera cómo instalar/verificar cada herramienta aplicable. Ejecuta usuario-torpe-qa solo en entornos de prueba autorizados.'
     # Intenta guardar la disciplina de desarrollo mediante la CLI oficial y captura segura.
-    $CodingConfigResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.coding_instructions', $HermesCodingInstructions)
+    $CodingConfigResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('config', 'set', 'agent.coding_instructions', $HermesCodingInstructions) -TimeoutSeconds $HermesCommandTimeoutSeconds
     # Conserva el código de salida real.
     $CodingConfigExitCode = [int]$CodingConfigResult.ExitCode
     # Informa del resultado.
@@ -936,7 +1013,7 @@ function Install-SabasHermesPlugin {
     # Activa adicionalmente el plugin de seguridad oficial de Hermes cuando esta versión lo incorpora.
     if ($LastPluginDebugText -match '(?i)security-guidance') {
         # Solicita su activación explícita porque los plugins generales son opt-in.
-        $SecurityGuidanceResult = Invoke-SabasNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'security-guidance')
+        $SecurityGuidanceResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'enable', 'security-guidance') -TimeoutSeconds $HermesCommandTimeoutSeconds
         # Informa solo cuando la activación fue válida.
         if ([int]$SecurityGuidanceResult.ExitCode -eq 0) { Write-Host 'Hermes built-in security-guidance plugin: ENABLED' }
         else { Write-Warning 'Hermes security-guidance was detected but could not be enabled automatically.' }
@@ -1022,10 +1099,10 @@ if ($InstallExternalSkills) {
     }
 }
 
-# Ejecuta el test local del bundle después de la instalación cuando Python está disponible.
+# Ejecuta el test local del bundle después de la instalación cuando Python está disponible y no existe prevalidación.
 $SelfTest = Join-Path $PackageRoot 'tests\test_sabas_secure_dev.py'
 # Ejecuta la batería ligera sin modificar los agentes instalados.
-if (Test-Path $SelfTest) {
+if ((Test-Path $SelfTest) -and (-not $PrevalidatedBundle)) {
     # Usa py.exe cuando fue el intérprete seleccionado.
     if ($ValidationPython -eq 'py') { & py -3 $SelfTest --bundle $PackageRoot }
     # Usa python directo en el resto de plataformas.
@@ -1033,6 +1110,8 @@ if (Test-Path $SelfTest) {
     # Detiene si una regresión interna falla.
     if ($LASTEXITCODE -ne 0) { throw 'Sabas Secure Development self-test failed after installation.' }
 }
+# Informa cuando la validación completa ya fue ejecutada por el actualizador antes de este destino.
+if ($PrevalidatedBundle) { Write-Host 'Sabas Secure Development post-install self-test: REUSED PREVALIDATED BUNDLE' }
 
 # Informa del directorio de backups de la ejecución.
 Write-Host "Backup directory: $BackupRoot"
@@ -1048,6 +1127,6 @@ if (($Target -eq 'Hermes') -or ($Target -eq 'Both')) {
 # Informa del estado de skills externas cuando fueron solicitadas.
 if ($InstallExternalSkills) { Write-Host "External defensive skills: $script:ExternalSkillsStatus" }
 # Confirma la finalización del instalador principal aunque una integración opcional haya quedado degradada.
-Write-Host "Sabas Secure Development V0.7.0 installation complete for target: $Target"
+Write-Host "Sabas Secure Development V0.7.2 installation complete for target: $Target"
 # Recomienda recargar los agentes para refrescar discovery.
 Write-Host 'Restart/reload Codex and/or Hermes so every skill and plugin is rediscovered.'

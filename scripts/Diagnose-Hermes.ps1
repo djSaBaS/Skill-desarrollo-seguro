@@ -8,6 +8,16 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores PowerShell no terminantes en excepciones controlables.
 $ErrorActionPreference = 'Stop'
+# Carga el ejecutor nativo con timeout compartido por los instaladores.
+. (Join-Path $PSScriptRoot 'SabasNativeProcess.ps1')
+# Define el timeout por defecto del diagnóstico Hermes.
+$HermesCommandTimeoutSeconds = 30
+# Lee un override local acotado para soportar entornos con latencia conocida.
+$HermesTimeoutOverride = $env:SABAS_HERMES_COMMAND_TIMEOUT_SECONDS
+# Inicializa el valor parseado antes de usar TryParse con referencia.
+$ParsedHermesTimeout = 0
+# Acepta únicamente un timeout entre un segundo y cinco minutos.
+if ([int]::TryParse([string]$HermesTimeoutOverride, [ref]$ParsedHermesTimeout) -and ($ParsedHermesTimeout -ge 1) -and ($ParsedHermesTimeout -le 300)) { $HermesCommandTimeoutSeconds = $ParsedHermesTimeout }
 
 # Elimina secuencias ANSI de la salida de Hermes para facilitar lectura y comparación.
 function Remove-SabasAnsi {
@@ -23,67 +33,8 @@ function Remove-SabasAnsi {
 function Invoke-SabasHermesProbe {
     # Recibe argumentos separados para evitar shell intermedio.
     param([string[]]$Arguments)
-    # Conserva la política estricta del script para restaurarla al terminar.
-    $PreviousProbeErrorActionPreference = $ErrorActionPreference
-    # Conserva la codificación nativa de PowerShell.
-    $PreviousProbeOutputEncoding = $OutputEncoding
-    # Inicializa el snapshot de Console.OutputEncoding.
-    $PreviousProbeConsoleEncoding = $null
-    # Registra si fue posible capturar la codificación de consola.
-    $ProbeConsoleEncodingCaptured = $false
-    # Garantiza restauración aunque Hermes emita stderr informativo.
-    try {
-        # Windows PowerShell 5.1 transforma stderr redirigido en ErrorRecord; Continue evita que sea terminante.
-        $ErrorActionPreference = 'Continue'
-        # Intenta decodificar correctamente CLIs UTF-8 modernas.
-        try {
-            # Conserva la codificación previa.
-            $PreviousProbeConsoleEncoding = [Console]::OutputEncoding
-            # Marca la restauración como disponible.
-            $ProbeConsoleEncodingCaptured = $true
-            # Construye UTF-8 sin BOM.
-            $ProbeUtf8 = New-Object System.Text.UTF8Encoding($false)
-            # Aplica UTF-8 durante la llamada.
-            [Console]::OutputEncoding = $ProbeUtf8
-            # Aplica también la codificación nativa de PowerShell.
-            $OutputEncoding = $ProbeUtf8
-        }
-        catch {
-            # Continúa con la codificación del host cuando no puede modificarse.
-        }
-        # Ejecuta Hermes con los argumentos dados capturando stdout y stderr como datos.
-        $Output = @(& hermes @Arguments 2>&1)
-        # Conserva el código nativo antes de cualquier otro comando.
-        $ExitCode = $LASTEXITCODE
-        # Normaliza ErrorRecord nativos y stdout a strings.
-        $OutputLines = @(foreach ($OutputItem in $Output) {
-            # Extrae el mensaje original cuando stderr fue encapsulado por PowerShell.
-            if ($OutputItem -is [System.Management.Automation.ErrorRecord]) {
-                # Prioriza el mensaje nativo.
-                $ProbeMessage = [string]$OutputItem.Exception.Message
-                # Usa la representación completa como fallback.
-                if ([string]::IsNullOrWhiteSpace($ProbeMessage)) { $ProbeMessage = [string]$OutputItem }
-                # Emite la línea recuperada.
-                $ProbeMessage
-            }
-            else {
-                # Conserva stdout ordinario.
-                [string]$OutputItem
-            }
-        })
-        # Normaliza salida y ANSI.
-        $Text = (($OutputLines | ForEach-Object { Remove-SabasAnsi ([string]$_) }) -join [Environment]::NewLine).Trim()
-        # Devuelve un objeto estructurado.
-        return [PSCustomObject]@{ ExitCode = $ExitCode; Text = $Text }
-    }
-    finally {
-        # Restaura la codificación nativa de PowerShell.
-        $OutputEncoding = $PreviousProbeOutputEncoding
-        # Restaura Console.OutputEncoding cuando se pudo capturar.
-        if ($ProbeConsoleEncodingCaptured) { try { [Console]::OutputEncoding = $PreviousProbeConsoleEncoding } catch { } }
-        # Restaura la política global del script.
-        $ErrorActionPreference = $PreviousProbeErrorActionPreference
-    }
+    # Delega la ejecución al helper con timeout para que el diagnóstico tampoco se quede colgado.
+    return Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments $Arguments -TimeoutSeconds $HermesCommandTimeoutSeconds
 }
 
 # Define una colección mutable para el informe.

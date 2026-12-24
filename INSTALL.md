@@ -1,6 +1,6 @@
 # Instalación y actualización — Sabas Secure Development
 
-Este bundle combina **Sabas Secure Development V0.7.0** con **Sabas Efficient Development V0.4.1** y soporta:
+Este bundle combina **Sabas Secure Development V0.7.2** con **Sabas Efficient Development V0.4.1** y soporta:
 
 - OpenAI Codex CLI/IDE;
 - Hermes Agent;
@@ -158,6 +158,9 @@ contextuales previas a la publicación.
 
 # Actualizar solo la skill de lanzamiento desde GitHub.
 .\Update-SabasSecureDev.ps1 -Target Codex -Components Release
+
+# Actualizar Codex, Hermes, Antigravity, Copilot y Claude con una sola descarga/validación.
+.\Update-SabasSecureDev.ps1 -Target @('All', 'Copilot', 'Claude') -Components All -Ref main
 
 # Desinstalar solo lanzamiento, dejando seguridad y eficiencia intactos.
 .\Uninstall-SabasSecureDev.ps1 -Target Codex -Components Release
@@ -407,6 +410,19 @@ hermes config get agent.verify_on_stop
 ```
 
 La integración puede quedar `DEGRADED` si una versión concreta de Hermes no carga el plugin; las skills siguen instalándose.
+
+Todas las llamadas nativas de Hermes tienen un límite de 30 segundos por defecto.
+Puedes cambiarlo para una ejecución concreta entre 1 y 300 segundos:
+
+```powershell
+$env:SABAS_HERMES_COMMAND_TIMEOUT_SECONDS = '45'
+.\Update-SabasSecureDev.ps1 -Target @('All', 'Copilot', 'Claude') -Components All
+```
+
+Si una llamada supera el límite, el instalador termina esa integración, conserva
+la copia del plugin bajo el home resuelto, escribe `hermes-plugin-diagnostic.txt`
+en el backup de la ejecución y muestra `Hermes security integration status: DEGRADED`.
+Codex, Antigravity, Copilot y Claude continúan sin quedar bloqueados por Hermes.
 
 ## 8. Google Antigravity IDE
 

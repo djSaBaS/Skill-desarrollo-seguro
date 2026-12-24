@@ -19,7 +19,9 @@ param(
     # Instala el Stop Hook de Codex.
     [switch]$InstallCompletionHook,
     # Permite reemplazos explícitos que el instalador principal protege por defecto.
-    [switch]$Force
+    [switch]$Force,
+    # Marca interna usada por Update-SabasSecureDev después de validar el bundle una sola vez.
+    [switch]$PrevalidatedBundle
 )
 
 # Activa comprobaciones estrictas para detectar variables incorrectas.
@@ -29,12 +31,16 @@ $ErrorActionPreference = 'Stop'
 # Comparte la validacion y escritura de hooks entre todas las operaciones.
 . (Join-Path $PSScriptRoot 'SabasHookConfig.ps1')
 . (Join-Path $PSScriptRoot 'SabasSkillFiles.ps1')
+# Carga el ejecutor nativo con timeout para que el discovery de Hermes no bloquee el setup.
+. (Join-Path $PSScriptRoot 'SabasNativeProcess.ps1')
 # Resuelve la raíz del paquete desde la carpeta scripts.
 $PackageRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 # Genera una marca temporal para backups propios de este wrapper.
 $Timestamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+# Permite aislar backups en pruebas sin cambiar los destinos de skills de usuario.
+$BackupBase = if ([string]::IsNullOrWhiteSpace($env:SABAS_SECURE_BACKUP_ROOT)) { Join-Path $HOME '.sabas-secure-development\backups' } else { $env:SABAS_SECURE_BACKUP_ROOT }
 # Define la carpeta de backup compartida por las integraciones portables.
-$BackupRoot = Join-Path $HOME ".sabas-secure-development\backups\portable-$Timestamp"
+$BackupRoot = Join-Path $BackupBase "portable-$Timestamp"
 # Define la fuente de las skills propias.
 $SkillsSource = Join-Path $PackageRoot 'skills'
 # Define la fuente de usuario-torpe-qa incluida como soporte.
@@ -43,6 +49,14 @@ $TorpeSource = Join-Path $PackageRoot 'support-skills\usuario-torpe-qa'
 $CoreInstaller = Join-Path $PSScriptRoot 'Install-SabasSecureDev.ps1'
 # Define la batería de autopruebas del bundle.
 $SelfTest = Join-Path $PSScriptRoot 'Test-SabasSecureDev.ps1'
+# Define el timeout por defecto de las consultas Hermes del setup.
+$HermesCommandTimeoutSeconds = 30
+# Lee el timeout opcional del entorno sin permitir valores ilimitados o inválidos.
+$HermesTimeoutOverride = $env:SABAS_HERMES_COMMAND_TIMEOUT_SECONDS
+# Convierte el override a entero solo cuando el usuario lo ha proporcionado correctamente.
+$ParsedHermesTimeout = 0
+# Acepta únicamente un valor entre un segundo y cinco minutos.
+if ([int]::TryParse([string]$HermesTimeoutOverride, [ref]$ParsedHermesTimeout) -and ($ParsedHermesTimeout -ge 1) -and ($ParsedHermesTimeout -le 300)) { $HermesCommandTimeoutSeconds = $ParsedHermesTimeout }
 
 # Recuerda si el usuario debe elegir también qué componentes instalar.
 $InteractiveSetup = [string]::IsNullOrWhiteSpace($Target)
@@ -231,9 +245,11 @@ function Resolve-SabasHermesSkillsTarget {
             # Evita que Windows PowerShell 5.1 convierta stderr informativo en excepción.
             $ErrorActionPreference = 'Continue'
             # Captura la salida de config path.
-            $ConfigOutput = @(& hermes config path 2>&1)
+            $ConfigResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('config', 'path') -TimeoutSeconds $HermesCommandTimeoutSeconds
+            # Expone las líneas devueltas por el helper con timeout.
+            $ConfigOutput = @($ConfigResult.Lines)
             # Conserva el código de salida real.
-            $ConfigExitCode = $LASTEXITCODE
+            $ConfigExitCode = [int]$ConfigResult.ExitCode
         }
         finally {
             # Restaura la política original.
@@ -279,9 +295,11 @@ function Resolve-SabasHermesSkillsTarget {
             # Activa el diagnóstico oficial de discovery.
             $env:HERMES_PLUGINS_DEBUG = '1'
             # Captura la salida de plugins list.
-            $DiscoveryOutput = @(& hermes plugins list 2>&1)
+            $DiscoveryResult = Invoke-SabasTimedNativeCapture -Command 'hermes' -Arguments @('plugins', 'list') -EnvironmentVariables @{ HERMES_PLUGINS_DEBUG = '1' } -TimeoutSeconds $HermesCommandTimeoutSeconds
+            # Expone las líneas devueltas por el helper con timeout.
+            $DiscoveryOutput = @($DiscoveryResult.Lines)
             # Conserva el exit code real.
-            $DiscoveryExitCode = $LASTEXITCODE
+            $DiscoveryExitCode = [int]$DiscoveryResult.ExitCode
         }
         finally {
             # Restaura la política de errores.
@@ -355,11 +373,14 @@ function Install-SabasAntigravity {
     # Define la ruta global documentada por Antigravity para Agent Skills.
     $AntigravitySkillsTarget = Join-Path $HOME '.gemini\config\skills'
     # Ejecuta las autopruebas antes de una instalación exclusiva de Antigravity.
-    if (-not (Test-Path $SelfTest)) { throw 'Missing Test-SabasSecureDev.ps1.' }
-    # Valida el bundle completo antes de copiarlo.
-    & $SelfTest -BundleRoot $PackageRoot
-    # Detiene si la batería devolvió un código de error.
-    if (-not $?) { throw 'Bundle self-test failed before Antigravity installation.' }
+    if (-not $PrevalidatedBundle) {
+        # Exige el runner cuando este setup se ejecuta directamente sin prevalidación externa.
+        if (-not (Test-Path $SelfTest)) { throw 'Missing Test-SabasSecureDev.ps1.' }
+        # Valida el bundle completo antes de copiarlo.
+        & $SelfTest -BundleRoot $PackageRoot
+        # Detiene si la batería devolvió un código de error.
+        if (-not $?) { throw 'Bundle self-test failed before Antigravity installation.' }
+    }
     # Recorre únicamente los módulos solicitados y validados por el menú.
     foreach ($SkillName in $SelectedSkillNames) {
         # Copia la skill al árbol global oficial de Antigravity.
@@ -377,7 +398,7 @@ function Install-SabasAntigravity {
 $NeedsCoreInstaller = $HasSecurity -and (($Target -eq 'Codex') -or ($Target -eq 'Hermes') -or ($Target -eq 'All'))
 
 # Valida el bundle antes de copiar módulos aislados que no requieren el instalador principal.
-if (-not $NeedsCoreInstaller) {
+if ((-not $NeedsCoreInstaller) -and (-not $PrevalidatedBundle)) {
     # Exige el runner de comprobaciones.
     if (-not (Test-Path $SelfTest)) { throw 'Missing Test-SabasSecureDev.ps1.' }
     # Verifica el manifiesto y los componentes sin ejecutar integraciones no elegidas.
@@ -407,6 +428,8 @@ if ($NeedsCoreInstaller) {
     if ($InstallCompletionHook) { $CoreArguments['InstallCompletionHook'] = $true }
     # Añade Force únicamente cuando el usuario lo solicitó.
     if ($Force) { $CoreArguments['Force'] = $true }
+    # Evita repetir el self-test cuando el actualizador ya validó el bundle completo.
+    if ($PrevalidatedBundle) { $CoreArguments['PrevalidatedBundle'] = $true }
     # Ejecuta el instalador principal con sus protecciones y backups existentes.
     & $CoreInstaller @CoreArguments
     # Detiene si el instalador principal falló.

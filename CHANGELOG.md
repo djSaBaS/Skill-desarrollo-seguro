@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.7.2 — En preparación: actualización por lote y timeout Hermes
+
+- Permite pasar varios destinos a `Update-SabasSecureDev.ps1`, descarga y valida el bundle una sola vez y reutiliza esa validación en cada destino.
+- Añade un timeout configurable para las llamadas nativas de Hermes; un `plugins enable` bloqueado termina el proceso, conserva el plugin copiado y deja estado `DEGRADED` con diagnóstico.
+- Añade regresión Windows para un comando Hermes bloqueado y documenta la actualización conjunta de Codex, Hermes, Antigravity, Copilot y Claude.
+
 ## V0.7.1 — En preparación: recuperación de Codex Security diff
 
 - Diagnostica el rechazo del modo diff como fallo del lanzador/plugin cuando la inspección confirma un worktree Git válido.
