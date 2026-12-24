@@ -31,7 +31,15 @@ class StopTurnTest(unittest.TestCase):
         # Instala también el módulo portable de políticas.
         shutil.copyfile(CLASSIFIER.with_name("security_policy.py"), path.with_name("security_policy.py"))
         self.classifier = path
+        # Configura una política v2 mínima para que el fixture pruebe el flujo de revisión y no un estado NOT_VERIFIED por configuración ausente.
+        (self.repo / ".sabas-security.yml").write_text(json.dumps({
+            "version": 2,
+            "profile": "personal",
+            "strict": False,
+            "tools": {"sonar": False, "codex_security": False, "additional": []},
+        }) + "\n", encoding="utf-8")
         self.git("init", "-q")
+        self.git("add", ".sabas-security.yml")
         self.git("commit", "--allow-empty", "-qm", "base")
         self.initial = self.git("rev-parse", "HEAD")
 

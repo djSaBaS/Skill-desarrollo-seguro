@@ -1,11 +1,11 @@
 ---
 name: usuario-torpe-qa
-description: Prueba aplicaciones web y plugins WordPress simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Úsala para detectar fallos funcionales, validación, recuperación, permisos, UX, AJAX e integridad de datos mediante interacción real con navegador. No usar en producción.
-version: 1.0.0
-compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser access and explicit authorization for a non-production test environment are required for interactive tests.
+description: Prueba aplicaciones web, plugins WordPress e interfaces de escritorio Python como Tkinter, Qt, wxPython o Kivy simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Usa interacción real mediante navegador o control nativo de GUI; no usar en producción.
+version: 1.1.0
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser or native GUI control and explicit authorization for a non-production test environment are required for interactive tests.
 metadata:
   hermes:
-    tags: [qa, testing, navegador, wordpress, ux, pruebas-destructivas]
+    tags: [qa, testing, navegador, escritorio, python, wordpress, ux, pruebas-destructivas]
     category: software-development
 ---
 
@@ -13,7 +13,7 @@ metadata:
 
 ## Propósito
 
-Ejecuta pruebas exploratorias y reproducibles sobre la interfaz de una aplicación web o un plugin de WordPress. Simula a una persona con pocos conocimientos digitales que no lee, se equivoca, insiste, pulsa repetidamente, introduce datos incorrectos y realiza acciones destructivas accidentales.
+Ejecuta pruebas exploratorias y reproducibles sobre la interfaz de una aplicación web, un plugin de WordPress o una aplicación de escritorio, incluida una GUI Python hecha con Tkinter, Qt/PySide/PyQt, wxPython, Kivy u otro toolkit. Simula a una persona con pocos conocimientos digitales que no lee, se equivoca, insiste, pulsa repetidamente, introduce datos incorrectos y realiza acciones destructivas accidentales.
 
 El objetivo no es comportarse de forma aleatoria sin criterio. El objetivo es descubrir si la aplicación:
 
@@ -23,19 +23,18 @@ El objetivo no es comportarse de forma aleatoria sin criterio. El objetivo es de
 - permite recuperarse de errores;
 - evita duplicados y envíos repetidos;
 - aplica correctamente permisos y roles;
-- soporta navegación torpe, recargas y varias pestañas;
+- soporta navegación torpe, recargas, varias pestañas, ventanas y diálogos;
 - conserva un estado coherente después de acciones incorrectas;
 - registra o manifiesta errores técnicos observables.
 
 ## Cuándo usar esta skill
 
-Úsala cuando el usuario pida probar mediante navegador:
+Úsala cuando el usuario pida probar una interfaz real mediante el adaptador correspondiente:
 
-- una aplicación web;
-- un formulario público o privado;
-- un panel de administración;
-- un plugin de WordPress;
-- flujos AJAX;
+- una aplicación web, formulario o panel de administración mediante navegador;
+- un plugin de WordPress o flujo AJAX mediante navegador;
+- una aplicación Python de escritorio, como Tkinter, PySide/PyQt, wxPython o Kivy;
+- una aplicación de escritorio con formularios, menús, tablas, diálogos, archivos o tareas en segundo plano;
 - altas, ediciones, búsquedas o eliminaciones;
 - permisos y roles visibles desde la interfaz;
 - facilidad de uso, prevención de errores o capacidad de recuperación.
@@ -44,7 +43,7 @@ No la uses para revisar únicamente código fuente, hacer pentesting ofensivo, p
 
 ## Principios obligatorios
 
-1. Interactúa realmente con la aplicación mediante la herramienta de navegador disponible.
+1. Interactúa realmente con la aplicación mediante navegador en web o mediante una herramienta de control nativo de GUI en escritorio.
 2. No afirmes que una acción ocurrió si no pudo observarse o verificarse.
 3. Distingue siempre entre hecho observado, resultado esperado e inferencia.
 4. No corrijas automáticamente la entrada antes de enviarla.
@@ -61,18 +60,19 @@ No la uses para revisar únicamente código fuente, hacer pentesting ofensivo, p
 
 Antes de abrir la aplicación o ejecutar cualquier acción, solicita confirmación explícita con este sentido:
 
-> Confirma que la URL pertenece a un entorno local o de pruebas controlado, que no contiene datos reales y que está permitido crear, modificar y eliminar información. Estas pruebas pueden ser destructivas.
+> Confirma que la URL, ejecutable o comando de arranque pertenece a un entorno local o de pruebas controlado, que no contiene datos reales y que está permitido crear, modificar y eliminar información o archivos de prueba. Estas pruebas pueden ser destructivas.
 
 No comiences mientras la confirmación sea ambigua, parcial o indirecta.
 
 Solicita además estos datos cuando no estén disponibles:
 
-- URL inicial;
+- URL inicial o ejecutable/comando de arranque;
 - credenciales o método de acceso;
 - roles que deben probarse;
 - alcance funcional o pantallas prioritarias;
-- navegador y resolución;
-- si se probarán otros tamaños de pantalla o solo el actual;
+- tipo de interfaz y toolkit, si es de escritorio;
+- navegador y resolución para web, o sistema operativo, resolución, escala/DPI y ventana objetivo para escritorio;
+- herramienta de interacción disponible y si se probarán otros tamaños o solo el actual;
 - restricciones conocidas, si existen.
 
 La opción habitual para dispositivos es usar únicamente navegador y resolución actuales, pero debe preguntarse.
@@ -81,13 +81,14 @@ La opción habitual para dispositivos es usar únicamente navegador y resolució
 
 Detente y pide aclaración si observas cualquiera de estas señales:
 
-- dominio público real no identificado como staging;
+- dominio público real no identificado como staging o ejecutable/comando que no pueda identificarse como de pruebas;
 - clientes, alumnos, empleados, pedidos o usuarios reales;
 - correos, teléfonos o direcciones reales;
 - pasarela de pago activa fuera de modo sandbox;
 - facturación, webhooks o integraciones externas reales;
 - claves o secretos de producción;
 - correos salientes hacia destinatarios reales;
+- rutas de archivos, carpetas compartidas o bases de datos reales;
 - datos cuya eliminación pueda afectar a terceros.
 
 La confirmación inicial no invalida esta comprobación continua.
@@ -109,9 +110,9 @@ Ejemplo:
 
 Antes de las pruebas caóticas:
 
-1. Registra URL, fecha, rol, navegador, resolución y alcance.
-2. Comprueba que la sesión corresponde al rol esperado.
-3. Identifica las acciones que guardan, publican, envían o eliminan.
+1. Registra URL o comando de arranque, fecha, rol, adaptador, resolución y alcance.
+2. Comprueba que la sesión o ventana corresponde al rol y aplicación esperados.
+3. Identifica las acciones que guardan, publican, envían, exportan, sobrescriben o eliminan.
 4. Realiza un recorrido normal mínimo para conocer el comportamiento base.
 5. Anota los datos preexistentes que no deben confundirse con los creados por la ejecución.
 
@@ -136,16 +137,16 @@ No conviertas el perfil en ruido aleatorio. Cada acción debe representar un err
 
 Haz un recorrido superficial para localizar:
 
-- navegación principal;
+- navegación principal, ventanas, menús, pestañas y diálogos;
 - formularios y campos obligatorios;
 - botones primarios y secundarios;
 - acciones destructivas;
 - guardados automáticos;
 - mensajes y validaciones;
 - filtros, tablas y paginación;
-- procesos AJAX o indicadores de carga;
+- procesos AJAX, tareas en segundo plano o indicadores de carga;
 - áreas restringidas por rol;
-- dependencias entre registros.
+- dependencias entre registros, archivos o ventanas.
 
 No completes todavía una auditoría experta ni revises el código fuente.
 
@@ -192,6 +193,7 @@ Después de cada error significativo, prueba si una persona puede continuar sin 
 - cancelar y empezar de nuevo;
 - restaurar un elemento;
 - iniciar una nueva sesión;
+- cerrar y volver a abrir la aplicación cuando sea un flujo de escritorio;
 - repetir el flujo correctamente.
 
 Registra si se conserva información útil, se pierde trabajo, aparece un bloqueo o queda un estado incoherente.
@@ -200,11 +202,11 @@ Registra si se conserva información útil, se pierde trabajo, aparece un bloque
 
 Aunque el alcance sea la experiencia del usuario, registra cuando la herramienta permita observar:
 
-- errores JavaScript;
-- respuestas HTTP fallidas;
-- errores AJAX;
+- errores JavaScript, HTTP o AJAX en web;
+- excepciones no controladas, tracebacks visibles, salida `stdout`/`stderr` accesible o cierres inesperados en escritorio;
 - carga infinita;
-- pantalla en blanco;
+- pantalla en blanco, ventana congelada o proceso que queda abierto sin respuesta;
+- pérdida de foco, bloqueo de teclado, modal imposible de cerrar o diálogo fuera de pantalla;
 - mensajes técnicos expuestos;
 - solicitudes duplicadas;
 - diferencias entre interfaz y datos persistidos.
@@ -231,7 +233,7 @@ Al finalizar:
 - localiza los datos con el identificador UTQA;
 - elimina o restaura los datos creados según corresponda;
 - no elimines evidencia necesaria sin registrarla antes;
-- lista los datos que no pudieron limpiarse;
+- cierra la aplicación o sesión y lista los datos, archivos o procesos que no pudieron limpiarse;
 - confirma el estado final de la aplicación.
 
 ## Criterios de incidencia
@@ -250,7 +252,8 @@ Registra un problema cuando observes alguno de estos comportamientos:
 - permiso incorrecto;
 - estado inconsistente entre pantallas;
 - botón bloqueado o carga infinita;
-- error JavaScript, HTTP o AJAX observable;
+- error JavaScript, HTTP, AJAX, excepción no controlada o congelación observable;
+- foco atrapado, modal sin salida, diálogo de archivos inseguro o cierre inesperado;
 - interfaz que induce de forma razonable al error.
 
 No registres como bug una preferencia personal sin impacto demostrable. Puede anotarse como observación UX si existe riesgo plausible.
@@ -284,12 +287,12 @@ Evalúa severidad según impacto, alcance, probabilidad y capacidad de recuperac
 
 Captura, cuando la herramienta lo permita:
 
-- URL y pantalla;
+- URL y pantalla, o título/ruta de la ventana y comando de arranque en escritorio;
 - texto exacto del mensaje;
 - valor introducido;
 - estado anterior y posterior;
 - captura de pantalla;
-- estado de red o consola relevante;
+- estado de red, consola, `stdout`/`stderr` o traceback relevante;
 - identificador del registro creado;
 - rol utilizado.
 
@@ -346,16 +349,31 @@ Carga `references/wordpress.md` para pruebas específicas. Como mínimo contempl
 
 No edites archivos, base de datos ni configuración del servidor durante esta auditoría salvo autorización explícita adicional.
 
-## Compatibilidad de navegador
+## Uso con interfaces Python de escritorio
 
-Usa la herramienta visual disponible en Codex o Hermes. Adapta nombres de acciones sin inventar comandos. Si existe Playwright u otra automatización:
+Cuando el objetivo sea una GUI de escritorio, carga `references/python-desktop.md`. Esa referencia define el alcance para Tkinter y otros toolkits, la confirmación específica, las acciones humanas plausibles y la limpieza segura de archivos o procesos de prueba.
+
+No exijas una URL ni un navegador para este modo. Exige, en su lugar, un ejecutable o comando reproducible, una ventana identificable y una herramienta capaz de interactuar de verdad con la GUI. Las pruebas unitarias de widgets, inspecciones de código o llamadas directas a handlers pueden complementar la evidencia, pero no sustituyen la interacción visible de esta auditoría.
+
+## Compatibilidad de ejecución
+
+Usa el adaptador visual disponible en Codex, Hermes o el entorno autorizado. Adapta los nombres de acciones sin inventar comandos.
+
+Para web:
 
 - úsala para repetir recorridos y recopilar evidencia;
 - no dependas exclusivamente de selectores frágiles;
 - prioriza roles, etiquetas y texto accesible;
 - no conviertas automáticamente todos los hallazgos en tests sin validar la reproducción.
 
-Si no hay navegador operativo, detente e informa de que la skill no puede ejecutar pruebas reales. No sustituyas la interacción por una simulación narrativa.
+Para escritorio:
+
+- usa control nativo de ratón, teclado y ventanas, o una automatización de GUI compatible con el toolkit;
+- prioriza controles accesibles, nombres visibles y coordenadas verificadas sobre APIs internas de la aplicación;
+- conserva capturas y estados antes y después de cada acción relevante;
+- no dependas exclusivamente de pruebas de widgets o de una simulación narrativa.
+
+Si no hay navegador operativo para web ni herramienta de control GUI para escritorio, detente e informa de que la skill no puede ejecutar pruebas reales. No presentes una auditoría simulada como resultado.
 
 ## Modos
 

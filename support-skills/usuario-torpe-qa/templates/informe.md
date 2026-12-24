@@ -5,9 +5,12 @@
 - Identificador: `<UTQA-AAAAMMDD-HHMMSS>`
 - Fecha/hora: `<fecha>`
 - Entorno confirmado: `<local/staging>`
-- URL inicial: `<url>`
+- Tipo de interfaz: `<web/escritorio>`
+- URL o comando de arranque: `<url o comando>`
+- Aplicación/ventana: `<nombre, versión y título visible>`
+- Toolkit/runtime: `<Tkinter, PySide, wxPython, Kivy, navegador u otro>`
 - Rol(es): `<roles>`
-- Navegador/resolución: `<navegador>`
+- Adaptador y entorno visual: `<herramienta, sistema operativo, navegador, resolución y DPI>`
 - Alcance: `<flujos>`
 
 ## Resumen ejecutivo
