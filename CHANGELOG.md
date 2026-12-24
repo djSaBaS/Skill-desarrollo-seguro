@@ -1,5 +1,12 @@
 # Changelog
 
+## V0.7.3 — En preparación: soporte de aplicaciones Android
+
+- Actualiza `usuario-torpe-qa` a 1.2.0 para auditar aplicaciones Android nativas en emuladores o dispositivos dedicados de pruebas.
+- Añade confirmación de seguridad, escenarios de permisos, orientación, ciclo de vida, teclado, enlaces profundos, notificaciones, red, crashes y ANR.
+- Mantiene la exigencia de interacción real y prohíbe presentar llamadas directas a APIs, pruebas unitarias o simulaciones narrativas como auditoría visible.
+- Registra la cobertura Android como `NOT_VERIFIED` cuando falten paquete, build, dispositivo o adaptador real.
+
 ## V0.7.2 — En preparación: actualización por lote y timeout Hermes
 
 - Permite pasar varios destinos a `Update-SabasSecureDev.ps1`, descarga y valida el bundle una sola vez y reutiliza esa validación en cada destino.

@@ -5,12 +5,12 @@
 - Identificador: `<UTQA-AAAAMMDD-HHMMSS>`
 - Fecha/hora: `<fecha>`
 - Entorno confirmado: `<local/staging>`
-- Tipo de interfaz: `<web/escritorio>`
-- URL o comando de arranque: `<url o comando>`
+- Tipo de interfaz: `<web/escritorio/android>`
+- URL, comando de arranque o paquete Android: `<url, comando o paquete/actividad>`
 - Aplicación/ventana: `<nombre, versión y título visible>`
-- Toolkit/runtime: `<Tkinter, PySide, wxPython, Kivy, navegador u otro>`
+- Toolkit/runtime: `<Tkinter, PySide, wxPython, Kivy, Android, navegador u otro>`
 - Rol(es): `<roles>`
-- Adaptador y entorno visual: `<herramienta, sistema operativo, navegador, resolución y DPI>`
+- Adaptador y entorno visual: `<herramienta, sistema operativo, Android, navegador, resolución, densidad y DPI>`
 - Alcance: `<flujos>`
 
 ## Resumen ejecutivo
