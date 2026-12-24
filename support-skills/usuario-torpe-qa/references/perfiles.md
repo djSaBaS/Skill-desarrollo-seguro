@@ -12,8 +12,8 @@ Usa estos perfiles como modelos de error humano plausible. No conviertas la prue
 ## Usuario impaciente
 
 - Hace doble clic o pulsa varias veces mientras hay carga.
-- Recarga si la respuesta tarda.
-- Usa atrás/adelante durante estados intermedios.
+- Recarga si la respuesta tarda o minimiza y restaura la ventana si es una aplicación de escritorio.
+- Usa atrás/adelante durante estados intermedios web, o cancela y reabre una ventana en escritorio.
 - Repite un envío si no recibe feedback inmediato.
 
 ## Usuario sin experiencia digital
@@ -34,7 +34,7 @@ Usa estos perfiles como modelos de error humano plausible. No conviertas la prue
 
 - Cambia ajustes incompatibles o en orden incorrecto.
 - Prueba acciones administrativas con selección vacía o filtros activos inesperados.
-- Abre URLs administrativas directamente.
+- Abre URLs administrativas directamente o abre diálogos/ventanas de configuración sin seguir el flujo previsto.
 - Alterna entre roles cuando el alcance autorizado lo permita.
 
 ## Usuario que intenta recuperarse

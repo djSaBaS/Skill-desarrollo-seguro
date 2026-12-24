@@ -21,6 +21,23 @@ Selecciona únicamente escenarios aplicables al flujo real. Evita cargas masivas
 - Atrás/adelante del navegador en un flujo con persistencia.
 - Dos pestañas editando el mismo registro cuando sea seguro.
 
+## Interfaces de escritorio Python
+
+Aplica estos escenarios a Tkinter, PySide/PyQt, wxPython, Kivy u otros toolkits solo cuando existan controles equivalentes. Usa únicamente archivos, carpetas, bases de datos y servicios de prueba autorizados.
+
+- Lanzar la aplicación, volver a lanzarla y cerrar una ventana durante una operación pendiente.
+- Minimizar, restaurar, mover y redimensionar la ventana; comprobar escala/DPI y controles fuera de pantalla.
+- Cambiar el foco con ratón, `Tab`, `Shift+Tab`, `Enter`, `Escape` y atajos visibles; detectar foco perdido o atrapado.
+- Abrir, cancelar, confirmar y cerrar diálogos modales; comprobar que no bloqueen la ventana sin explicar cómo continuar.
+- Pulsar dos veces guardar, eliminar, importar, exportar o cancelar; repetir mientras haya progreso o espera.
+- Interrumpir una tarea de fondo cuando exista un botón de cancelación y verificar si el estado queda coherente.
+- Abrir o guardar solo dentro de una carpeta de prueba; comprobar cancelación, extensión inválida, sobrescritura y rutas inexistentes.
+- Cerrar y volver a abrir la aplicación para verificar qué datos o preferencias se conservaron realmente.
+- Usar el portapapeles con texto vacío, largo, Unicode y saltos de línea cuando el control lo permita.
+- Probar notificaciones, mensajes de error, excepciones visibles y cierres inesperados sin matar procesos indiscriminadamente.
+
+No simules un cuelgue terminando procesos ni borres rutas arbitrarias. Si una prueba requiere una operación del sistema o una integración externa, detente y pide autorización específica.
+
 ## Navegación y orden incorrecto
 
 - Abrir una URL interna directamente sin pasar por la pantalla previa.
@@ -55,10 +72,10 @@ Selecciona únicamente escenarios aplicables al flujo real. Evita cargas masivas
 
 ## Evidencia mínima por hallazgo
 
-- Rol y URL.
+- Rol y URL, o ventana/comando objetivo en escritorio.
 - Estado inicial.
 - Datos ficticios introducidos.
 - Pasos mínimos.
 - Resultado observado y resultado esperado.
-- Evidencia de consola/red solo cuando exista acceso real.
+- Evidencia de consola/red o `stdout`/`stderr`/traceback solo cuando exista acceso real.
 - Segundo intento de reproducción cuando sea seguro.
