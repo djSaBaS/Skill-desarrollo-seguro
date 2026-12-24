@@ -57,3 +57,50 @@ Cuando esté disponible y el alcance lo permita:
 Cada finding oficial debe pasar por el mismo sistema de `CONFIRMED`, `HIGH-CONFIDENCE`, `POTENTIAL`, `FALSE-POSITIVE` o `NOT_VERIFIED` del orquestador.
 
 Un informe limpio de Codex Security no demuestra ausencia de vulnerabilidades. Registra la capa como ejecutada y continúa con las comprobaciones obligatorias del modo seleccionado.
+
+## Fallo del lanzador en modo diff
+
+El lanzador oficial puede rechazar un repositorio válido con el mensaje
+`Review changes requires a non-bare Git worktree with a resolvable HEAD`.
+No atribuyas ese mensaje al repositorio si la inspección previa del mismo
+target devuelve `isGit=true`, `isWorktree=true`, `hasHead=true` y
+`reviewChangesSupported=true`.
+
+En Windows, antes de abrir o reiniciar el cliente, fija el Git confiable fuera
+del checkout y vuelve a intentar el modo diff con la base y el HEAD exactos:
+
+```powershell
+$git = (Get-Command git.exe -ErrorAction Stop).Source
+[Environment]::SetEnvironmentVariable('CODEX_SECURITY_GIT', $git, 'User')
+```
+
+El cliente debe reiniciarse después de cambiar esa variable para que el
+proceso persistente del plugin la herede. No modifiques `.git`, no conviertas
+el checkout en bare y no fabriques un diff alternativo. Si un clon limpio con
+`.git` de directorio pasa la inspección y el lanzador sigue devolviendo el
+mismo error, registra un defecto del lanzador/plugin, conserva la evidencia
+del diagnóstico y deja la revisión diff en `NOT_VERIFIED`.
+
+### Fallback oficial Standard
+
+Cuando el modo diff siga bloqueado por ese defecto, ejecuta el escaneo
+Standard oficial sobre el mismo checkout y commit, si la política lo permite,
+y registra su identificador, ámbito, SHA y resultado. Un Standard completado
+con cero findings es una capa adicional válida de cobertura del repositorio,
+pero no convierte la revisión exacta del diff en verificada ni debe describirse
+como “diff limpio”.
+
+El recibo debe separar explícitamente ambos controles:
+
+- `codex_security_standard`: `PASS` con la evidencia del escaneo Standard y
+  sus cero findings.
+- `codex_security_diff`: `NOT_VERIFIED`, con el error literal del lanzador,
+  el resultado positivo de la inspección del checkout y la referencia al
+  Standard usado como fallback.
+
+Si la política exige la revisión exacta del diff para R3/R4, pre-merge o
+release, el fallback Standard no despeja el bloqueo: conserva `BLOCKED` o el
+PR en draft hasta repetir el diff desde un cliente reiniciado o una superficie
+compatible. Si la política no exige el diff exacto, el fallback puede cerrar la
+capa externa como `PASS WITH WARNINGS`, siempre que el informe mantenga la
+limitación y no oculte el `NOT_VERIFIED`.

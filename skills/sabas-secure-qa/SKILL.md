@@ -5,7 +5,7 @@ license: MIT
 compatibility: Agent Skills for GitHub Copilot, Claude Code, OpenAI Codex/Codex IDE, Hermes Agent and Google Antigravity IDE. Native completion hooks are optional and only provided for Codex/Hermes. Dynamic testing requires an explicitly confirmed local, sandbox or staging environment. External scanners follow the configured policy and stage; missing required coverage is NOT_VERIFIED.
 metadata:
   author: Sabas + OpenAI
-  version: "0.7.0"
+  version: "0.7.1"
   category: secure-development
 ---
 
