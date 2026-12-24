@@ -2,7 +2,7 @@
 name: sabas-threat-model
 description: Create or refresh a practical security threat model for a software repository. Use when starting a security-sensitive project, adding auth/roles/admin/APIs/uploads/payments/webhooks/sensitive data/multi-tenant behavior, changing trust boundaries, or preparing a deep/release security review. Produces or updates SECURITY-THREAT-MODEL.md with assets, actors, entry points, trust boundaries, authorization rules, abuse cases and concrete verification tests. Do not store secrets in the threat model.
 license: MIT
-compatibility: OpenAI Codex/Codex IDE or Hermes Agent with repository access.
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Requires authorized repository access for inspection and editing.
 metadata:
   author: Sabas + OpenAI
   version: "0.5.5"

@@ -2,6 +2,7 @@
 name: usuario-torpe-qa
 description: Prueba aplicaciones web, plugins WordPress e interfaces de escritorio Python como Tkinter, Qt, wxPython o Kivy simulando usuarios inexpertos, impulsivos y destructivos en entornos locales o de pruebas. Usa interacción real mediante navegador o control nativo de GUI; no usar en producción.
 version: 1.1.0
+compatibility: Agent Skills standard for GitHub Copilot, Claude Code, OpenAI Codex, Hermes Agent and Google Antigravity IDE. Real browser or native GUI control and explicit authorization for a non-production test environment are required for interactive tests.
 metadata:
   hermes:
     tags: [qa, testing, navegador, escritorio, python, wordpress, ux, pruebas-destructivas]

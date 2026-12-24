@@ -20,6 +20,20 @@ from pathlib import Path
 # Importa Any para tipar estructuras JSON heterogéneas.
 from typing import Any, NamedTuple
 
+# Importa la política portable desde la carpeta de la skill.
+import sys
+
+# Evita generar bytecode dentro del paquete distribuible al invocar el clasificador sin -B.
+sys.dont_write_bytecode = True
+
+# Permite cargar el módulo también desde importlib en pruebas existentes.
+if str(Path(__file__).resolve().parent) not in sys.path:
+    # Añade únicamente la carpeta instalada del clasificador.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+# Comparte la configuración entre asistentes.
+from security_policy import STAGES, resolve_policy
+
 # Define extensiones que normalmente representan código ejecutable o configuración relevante.
 CODE_SUFFIXES = {".php", ".phtml", ".inc", ".ino", ".c", ".cpp", ".h", ".hpp", ".cmake", ".py",
                  ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".json"}
@@ -549,7 +563,9 @@ def detect_tools() -> dict[str, bool]:
     return {tool: shutil.which(tool) is not None for tool in TOOLS}
 
 # Construye el inventario completo del repositorio.
-def build_context(repo: Path, base: str | None = None, *, release: bool = False) -> dict[str, Any]:
+def build_context(repo: Path, base: str | None = None, *, release: bool = False, stage: str = "development") -> dict[str, Any]:
+    # Mantiene el alias histórico --release y la nueva fase alineados.
+    release = release or stage == "release"
     repo_root = repo.resolve()
     scope = "BASE_TO_WORKTREE" if base is not None else "WORKTREE"
     changed_files: list[str] = []
@@ -588,6 +604,24 @@ def build_context(repo: Path, base: str | None = None, *, release: bool = False)
         risk = {"score": 3, "risk": "R3", "mode": "DEEP",
                 "reasons": ["change scope not verified; do not treat as a clean review"]}
         status = "NOT_VERIFIED"
+    # Resuelve la fase explícita sin inferirla del cierre del turno.
+    effective_stage = "release" if release else stage
+    # Conserva el contexto de riesgo aunque la política sea inválida.
+    try:
+        policy = resolve_policy(repo_root, effective_stage)
+    # Impide considerar una configuración inválida como autorización.
+    except (ValueError, OSError):
+        policy = {"status": "invalid", "stage": effective_stage, "merge_policy_ready": False}
+        # Un cambio con política inválida no puede obtener un recibo favorable.
+        if status == "CHANGES":
+            status = "NOT_VERIFIED"
+            gate_fingerprint = None
+    # Vincula los recibos nuevos a la configuración confirmada y a la fase.
+    if gate_fingerprint and policy.get("status") == "configured":
+        # Una política modificada invalida el recibo anterior.
+        gate_fingerprint = hashlib.sha256((gate_fingerprint + ":" + policy["policy_fingerprint"]
+                                           + ":" + effective_stage).encode("ascii")).hexdigest()
+    # Detecta stack y herramientas sin ejecutarlas.
     stack = detect_stack(repo_root)
     tools = detect_tools()
     # Comprueba archivos de gobierno de seguridad.
@@ -609,6 +643,7 @@ def build_context(repo: Path, base: str | None = None, *, release: bool = False)
         "truncation_reason": ",".join(sorted(omissions)) or None,
         "risk": risk,
         "tools": tools,
+        "policy": policy,
         "security_files": security_files,
     }
 
@@ -621,6 +656,8 @@ def main() -> int:
     parser.add_argument("--base", help="Compare the approved Git revision with the index and worktree; includes committed changes.")
     # Reserve release routing for an explicitly requested launch review.
     parser.add_argument("--release", action="store_true", help="Select RELEASE mode for an explicitly requested release review.")
+    # Permite seleccionar la fase de forma explícita.
+    parser.add_argument("--stage", choices=STAGES, default="development")
     # Procesa argumentos.
     args = parser.parse_args()
     # Convierte la ruta recibida a Path.
@@ -632,7 +669,7 @@ def main() -> int:
         # Devuelve código de error de uso.
         return 2
     # Construye el contexto.
-    context = build_context(repo, base=args.base, release=args.release)
+    context = build_context(repo, base=args.base, release=args.release, stage=args.stage)
     # Imprime JSON legible y estable para Codex.
     print(json.dumps(context, ensure_ascii=True, indent=2, sort_keys=True))
     # Indica ejecución correcta.
