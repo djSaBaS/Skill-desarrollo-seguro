@@ -107,6 +107,21 @@ assert "djSaBaS/Skill-desarrollo-seguro" in updater
 assert "Action = 'Update'" in updater
 # Exige limpieza de la carpeta temporal.
 assert "finally" in updater and "Remove-Item -Recurse -Force" in updater
+# Permite actualizar varios agentes con una sola descarga y plan de destinos.
+assert "[string[]]$Target" in updater
+assert "$TargetPlan" in updater and "$BundleSelfTest" in updater
+# Exige que el setup reutilice la validación única del actualizador.
+assert "PrevalidatedBundle = $true" in updater and "[switch]$PrevalidatedBundle" in setup
+# El instalador core también debe poder reutilizar la validación para evitar una segunda batería completa.
+installer = (root / "scripts" / "Install-SabasSecureDev.ps1").read_text(encoding="utf-8-sig")
+assert "[switch]$PrevalidatedBundle" in installer
+assert "REUSED PREVALIDATED BUNDLE" in installer
+# El timeout de Hermes debe existir tanto en el ejecutor nativo como en el setup portable.
+native_process = (root / "scripts" / "SabasNativeProcess.ps1").read_text(encoding="utf-8-sig")
+assert "Invoke-SabasTimedNativeCapture" in native_process
+assert "WaitForExit($TimeoutSeconds * 1000)" in native_process
+assert "TimedOut = $TimedOut" in native_process
+assert "SABAS_HERMES_COMMAND_TIMEOUT_SECONDS" in setup and "SABAS_HERMES_COMMAND_TIMEOUT_SECONDS" in (root / "scripts" / "Install-SabasSecureDev.ps1").read_text(encoding="utf-8-sig")
 
 # Lee la documentación de la skill eficiente.
 efficient_readme = (root / "skills" / "sabas-efficient-development" / "README.md").read_text(encoding="utf-8")

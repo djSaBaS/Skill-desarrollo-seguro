@@ -1,8 +1,8 @@
 # Declara el actualizador remoto de Sabas Secure Development.
 param(
-    # Selecciona el agente que se quiere actualizar; si se omite se delega el selector al setup descargado.
+    # Selecciona uno o varios agentes que se quieren actualizar; si se omite se delega el selector al setup descargado.
     [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'All')]
-    [string]$Target,
+    [string[]]$Target,
     # Permite actualizar únicamente Seguridad, Eficiencia o Lanzamiento.
     [ValidateSet('Security', 'Efficiency', 'Release', 'ModelAdvisor', 'AiThreatModel', 'All')]
     [string[]]$Components,
@@ -132,29 +132,65 @@ try {
     if (-not (Test-Path -LiteralPath $SetupScript -PathType Leaf)) {
         throw 'Missing scripts/Setup-SabasSecureDev.ps1 in the bundle root.'
     }
-    # Prepara argumentos de actualización.
-    $SetupArguments = @{
-        # Fuerza el modo idempotente de actualización.
-        Action = 'Update'
-        # Transfiere el perfil externo.
-        ExternalProfile = $ExternalProfile
+    # Define la raíz exacta del bundle que se va a instalar después de validarlo.
+    $BundleRoot = $TopEntries[0].FullName
+    # Localiza el self-test distribuido dentro del bundle ya extraído.
+    $BundleSelfTest = Join-Path $BundleRoot 'scripts/Test-SabasSecureDev.ps1'
+    # Exige el self-test antes de ejecutar cualquier setup para un destino.
+    if (-not (Test-Path -LiteralPath $BundleSelfTest -PathType Leaf)) { throw 'Missing scripts/Test-SabasSecureDev.ps1 in the bundle root.' }
+    # Valida una sola vez el bundle completo y sus flujos portables antes de instalar varios destinos.
+    & $BundleSelfTest -BundleRoot $BundleRoot
+    # Detiene la actualización si la validación única del bundle falla.
+    if (-not $?) { throw 'Sabas Secure Development bundle self-test failed before installation.' }
+    # Normaliza los destinos recibidos y elimina entradas vacías sin alterar el comportamiento interactivo heredado.
+    $RequestedTargets = @($Target | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+    # Crea el plan de setup que reutilizará la misma descarga y validación.
+    $TargetPlan = New-Object System.Collections.Generic.List[string]
+    # Conserva el selector interactivo cuando no se especificó ningún destino.
+    if ($RequestedTargets.Count -eq 0) {
+        # Añade una entrada vacía que hace que el setup descargado muestre su menú.
+        $TargetPlan.Add('')
     }
-    # Transfiere el destino únicamente cuando fue indicado.
-    if (-not [string]::IsNullOrWhiteSpace($Target)) { $SetupArguments['Target'] = $Target }
-    # Preserva la selección funcional y su compatibilidad retroactiva cuando se omite.
-    if ($PSBoundParameters.ContainsKey('Components')) { $SetupArguments['Components'] = $Components }
-    # Transfiere la solicitud de skills externas.
-    if ($InstallExternalSkills) { $SetupArguments['InstallExternalSkills'] = $true }
-    # Transfiere la actualización de instrucciones globales.
-    if ($UpdateGlobalAgents) { $SetupArguments['UpdateGlobalAgents'] = $true }
-    # Transfiere la instalación del hook.
-    if ($InstallCompletionHook) { $SetupArguments['InstallCompletionHook'] = $true }
-    # Transfiere Force únicamente cuando se solicitó.
-    if ($Force) { $SetupArguments['Force'] = $true }
-    # Ejecuta el setup descargado; este valida MANIFEST y autopruebas antes de copiar componentes.
-    & $SetupScript @SetupArguments
-    # Detiene si la actualización devolvió un fallo.
-    if (-not $?) { throw 'Sabas update failed.' }
+    else {
+        # Recorre los destinos en el orden solicitado.
+        foreach ($RequestedTarget in $RequestedTargets) {
+            # Evita ejecutar un destino repetido cuando el usuario combina argumentos o usa All varias veces.
+            if (-not $TargetPlan.Contains([string]$RequestedTarget)) { $TargetPlan.Add([string]$RequestedTarget) }
+        }
+        # All ya cubre Codex, Hermes y Antigravity en una sola ejecución del setup.
+        if ($TargetPlan.Contains('All')) {
+            # Elimina únicamente los destinos que All instala internamente.
+            foreach ($CoveredTarget in @('Codex', 'Hermes', 'Antigravity')) { [void]$TargetPlan.Remove($CoveredTarget) }
+        }
+    }
+    # Ejecuta una vez cada destino del plan reutilizando el bundle prevalidado.
+    foreach ($PlannedTarget in $TargetPlan) {
+        # Prepara argumentos independientes para que cada setup reciba un único destino válido.
+        $SetupArguments = @{
+            # Fuerza el modo idempotente de actualización.
+            Action = 'Update'
+            # Transfiere el perfil externo.
+            ExternalProfile = $ExternalProfile
+            # Indica que el actualizador ya ejecutó la validación completa del bundle.
+            PrevalidatedBundle = $true
+        }
+        # Transfiere el destino cuando el plan contiene una selección explícita.
+        if (-not [string]::IsNullOrWhiteSpace($PlannedTarget)) { $SetupArguments['Target'] = $PlannedTarget }
+        # Preserva la selección funcional y su compatibilidad retroactiva cuando se omite.
+        if ($PSBoundParameters.ContainsKey('Components')) { $SetupArguments['Components'] = $Components }
+        # Transfiere la solicitud de skills externas.
+        if ($InstallExternalSkills) { $SetupArguments['InstallExternalSkills'] = $true }
+        # Transfiere la actualización de instrucciones globales.
+        if ($UpdateGlobalAgents) { $SetupArguments['UpdateGlobalAgents'] = $true }
+        # Transfiere la instalación del hook.
+        if ($InstallCompletionHook) { $SetupArguments['InstallCompletionHook'] = $true }
+        # Transfiere Force únicamente cuando se solicitó.
+        if ($Force) { $SetupArguments['Force'] = $true }
+        # Ejecuta el setup descargado sin repetir el self-test ya completado por este actualizador.
+        & $SetupScript @SetupArguments
+        # Detiene si un destino concreto devolvió un fallo.
+        if (-not $?) { throw "Sabas update failed for target '$PlannedTarget'." }
+    }
 }
 finally {
     # Elimina siempre la carpeta temporal para no dejar copias del bundle.

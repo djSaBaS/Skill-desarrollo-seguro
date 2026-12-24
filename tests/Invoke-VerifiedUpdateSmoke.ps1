@@ -42,9 +42,19 @@ try {
     New-Item -ItemType Directory -Force -Path $Scripts | Out-Null
     $env:SABAS_VERIFIED_TEST_MARKER = Join-Path $TempRoot 'executed'
     $Setup = Join-Path $Scripts 'Setup-SabasSecureDev.ps1'
+    # Define un self-test controlado para demostrar que el actualizador lo ejecuta antes del setup.
+    $BundleSelfTest = Join-Path $Scripts 'Test-SabasSecureDev.ps1'
+    # Mantiene el fixture aislado de Python, red y agentes reales.
     @'
-param($Action, $ExternalProfile, $Target, $Components)
-[IO.File]::WriteAllText($env:SABAS_VERIFIED_TEST_MARKER, "$Action|$Target|$Components")
+param($BundleRoot)
+Write-Output "FIXTURE_BUNDLE_SELF_TEST: PASS"
+'@ | Set-Content -LiteralPath $BundleSelfTest -Encoding ascii
+    @'
+param($Action, $ExternalProfile, $Target, $Components, [switch]$PrevalidatedBundle)
+$Existing = if (Test-Path -LiteralPath $env:SABAS_VERIFIED_TEST_MARKER) { [IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) } else { '' }
+$Line = "$Action|$Target|$Components|Prevalidated=$PrevalidatedBundle"
+if ([string]::IsNullOrWhiteSpace($Existing)) { [IO.File]::WriteAllText($env:SABAS_VERIFIED_TEST_MARKER, $Line) }
+else { [IO.File]::AppendAllText($env:SABAS_VERIFIED_TEST_MARKER, "`n$Line") }
 '@ | Set-Content -LiteralPath $Setup -Encoding ascii
     Compress-Archive -LiteralPath $Source -DestinationPath $FixtureZip
     $SHA = (Get-FileHash -LiteralPath $FixtureZip -Algorithm SHA256).Hash
@@ -58,7 +68,14 @@ param($Action, $ExternalProfile, $Target, $Components)
 
     & $Updater -Commit $Commit -ExpectedSha256 $SHA.ToLowerInvariant() -Target Codex -Components ModelAdvisor
     if ([IO.File]::ReadAllText($RequestLog) -ne "https://github.com/djSaBaS/Skill-desarrollo-seguro/archive/$Commit.zip") { throw 'Unexpected pinned download URL.' }
-    if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -ne 'Update|Codex|ModelAdvisor') { throw 'Setup or arguments not verified.' }
+    if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -ne 'Update|Codex|ModelAdvisor|Prevalidated=True') { throw 'Setup or arguments not verified.' }
+    # Verifica que varios destinos reutilicen la misma descarga y validación del bundle.
+    [IO.File]::WriteAllText($env:SABAS_VERIFIED_TEST_MARKER, '')
+    & $Updater -Commit $Commit -ExpectedSha256 $SHA.ToLowerInvariant() -Target @('Copilot', 'Claude') -Components ModelAdvisor
+    $BatchLines = @([IO.File]::ReadAllLines($env:SABAS_VERIFIED_TEST_MARKER) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    if ($BatchLines.Count -ne 2) { throw 'Batch update did not invoke exactly two planned targets.' }
+    if ($BatchLines -notcontains 'Update|Copilot|ModelAdvisor|Prevalidated=True') { throw 'Batch update missed Copilot.' }
+    if ($BatchLines -notcontains 'Update|Claude|ModelAdvisor|Prevalidated=True') { throw 'Batch update missed Claude.' }
     # No extraction or fallback should occur on either signature failure.
     @'
 $Root = Split-Path -Parent $env:SABAS_VERIFIED_TEST_MARKER
@@ -95,7 +112,7 @@ exit 0
         [IO.File]::WriteAllText($LogPath, '')
         if ($Case -ceq 'success') {
             & $Updater -SignedCandidatePath $FixtureZip -Commit $Commit -Target Codex -Components ModelAdvisor
-            if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -cne 'Update|Codex|ModelAdvisor') {
+            if ([IO.File]::ReadAllText($env:SABAS_VERIFIED_TEST_MARKER) -cne 'Update|Codex|ModelAdvisor|Prevalidated=True') {
                 throw 'Signed setup or arguments not verified.'
             }
         }

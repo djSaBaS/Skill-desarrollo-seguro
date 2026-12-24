@@ -80,7 +80,7 @@ Para Claude Code sustituye Copilot por Claude. Consulta [COPILOT.md](COPILOT.md)
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.7.1 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.7.2 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
@@ -89,7 +89,7 @@ Para Claude Code sustituye Copilot por Claude. Consulta [COPILOT.md](COPILOT.md)
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.7.1**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.7.2**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
 referencia del stack afectado. El inventario y los resultados de mantenimiento
@@ -213,7 +213,16 @@ Ejecuta estos comandos desde `scripts`.
 ```powershell
 # Descarga la última versión de la rama principal
 .\Update-SabasSecureDev.ps1 -Target Codex -Ref main
+
+# Actualiza los cinco destinos con una sola descarga y validación del bundle
+.\Update-SabasSecureDev.ps1 -Target @('All', 'Copilot', 'Claude') -Components All -Ref main
 ```
+
+`All` cubre Codex, Hermes y Antigravity; Copilot y Claude se añaden explícitamente.
+El instalador valida el bundle una vez y luego procesa cada destino. Si Hermes no
+responde, puedes ajustar temporalmente el límite con
+`$env:SABAS_HERMES_COMMAND_TIMEOUT_SECONDS = '30'`; la instalación no queda
+esperando indefinidamente y deja un diagnóstico cuando pasa a `DEGRADED`.
 
 ## Desinstalación
 
