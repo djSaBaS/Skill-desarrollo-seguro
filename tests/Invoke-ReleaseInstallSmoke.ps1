@@ -1,4 +1,4 @@
-# Declara el destino de agente que se quiere probar.
+﻿# Declara el destino de agente que se quiere probar.
 param(
     # Exige uno de los destinos portables o nativos cubiertos por CI.
     [Parameter(Mandatory = $true)]

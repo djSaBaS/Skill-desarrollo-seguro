@@ -14,6 +14,10 @@ $SourceRoot = (Resolve-Path $BundleRoot).Path
 $PythonCommand = if (Get-Command py -ErrorAction SilentlyContinue) { 'py' } elseif (Get-Command python -ErrorAction SilentlyContinue) { 'python' } else { $null }
 # Exige Python.
 if ([string]::IsNullOrWhiteSpace($PythonCommand)) { throw 'Python 3 is required to run the Sabas Secure Development self-test.' }
+# Conserva el valor previo para no alterar el entorno del proceso llamador.
+$PreviousTimingSuppression = $env:SABAS_SUPPRESS_TIMING
+# Silencia los marcadores del actualizador dentro de los fixtures del self-test.
+$env:SABAS_SUPPRESS_TIMING = '1'
 # Crea una raiz temporal independiente para validar exactamente el bundle distribuible sin metadatos de Git.
 $ValidationRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('sabas-self-test-' + [Guid]::NewGuid().ToString('N'))
 
@@ -70,6 +74,10 @@ try {
     Write-Host 'Sabas Secure Development self-test: PASS'
 }
 finally {
+    # Restaura la variable cuando ya no se ejecutan pruebas simuladas.
+    if ($null -eq $PreviousTimingSuppression) { Remove-Item Env:SABAS_SUPPRESS_TIMING -ErrorAction SilentlyContinue }
+    # Restaura el valor previo cuando el llamador ya lo tenía configurado.
+    else { $env:SABAS_SUPPRESS_TIMING = $PreviousTimingSuppression }
     # Elimina siempre la copia temporal para no dejar residuos tras la autoprueba.
     if (Test-Path $ValidationRoot) { Remove-Item -Recurse -Force -Path $ValidationRoot }
 }

@@ -80,16 +80,16 @@ Para Claude Code sustituye Copilot por Claude. Consulta [COPILOT.md](COPILOT.md)
 
 | Componente | Versión | Para qué sirve |
 |---|---|---|
-| `sabas-secure-qa` | 0.7.2 | Orquesta la seguridad por riesgo (R0–R4) |
+| `sabas-secure-qa` | 0.7.5 | Orquesta la seguridad por riesgo (R0–R4) |
 | `sabas-threat-model` | 0.5.5 | Mantiene `SECURITY-THREAT-MODEL.md` con evidencias |
 | `sabas-security-bootstrap` | 0.5.4 | Prepara un proyecto seguro desde el principio |
 | `sabas-efficient-development` | 0.4.1 | Acota el alcance y trabaja por lotes verificables |
 | `sabas-release-compliance` | 0.3.0 | 35 controles legales, de privacidad y técnicos |
-| `usuario-torpe-qa` | 1.1.0 | Va con Seguridad. Prueba flujos humanos web y GUIs de escritorio, incluidas aplicaciones Python; el desinstalador solo retira copias gestionadas con el flag explícito. |
+| `usuario-torpe-qa` | 1.2.0 | Va con Seguridad. Prueba flujos humanos web, GUIs de escritorio Python y aplicaciones Android en entornos autorizados; el desinstalador solo retira copias gestionadas con el flag explícito. |
 | `sabas-model-advisor` | 0.1.0 (experimental) | Compara modelos en local; opcional (`-Components ModelAdvisor`) |
 | `sabas-ai-threat-model` | 0.1.0 | Modela límites de agentes, memoria, RAG y herramientas; opcional (`-Components AiThreatModel`) |
 
-**Sabas Secure Development V0.7.2**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
+**Sabas Secure Development V0.7.5**. La versión del bundle identifica el conjunto distribuido. Secure QA sigue la versión del bundle; las demás skills pueden versionar por separado. Números distintos no indican incompatibilidad. Usa las copias del mismo bundle para reproducir la combinación que cubren el manifiesto y las autopruebas.
 
 Secure QA enlaza guías oficiales para PHP, Python y Arduino. Consulta solo la
 referencia del stack afectado. El inventario y los resultados de mantenimiento

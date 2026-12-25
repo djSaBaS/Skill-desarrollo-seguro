@@ -1,4 +1,4 @@
-# Declara el actualizador remoto de Sabas Secure Development.
+﻿# Declara el actualizador remoto de Sabas Secure Development.
 param(
     # Selecciona uno o varios agentes que se quieren actualizar; si se omite se delega el selector al setup descargado.
     [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'All')]
@@ -33,6 +33,43 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores no terminantes en excepciones.
 $ErrorActionPreference = 'Stop'
+# Permite que el self-test silencie las ejecuciones simuladas del actualizador.
+$TimingSuppressed = $env:SABAS_SUPPRESS_TIMING -eq '1'
+# Escribe el inicio de una fase con una marca temporal local de milisegundos.
+function Write-SabasTimingStart {
+    # Declara el nombre visible de la fase que empieza.
+    param([Parameter(Mandatory = $true)][string]$Phase)
+    # Evita contaminar la salida principal con las ejecuciones internas del self-test.
+    if ($TimingSuppressed) { return }
+    # Obtiene la hora local en un formato ordenable y preciso.
+    $Timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'
+    # Informa del inicio sin interferir con la salida funcional del actualizador.
+    Write-Host (('[TIMING] {0} | INICIO | {1}') -f $Timestamp, $Phase)
+}
+# Escribe el final de una fase y detiene su cronómetro asociado.
+function Write-SabasTimingEnd {
+    # Declara el nombre visible de la fase y su cronómetro.
+    param(
+        # Declara el nombre visible de la fase medida.
+        [Parameter(Mandatory = $true)][string]$Phase,
+        # Declara el cronómetro que contiene la duración observada.
+        [Parameter(Mandatory = $true)][System.Diagnostics.Stopwatch]$Stopwatch
+    )
+    # Evita contaminar la salida principal con las ejecuciones internas del self-test.
+    if ($TimingSuppressed) { return }
+    # Detiene el cronómetro cuando la fase ha terminado.
+    $Stopwatch.Stop()
+    # Obtiene la hora local exacta del final de la fase.
+    $Timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'
+    # Formatea la duración para que sea legible en PowerShell 5.1.
+    $Duration = $Stopwatch.Elapsed.ToString('hh\:mm\:ss\.fff')
+    # Informa del final y de la duración observada.
+    Write-Host (('[TIMING] {0} | FIN | {1} | duración {2}') -f $Timestamp, $Phase, $Duration)
+}
+# Inicia el cronómetro global antes de crear la carpeta temporal.
+$TotalStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+# Informa de la hora exacta en que empieza la actualización completa.
+Write-SabasTimingStart -Phase 'Actualización total'
 # Define el repositorio oficial que se usará como origen.
 $Repository = 'djSaBaS/Skill-desarrollo-seguro'
 $HasCommit = $PSBoundParameters.ContainsKey('Commit')
@@ -62,6 +99,10 @@ New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
 
 # Garantiza limpieza temporal incluso cuando falle la actualización.
 try {
+    # Inicia el cronómetro de obtención y verificación del bundle.
+    $BundleAcquisitionStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    # Informa de la fase que incluye descarga, copia o verificación independiente.
+    Write-SabasTimingStart -Phase 'Obtención y verificación del bundle'
     if ($HasSignedCandidate) {
         # Verify the same staged bytes that we will extract, not the caller's mutable path.
         $CandidateFile = Get-Item -LiteralPath $SignedCandidatePath -Force -ErrorAction Stop
@@ -121,8 +162,14 @@ try {
             throw 'Download SHA-256 mismatch; the archive was not extracted or executed.'
         }
     }
+    # Informa de la duración de la obtención antes de comenzar la extracción.
+    Write-SabasTimingEnd -Phase 'Obtención y verificación del bundle' -Stopwatch $BundleAcquisitionStopwatch
     # Exige la estructura normal de un archivo fuente de GitHub, no nombres coincidentes en subdirectorios.
     $ExtractRoot = Join-Path $TempRoot 'extracted'
+    # Inicia el cronómetro de extracción, self-test y validación previa.
+    $BundleValidationStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+    # Informa de la fase de preparación segura del bundle.
+    Write-SabasTimingStart -Phase 'Extracción y validación previa del bundle'
     Expand-Archive -LiteralPath $ArchivePath -DestinationPath $ExtractRoot
     $TopEntries = @(Get-ChildItem -LiteralPath $ExtractRoot -Force)
     if ($TopEntries.Count -ne 1 -or -not $TopEntries[0].PSIsContainer) {
@@ -142,6 +189,8 @@ try {
     & $BundleSelfTest -BundleRoot $BundleRoot
     # Detiene la actualización si la validación única del bundle falla.
     if (-not $?) { throw 'Sabas Secure Development bundle self-test failed before installation.' }
+    # Informa de la duración de la extracción y validación previa.
+    Write-SabasTimingEnd -Phase 'Extracción y validación previa del bundle' -Stopwatch $BundleValidationStopwatch
     # Normaliza los destinos recibidos y elimina entradas vacías sin alterar el comportamiento interactivo heredado.
     $RequestedTargets = @($Target | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
     # Crea el plan de setup que reutilizará la misma descarga y validación.
@@ -165,6 +214,10 @@ try {
     }
     # Ejecuta una vez cada destino del plan reutilizando el bundle prevalidado.
     foreach ($PlannedTarget in $TargetPlan) {
+        # Inicia el cronómetro independiente del destino actual.
+        $TargetStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+        # Informa de la hora en que empieza el destino actual.
+        Write-SabasTimingStart -Phase (('Destino {0}') -f $PlannedTarget)
         # Prepara argumentos independientes para que cada setup reciba un único destino válido.
         $SetupArguments = @{
             # Fuerza el modo idempotente de actualización.
@@ -186,13 +239,37 @@ try {
         if ($InstallCompletionHook) { $SetupArguments['InstallCompletionHook'] = $true }
         # Transfiere Force únicamente cuando se solicitó.
         if ($Force) { $SetupArguments['Force'] = $true }
-        # Ejecuta el setup descargado sin repetir el self-test ya completado por este actualizador.
-        & $SetupScript @SetupArguments
-        # Detiene si un destino concreto devolvió un fallo.
-        if (-not $?) { throw "Sabas update failed for target '$PlannedTarget'." }
+        try {
+            # Ejecuta el setup descargado sin repetir el self-test ya completado por este actualizador.
+            & $SetupScript @SetupArguments
+            # Detiene si un destino concreto devolvió un fallo.
+            if (-not $?) { throw "Sabas update failed for target '$PlannedTarget'." }
+        }
+        finally {
+            # Informa de la duración aunque el destino haya terminado con error.
+            Write-SabasTimingEnd -Phase (('Destino {0}') -f $PlannedTarget) -Stopwatch $TargetStopwatch
+        }
     }
 }
 finally {
-    # Elimina siempre la carpeta temporal para no dejar copias del bundle.
-    if (Test-Path $TempRoot) { Remove-Item -Recurse -Force -LiteralPath $TempRoot }
+    try {
+        # Elimina siempre la carpeta temporal para no dejar copias del bundle.
+        if (Test-Path $TempRoot) { Remove-Item -Recurse -Force -LiteralPath $TempRoot }
+    }
+    finally {
+        # Localiza el cronómetro de obtención si esa fase terminó por una excepción.
+        $AcquisitionVariable = Get-Variable -Name 'BundleAcquisitionStopwatch' -ErrorAction SilentlyContinue
+        # Cierra la fase de obtención para conservar su duración también en error.
+        if (($null -ne $AcquisitionVariable) -and $AcquisitionVariable.Value.IsRunning) {
+            Write-SabasTimingEnd -Phase 'Obtención y verificación del bundle' -Stopwatch $AcquisitionVariable.Value
+        }
+        # Localiza el cronómetro de validación si la extracción terminó por una excepción.
+        $ValidationVariable = Get-Variable -Name 'BundleValidationStopwatch' -ErrorAction SilentlyContinue
+        # Cierra la fase de validación para conservar su duración también en error.
+        if (($null -ne $ValidationVariable) -and $ValidationVariable.Value.IsRunning) {
+            Write-SabasTimingEnd -Phase 'Extracción y validación previa del bundle' -Stopwatch $ValidationVariable.Value
+        }
+        # Informa de la duración total incluso si una fase ha fallado.
+        Write-SabasTimingEnd -Phase 'Actualización total' -Stopwatch $TotalStopwatch
+    }
 }

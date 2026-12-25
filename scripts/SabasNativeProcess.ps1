@@ -1,4 +1,4 @@
-# Convierte un argumento en una representación segura para la línea de comandos de Windows.
+﻿# Convierte un argumento en una representación segura para la línea de comandos de Windows.
 function ConvertTo-SabasWindowsProcessArgument {
     # Declara el argumento que debe escaparse.
     param([AllowNull()][string]$Value)
