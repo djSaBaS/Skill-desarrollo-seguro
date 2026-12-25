@@ -181,6 +181,26 @@ def test_usuario_torpe_android_reference(root: Path) -> None:
     assert "emulador o dispositivo" in android_reference.read_text(encoding="utf-8")
 
 
+# Verifica que el actualizador conserva evidencias de tiempo por fase y del total.
+def test_update_timing_markers(root: Path) -> None:
+    # Define la ruta del actualizador distribuido.
+    updater = root / "scripts" / "Update-SabasSecureDev.ps1"
+    # Lee el actualizador con su codificación UTF-8 compatible.
+    updater_text = updater.read_text(encoding="utf-8-sig")
+    # Exige el marcador de inicio de cada ejecución.
+    assert "[TIMING]" in updater_text
+    # Exige la función de inicio de fases.
+    assert "function Write-SabasTimingStart" in updater_text
+    # Exige la función de cierre de fases.
+    assert "function Write-SabasTimingEnd" in updater_text
+    # Exige la medición del bundle antes de instalar destinos.
+    assert "Obtención y verificación del bundle" in updater_text
+    # Exige la medición independiente de cada destino.
+    assert "Destino {0}" in updater_text
+    # Exige que el total se cierre desde la limpieza final.
+    assert "Actualización total" in updater_text
+
+
 # Verifica cobertura del perímetro y que la huella represente también el índice.
 def test_edge_release_and_git_context(root: Path) -> None:
     # Comprueba que las puertas nuevas pasan a formar parte de la skill instalada.
@@ -309,6 +329,8 @@ def main() -> int:
     test_untrusted_boundary_routing(root)
     # Ejecuta la regresión que verifica que la referencia Android está incluida y enrutable.
     test_usuario_torpe_android_reference(root)
+    # Ejecuta la regresión que verifica los marcadores de duración del actualizador.
+    test_update_timing_markers(root)
     test_edge_release_and_git_context(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")

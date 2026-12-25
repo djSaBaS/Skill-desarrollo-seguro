@@ -1,5 +1,11 @@
 # Changelog
 
+## V0.7.4 — En preparación: tiempos del actualizador
+
+- Registra la hora de inicio y final y la duración de la descarga/verificación, extracción/validación y cada destino instalado.
+- Muestra el tiempo total incluso cuando una fase falla, manteniendo la limpieza de la carpeta temporal.
+- Añade una regresión del bundle para impedir que los marcadores de temporización desaparezcan del actualizador.
+
 ## V0.7.3 — En preparación: soporte de aplicaciones Android
 
 - Actualiza `usuario-torpe-qa` a 1.2.0 para auditar aplicaciones Android nativas en emuladores o dispositivos dedicados de pruebas.
