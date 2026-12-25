@@ -38,6 +38,23 @@ Aplica estos escenarios a Tkinter, PySide/PyQt, wxPython, Kivy u otros toolkits 
 
 No simules un cuelgue terminando procesos ni borres rutas arbitrarias. Si una prueba requiere una operación del sistema o una integración externa, detente y pide autorización específica.
 
+## Aplicaciones Android
+
+Aplica estos escenarios a una build Android real en emulador o dispositivo dedicado, usando datos ficticios y una herramienta de interacción visible.
+
+- Conceder, denegar y volver a solicitar permisos; comprobar mensaje, recuperación y estado de la pantalla.
+- Pulsar dos veces botones primarios, acciones destructivas, cancelar y confirmar durante carga.
+- Usar atrás, inicio y aplicaciones recientes en formularios, diálogos y tareas pendientes.
+- Girar la pantalla, cambiar orientación, minimizar y restaurar; verificar foco, teclado y persistencia.
+- Introducir vacío, espacios, Unicode, emojis, saltos de línea, texto largo y formatos inválidos.
+- Abrir y cancelar selectores de archivo, cámara, compartir y notificaciones usando fixtures `UTQA`.
+- Abrir enlaces profundos o notificaciones sin seguir el flujo previsto y comprobar autorización visible.
+- Probar red no disponible, respuesta lenta o recuperación solo cuando el entorno autorizado lo permita.
+- Cerrar y volver a abrir la aplicación para comprobar qué estado se conserva realmente.
+- Registrar crash, ANR, pantalla congelada, logcat autorizado, feedback contradictorio o carga infinita.
+
+No rootees, desbloquees el dispositivo, desactives protecciones, uses cuentas reales ni mates procesos para fabricar fallos.
+
 ## Navegación y orden incorrecto
 
 - Abrir una URL interna directamente sin pasar por la pantalla previa.
@@ -72,7 +89,7 @@ No simules un cuelgue terminando procesos ni borres rutas arbitrarias. Si una pr
 
 ## Evidencia mínima por hallazgo
 
-- Rol y URL, o ventana/comando objetivo en escritorio.
+- Rol y URL, ventana/comando objetivo o paquete Android/dispositivo.
 - Estado inicial.
 - Datos ficticios introducidos.
 - Pasos mínimos.
