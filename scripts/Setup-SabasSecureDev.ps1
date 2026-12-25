@@ -1,4 +1,4 @@
-# Declara el punto de entrada portable para instalar o actualizar el bundle Sabas.
+﻿# Declara el punto de entrada portable para instalar o actualizar el bundle Sabas.
 param(
     # Selecciona si se trata de una instalación inicial o de una actualización idempotente.
     [ValidateSet('Install', 'Update')]

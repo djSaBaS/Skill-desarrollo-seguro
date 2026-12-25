@@ -1,4 +1,4 @@
-# Declara la raiz del bundle como parametro opcional para CI.
+﻿# Declara la raiz del bundle como parametro opcional para CI.
 param(
     # Usa el padre de tests por defecto.
     [string]$BundleRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

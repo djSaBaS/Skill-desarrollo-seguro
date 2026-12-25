@@ -199,6 +199,29 @@ def test_update_timing_markers(root: Path) -> None:
     assert "Destino {0}" in updater_text
     # Exige que el total se cierre desde la limpieza final.
     assert "Actualización total" in updater_text
+    # Exige que las pruebas internas puedan silenciar sus marcadores.
+    assert "SABAS_SUPPRESS_TIMING" in updater_text
+    # Lee el runner del self-test para verificar la propagación del silencio.
+    self_test_text = (root / "scripts" / "Test-SabasSecureDev.ps1").read_text(encoding="utf-8-sig")
+    # Exige que el self-test active la supresión solo durante sus fixtures.
+    assert "SABAS_SUPPRESS_TIMING" in self_test_text
+
+
+# Verifica que Windows PowerShell 5.1 pueda interpretar scripts UTF-8 con caracteres no ASCII.
+def test_powershell_scripts_with_non_ascii_use_utf8_bom(root: Path) -> None:
+    # Recorre los scripts PowerShell distribuidos en el bundle.
+    for script in root.rglob("*.ps1"):
+        # Excluye metadatos de Git si la prueba se ejecuta desde un checkout completo.
+        if ".git" in script.parts:
+            continue
+        # Lee los bytes originales para comprobar el marcador de codificación.
+        raw = script.read_bytes()
+        # Decodifica con UTF-8 para identificar caracteres que ANSI interpretaría mal.
+        text = raw.decode("utf-8-sig")
+        # Selecciona solo los scripts que contienen texto fuera de ASCII.
+        if any(ord(character) > 127 for character in text):
+            # Exige BOM porque Windows PowerShell 5.1 necesita detectarlo automáticamente.
+            assert raw.startswith(b"\xef\xbb\xbf"), f"Missing UTF-8 BOM: {script.relative_to(root)}"
 
 
 # Verifica cobertura del perímetro y que la huella represente también el índice.

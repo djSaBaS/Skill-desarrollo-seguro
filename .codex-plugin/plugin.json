@@ -1,6 +1,6 @@
 {
   "name": "sabas-secure-development",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Security-first and efficiency-aware development bundle for OpenAI Codex.",
   "skills": "./skills"
 }

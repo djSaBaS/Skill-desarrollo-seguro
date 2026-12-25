@@ -1,10 +1,12 @@
 # Changelog
 
-## V0.7.4 — En preparación: tiempos del actualizador
+## V0.7.5 — Correcciones de compatibilidad y diagnóstico del actualizador
 
 - Registra la hora de inicio y final y la duración de la descarga/verificación, extracción/validación y cada destino instalado.
 - Muestra el tiempo total incluso cuando una fase falla, manteniendo la limpieza de la carpeta temporal.
-- Añade una regresión del bundle para impedir que los marcadores de temporización desaparezcan del actualizador.
+- Evita que los marcadores de temporización de los fixtures internos contaminen la salida de una actualización real.
+- Guarda los scripts PowerShell con BOM UTF-8 para conservar los acentos en Windows PowerShell 5.1.
+- Añade regresiones para la codificación de los scripts y la supresión controlada del timing interno.
 
 ## V0.7.3 — En preparación: soporte de aplicaciones Android
 

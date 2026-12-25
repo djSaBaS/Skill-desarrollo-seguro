@@ -1,4 +1,4 @@
-# Declara el actualizador remoto de Sabas Secure Development.
+﻿# Declara el actualizador remoto de Sabas Secure Development.
 param(
     # Selecciona uno o varios agentes que se quieren actualizar; si se omite se delega el selector al setup descargado.
     [ValidateSet('Codex', 'Hermes', 'Antigravity', 'Copilot', 'Claude', 'All')]
@@ -33,10 +33,14 @@ param(
 Set-StrictMode -Version Latest
 # Convierte errores no terminantes en excepciones.
 $ErrorActionPreference = 'Stop'
+# Permite que el self-test silencie las ejecuciones simuladas del actualizador.
+$TimingSuppressed = $env:SABAS_SUPPRESS_TIMING -eq '1'
 # Escribe el inicio de una fase con una marca temporal local de milisegundos.
 function Write-SabasTimingStart {
     # Declara el nombre visible de la fase que empieza.
     param([Parameter(Mandatory = $true)][string]$Phase)
+    # Evita contaminar la salida principal con las ejecuciones internas del self-test.
+    if ($TimingSuppressed) { return }
     # Obtiene la hora local en un formato ordenable y preciso.
     $Timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss.fff'
     # Informa del inicio sin interferir con la salida funcional del actualizador.
@@ -51,6 +55,8 @@ function Write-SabasTimingEnd {
         # Declara el cronómetro que contiene la duración observada.
         [Parameter(Mandatory = $true)][System.Diagnostics.Stopwatch]$Stopwatch
     )
+    # Evita contaminar la salida principal con las ejecuciones internas del self-test.
+    if ($TimingSuppressed) { return }
     # Detiene el cronómetro cuando la fase ha terminado.
     $Stopwatch.Stop()
     # Obtiene la hora local exacta del final de la fase.
