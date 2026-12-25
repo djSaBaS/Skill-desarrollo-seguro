@@ -1,4 +1,4 @@
-# Usa un ZIP inocuo y un transporte simulado; no descarga ni instala nada.
+﻿# Usa un ZIP inocuo y un transporte simulado; no descarga ni instala nada.
 param([string]$BundleRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

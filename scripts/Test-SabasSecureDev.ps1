@@ -1,4 +1,4 @@
-# Declara un parametro opcional para indicar una raiz distinta del bundle.
+﻿# Declara un parametro opcional para indicar una raiz distinta del bundle.
 param(
     # Usa por defecto la carpeta padre de scripts.
     [string]$BundleRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path

@@ -354,6 +354,8 @@ def main() -> int:
     test_usuario_torpe_android_reference(root)
     # Ejecuta la regresión que verifica los marcadores de duración del actualizador.
     test_update_timing_markers(root)
+    # Ejecuta la regresión que protege la codificación UTF-8 de PowerShell 5.1.
+    test_powershell_scripts_with_non_ascii_use_utf8_bom(root)
     test_edge_release_and_git_context(root)
     # Lee el manifiesto Hermes para comprobar que conserva el formato mínimo compatible con releases antiguas.
     hermes_manifest = (root / "hermes-plugin" / "sabas-secure-development" / "plugin.yaml").read_text(encoding="utf-8")
