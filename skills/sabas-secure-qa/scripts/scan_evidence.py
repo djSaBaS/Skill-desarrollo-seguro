@@ -92,17 +92,37 @@ def summarize(tool, report):
 
 
 def git(repo, *args):
+    # Ejecuta una consulta Git controlada y devuelve sus bytes de salida.
     return subprocess.run(
         ["git", "-c", "core.fsmonitor=false", "-C", str(repo), *args],
         check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20,
     ).stdout
 
 
-def matches_commit(repo, commit):
-    return (
-        git(repo, "rev-parse", "--verify", "HEAD").strip() == commit.encode("ascii")
-        and git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignore-submodules=none") == b""
+def clean_git_status(repo):
+    # Obtiene la revisión y el estado limpio en una sola invocación para Windows lento.
+    result = subprocess.run(
+        ["git", "-c", "core.fsmonitor=false", "-C", str(repo), "status",
+         "--porcelain=v2", "--branch", "--untracked-files=all", "--ignore-submodules=none"],
+        check=False, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20,
     )
+    # Devuelve ausencia de estado cuando Git no pudo responder correctamente.
+    if result.returncode != 0:
+        return None
+    # Decodifica la salida sin permitir que una ruta extraña rompa la validación.
+    return result.stdout.decode("utf-8", errors="surrogateescape").splitlines()
+
+
+def matches_commit(repo, commit):
+    # Consulta una sola vez la revisión y el estado del worktree.
+    lines = clean_git_status(repo)
+    # Rechaza repositorios que no pudieron entregar un estado determinista.
+    if lines is None:
+        return False
+    # Extrae la revisión que Git declara en el encabezado porcelain v2.
+    head = next((line[len("# branch.oid "):] for line in lines if line.startswith("# branch.oid ")), None)
+    # Exige exactamente el commit declarado y ningún registro de cambios.
+    return head == commit and all(line.startswith("#") for line in lines if line)
 
 
 def scope_receipt(repo, scope, paths):
@@ -126,9 +146,6 @@ def scope_receipt(repo, scope, paths):
 def record(args):
     receipt = {"schema": 1, "source": "supplied_local_report", "tool": args.tool,
                "version": args.version, "commit": args.commit, "tool_exit_code": args.exit_code}
-    if not matches_commit(args.repo, args.commit):
-        return {**receipt, "state": "NOT_VERIFIED", "reason": "commit_or_worktree_mismatch"}
-    receipt["declared_scope"] = scope_receipt(args.repo, args.scope, args.path)
     if args.exit_code is None:
         return {**receipt, "state": "NOT_VERIFIED", "reason": "missing_exit_code"}
     if args.exit_code not in (0, 1):
@@ -147,6 +164,9 @@ def record(args):
     receipt["report_sha256"] = digest(data)
     if args.report_sha256 and args.report_sha256 != receipt["report_sha256"]:
         return {**receipt, "state": "NOT_VERIFIED", "reason": "report_digest_mismatch"}
+    if not matches_commit(args.repo, args.commit):
+        return {**receipt, "state": "NOT_VERIFIED", "reason": "commit_or_worktree_mismatch"}
+    receipt["declared_scope"] = scope_receipt(args.repo, args.scope, args.path)
     try:
         report = json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
         count, incomplete, coverage, unit, exceptions = summarize(args.tool, report)

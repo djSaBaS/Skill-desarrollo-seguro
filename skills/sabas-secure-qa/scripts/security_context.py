@@ -563,7 +563,8 @@ def detect_tools() -> dict[str, bool]:
     return {tool: shutil.which(tool) is not None for tool in TOOLS}
 
 # Construye el inventario completo del repositorio.
-def build_context(repo: Path, base: str | None = None, *, release: bool = False, stage: str = "development") -> dict[str, Any]:
+def build_context(repo: Path, base: str | None = None, *, release: bool = False, stage: str = "development",
+                  detect_tool_inventory: bool = True) -> dict[str, Any]:
     # Mantiene el alias histórico --release y la nueva fase alineados.
     release = release or stage == "release"
     repo_root = repo.resolve()
@@ -623,7 +624,8 @@ def build_context(repo: Path, base: str | None = None, *, release: bool = False,
                                            + ":" + effective_stage).encode("ascii")).hexdigest()
     # Detecta stack y herramientas sin ejecutarlas.
     stack = detect_stack(repo_root)
-    tools = detect_tools()
+    # Omite el inventario cuando el hook solo necesita clasificar el alcance rápidamente.
+    tools = detect_tools() if detect_tool_inventory else {}
     # Comprueba archivos de gobierno de seguridad.
     security_files = {
         ".sabas-security.yml": (repo_root / ".sabas-security.yml").exists(),
@@ -658,6 +660,8 @@ def main() -> int:
     parser.add_argument("--release", action="store_true", help="Select RELEASE mode for an explicitly requested release review.")
     # Permite seleccionar la fase de forma explícita.
     parser.add_argument("--stage", choices=STAGES, default="development")
+    # Permite al hook posponer el inventario de herramientas no necesario para decidir el bloqueo.
+    parser.add_argument("--skip-tools", action="store_true", help="Skip tool discovery for fast hook classification.")
     # Procesa argumentos.
     args = parser.parse_args()
     # Convierte la ruta recibida a Path.
@@ -669,7 +673,9 @@ def main() -> int:
         # Devuelve código de error de uso.
         return 2
     # Construye el contexto.
-    context = build_context(repo, base=args.base, release=args.release, stage=args.stage)
+    # Construye el contexto manteniendo el inventario completo salvo petición explícita del hook.
+    context = build_context(repo, base=args.base, release=args.release, stage=args.stage,
+                            detect_tool_inventory=not args.skip_tools)
     # Imprime JSON legible y estable para Codex.
     print(json.dumps(context, ensure_ascii=True, indent=2, sort_keys=True))
     # Indica ejecución correcta.

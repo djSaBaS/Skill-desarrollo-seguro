@@ -47,6 +47,8 @@ def classify_repository(cwd: str, base: str | None = None) -> dict | None:
         command = [sys.executable, str(classifier), "--repo", cwd]
         if base:
             command.extend(("--base", base))
+        # El hook solo necesita alcance, riesgo y huella; el inventario completo se ejecuta en el gate normal.
+        command.append("--skip-tools")
         result = subprocess.run(
             command,
             # Captura stdout para interpretar el contexto sin ensuciar la salida del hook.
